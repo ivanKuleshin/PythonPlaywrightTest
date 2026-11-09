@@ -7,7 +7,9 @@ authors = [
     { name = "Ivan Kuleshin", email = "61096245+ivanKuleshin@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "pytest-playwright>=0.10.0",
+]
 
 [project.scripts]
 pythonplaywrighttest = "pythonplaywrighttest:main"
