@@ -125,11 +125,11 @@ def browser_context_args(browser_context_args):
 import pytest
 
 
-@pytest.mark.skip_browser("firefox")       # skip this test on Firefox
+@pytest.mark.skip_browser("firefox")  # skip this test on Firefox
 def test_skip_on_firefox(page): ...
 
 
-@pytest.mark.only_browser("chromium")      # run this test only on Chromium
+@pytest.mark.only_browser("chromium")  # run this test only on Chromium
 def test_chromium_only(page): ...
 ```
 

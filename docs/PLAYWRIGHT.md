@@ -1,0 +1,82 @@
+# Playwright cheat sheet
+
+Playwright drives a real browser from Python. Tests use it through the `page`
+argument, as in `tests/test_example.py`.
+
+## What is a page?
+
+A **page** is one browser tab. It has an address, shows a web site, and is the
+object you call methods on. Tests get a fresh `page` for each test function.
+
+```python
+def test_has_title(page: Page):
+    page.goto("https://playwright.dev/")       # open a URL in this tab
+```
+
+## Finding elements with locators
+
+```python
+# XPath: //a[normalize-space()="Get started"]
+page.get_by_role("link", name="Get started")   # by role and accessible name (links, buttons, headings...)
+
+# XPath: //*[contains(text(), "Installation")]
+page.get_by_text("Installation")               # by visible text content
+
+# XPath: //label[normalize-space()="Email"]/following::input[1]
+page.get_by_label("Email")                     # form control by its label's text
+
+# XPath: //input[@placeholder="Search"]
+page.get_by_placeholder("Search")              # input by its placeholder text
+
+# XPath: //img[@alt="Playwright logo"]
+page.get_by_alt_text("Playwright logo")        # image by its alt text
+
+# XPath: //*[@title="Close"]
+page.get_by_title("Close")                     # element by its title attribute
+
+# XPath: //*[@data-testid="submit-button"]
+page.get_by_test_id("submit-button")           # element by its data-testid attribute
+```
+
+- `get_by_test_id` reads `data-testid` by default. Other attribute names can be
+  configured.
+- `get_by_role` matches explicit roles (`role="button"`) and implicit ones (a
+  `<button>` tag) by their accessible name.
+
+## Acting on elements
+
+```python
+page.get_by_role("link", name="Get started").click()   # click
+page.get_by_label("Email").fill("me@example.com")      # type into a text box (replaces text)
+page.get_by_label("I agree").check()                   # tick a checkbox
+```
+
+## Checking results
+
+Assertions come from `expect`. They retry for a short time until the condition
+holds, so you don't need manual sleeps.
+
+```python
+from playwright.sync_api import expect
+
+expect(page).to_have_title(re.compile("Playwright"))
+expect(page.get_by_role("heading", name="Installation")).to_be_visible()
+```
+
+## Quick reference
+
+| Command | Purpose |
+| --- | --- |
+| `page.goto(url)` | Open a URL in the page |
+| `page.get_by_role(role, name=...)` | Find by role and accessible name |
+| `page.get_by_text(text)` | Find by visible text |
+| `page.get_by_label(text)` | Find a form control by its label |
+| `page.get_by_placeholder(text)` | Find an input by its placeholder |
+| `page.get_by_alt_text(text)` | Find an image by its alt text |
+| `page.get_by_title(text)` | Find an element by its title attribute |
+| `page.get_by_test_id(id)` | Find an element by its `data-testid` |
+| `locator.click()` | Click the element |
+| `locator.fill(text)` | Replace the text in an input |
+| `locator.check()` | Tick a checkbox |
+| `expect(locator).to_be_visible()` | Assert the element is visible |
+| `expect(page).to_have_title(text)` | Assert the page title |
