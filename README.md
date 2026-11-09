@@ -25,3 +25,7 @@ uv run pip-audit               # known vulnerabilities in dependencies
 ```
 
 Ruff is configured in `pyproject.toml`; `pip-audit` needs network access.
+
+## Tests
+
+Common pytest commands are in [docs/PYTEST.md](docs/PYTEST.md).

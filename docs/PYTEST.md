@@ -1,0 +1,160 @@
+# pytest cheat sheet
+
+Run these from the repository root. Prefix commands with `uv run` so they use
+the project's `.venv` without needing `source activate.sh`.
+
+Based on the Playwright [test runners](https://playwright.dev/python/docs/test-runners) guide.
+
+## Concepts
+
+- **pytest** finds and runs test functions. Any file named `test_*.py` whose
+  functions start with `test_` is a test.
+- **Fixture**: a value pytest creates for a test and passes in by parameter
+  name. For example, the `page` argument in `tests/test_example.py` is a fixture.
+- **Headed** means a browser window is visible while tests run. This project
+  runs headed by default (`addopts = ["--headed"]` in `pyproject.toml`).
+
+## Running tests
+
+```sh
+# Which tests to run
+uv run pytest                                          # run all tests
+uv run pytest tests/test_example.py                    # run one file
+uv run pytest tests/test_example.py::test_has_title    # run one test (file::function)
+uv run pytest -k "link"                                # run tests whose name matches "link"
+uv run pytest -m smoke                                 # run tests marked @pytest.mark.smoke
+uv run pytest -m "not slow"                            # skip tests marked @pytest.mark.slow
+uv run pytest --markers                                # list all available marks
+uv run pytest --co                                     # list tests without running them
+
+# Output
+uv run pytest -v                                       # verbose: one line per test
+uv run pytest -s                                       # show print() output while running
+
+# Stopping and reruns
+uv run pytest -x                                       # stop at the first failure
+uv run pytest --lf                                     # rerun only last run's failures
+
+# Browser mode
+uv run pytest -o addopts=                              # headless (drops the --headed default)
+```
+
+- `-s` matters here: without it, pytest hides `print()` output from passing tests.
+- `-o addopts=` overrides the `addopts` setting in `pyproject.toml`, so `--headed`
+  is no longer added.
+
+## Browser options
+
+```sh
+uv run pytest --browser firefox                        # chromium (default), firefox, or webkit
+uv run pytest --browser chromium --browser webkit      # run the same tests on several browsers
+uv run pytest --browser-channel chrome                 # use installed Chrome or Edge
+uv run pytest --device "iPhone 13"                     # emulate a device
+uv run pytest --slowmo 500                             # wait 500 ms after each Playwright action
+uv run pytest --base-url http://localhost:8080         # relative page.goto("/admin") uses this base
+```
+
+- `--browser` can be repeated to run every test once per browser.
+- Options set on the command line only apply to the default `browser`,
+  `context`, and `page` fixtures. Browsers created in code with
+  `browser.new_context()` ignore them.
+
+## Debugging failures
+
+```sh
+uv run pytest --screenshot=only-on-failure     # save a screenshot when a test fails
+uv run pytest --full-page-screenshot           # full page instead of viewport (needs --screenshot)
+uv run pytest --video=retain-on-failure        # keep a video for failed tests
+uv run pytest --tracing=retain-on-failure      # keep a trace for failed tests
+uv run pytest --output=test-results            # folder for artifacts (this is the default)
+```
+
+- Add `breakpoint()` inside a test to pause in the Python debugger (pdb).
+- Artifacts are written under `test-results/`.
+
+## Parallel runs
+
+```sh
+uv add --dev pytest-xdist                      # one-time install (not in this project yet)
+uv run pytest --numprocesses auto              # one process per CPU core
+uv run pytest --numprocesses 4                 # or a fixed number
+```
+
+Setting the number too high can cause unexpected behavior.
+
+## Configuration
+
+Options can be saved so you don't type them each time. This project keeps its
+settings in `pyproject.toml`:
+
+```toml
+[tool.pytest.ini_options]
+addopts = ["--headed", "--browser", "firefox"]
+```
+
+The same `addopts` line works in a `pytest.ini` file, under a `[pytest]` section.
+
+## Fixtures
+
+| Fixture | Scope | What it gives you |
+| --- | --- | --- |
+| `page` | per test | A new page |
+| `context` | per test | A new browser context |
+| `new_context` | per test | Extra contexts, for multi-user tests |
+| `browser` | per session | The shared browser instance |
+| `browser_name` | per session | `"chromium"`, `"firefox"`, or `"webkit"` |
+| `is_chromium`, `is_firefox`, `is_webkit` | per session | `True` or `False` for the current browser |
+| `browser_context_args` | override | Dict of options for each new context |
+| `browser_type_launch_args` | override | Dict of options for launching the browser |
+
+Override a fixture in `conftest.py` to change settings. For example, a custom
+viewport:
+
+```python
+import pytest
+
+
+@pytest.fixture
+def browser_context_args(browser_context_args):
+    return {**browser_context_args, "viewport": {"width": 1280, "height": 720}}
+```
+
+## Marks for browsers
+
+```python
+import pytest
+
+
+@pytest.mark.skip_browser("firefox")       # skip this test on Firefox
+def test_skip_on_firefox(page): ...
+
+
+@pytest.mark.only_browser("chromium")      # run this test only on Chromium
+def test_chromium_only(page): ...
+```
+
+## Options reference
+
+| Option | Effect |
+| --- | --- |
+| `-k EXPR` | Run tests whose name matches the expression |
+| `-m EXPR` | Run tests whose marks match the expression |
+| `--markers` | List all available marks |
+| `-v` | Verbose output |
+| `-s` | Show `print()` output |
+| `-x` | Stop at the first failure |
+| `--lf` | Rerun only the tests that failed last time |
+| `--co` | Collect tests without running them |
+| `--headed` | Show the browser window (default in this project) |
+| `--browser {chromium,firefox,webkit}` | Choose the browser (can repeat) |
+| `--browser-channel NAME` | Use a branded browser such as `chrome` |
+| `--device NAME` | Emulate a device |
+| `--slowmo N` | Delay each Playwright action by N ms |
+| `--base-url URL` | Base for relative `page.goto()` paths |
+| `--numprocesses N` or `auto` | Run tests in parallel (needs pytest-xdist) |
+| `--output DIR` | Artifact folder (default `test-results`) |
+| `--screenshot {on,off,only-on-failure}` | Take screenshots |
+| `--full-page-screenshot` | Full-page screenshots (needs `--screenshot`) |
+| `--video {on,off,retain-on-failure}` | Record videos |
+| `--tracing {on,off,retain-on-failure}` | Record traces |
+| `-o addopts=` | Clear the default options from `pyproject.toml` |
