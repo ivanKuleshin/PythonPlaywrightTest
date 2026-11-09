@@ -30,6 +30,11 @@ uv run pip-audit
 
 Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_example.py::test_has_title`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`.
 
+## Locators
+
+- XPath is the main locator type. Use `page.locator("//...")` (or `xpath=...`) by default.
+- Keep the equivalent CSS selector as a comment when it is useful for reference.
+
 ## Repository conventions
 
 - Keep importable Python code under `src/pythonplaywrighttest/`; preserve the console-script mapping in `pyproject.toml` when changing the CLI entry point.
