@@ -20,7 +20,7 @@ uv run pythonplaywrighttest
 
 ## Tests and linting
 
-There are currently no tests, test-runner configuration, or lint configuration in the repository, so there is no configured full-suite or single-test command. If a pytest suite is added, run an individual test with `uv run pytest path/to/test_file.py::test_name` after adding pytest to the project dependencies.
+Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_example.py::test_has_title`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`.
 
 ## Repository conventions
 

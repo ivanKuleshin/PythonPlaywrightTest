@@ -1,3 +1,5 @@
+# Core package metadata and runtime requirements. `uv` and Python packaging tools
+# use this section to identify the project and install its dependencies.
 [project]
 name = "pythonplaywrighttest"
 version = "0.1.0"
@@ -8,12 +10,24 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    # Listed directly because tests import playwright; this lets us control its version.
+    "playwright>=1.64.1",
+    "pytest>=9.2.0",
     "pytest-playwright>=0.10.0",
 ]
 
+# Exposes `pythonplaywrighttest` as a terminal command that calls `main()` in the
+# package. This lets users run the app without importing it manually.
 [project.scripts]
 pythonplaywrighttest = "pythonplaywrighttest:main"
 
+# Pytest reads this configuration automatically. `--headed` makes browser tests
+# open a visible browser window, which is useful while learning and debugging.
+[tool.pytest.ini_options]
+addopts = ["--headed"]
+
+# Defines how Python build tools turn this source tree into an installable
+# package; `uv_build` is the build backend used by this project.
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
