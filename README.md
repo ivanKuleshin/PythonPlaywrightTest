@@ -11,3 +11,17 @@ Use `source`, not `sh activate.sh`, so activation affects your current shell.
 The script runs `uv sync --all-extras --all-groups` before activation and stops
 if syncing fails. Requires `uv` to be installed.
 Run `deactivate` to exit the environment.
+
+## Static checks
+
+Run all checks with `make` (same as `make check`); `make fix` applies
+formatting and auto-fixable lint changes. Requires `make`; see
+[docs/MAKE.md](docs/MAKE.md) for how it works. Individually:
+
+```sh
+uv run ruff format --check .   # formatting (drop --check to apply)
+uv run ruff check .            # Python lint rules (add --fix for auto-fixes)
+uv run pip-audit               # known vulnerabilities in dependencies
+```
+
+Ruff is configured in `pyproject.toml`; `pip-audit` needs network access.

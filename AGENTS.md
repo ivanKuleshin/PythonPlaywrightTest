@@ -20,6 +20,14 @@ uv run pythonplaywrighttest
 
 ## Tests and linting
 
+Static checks (ruff config lives in `pyproject.toml`; tools are in the `dev` dependency group):
+
+```sh
+uv run ruff format --check .
+uv run ruff check .
+uv run pip-audit
+```
+
 Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_example.py::test_has_title`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`.
 
 ## Repository conventions

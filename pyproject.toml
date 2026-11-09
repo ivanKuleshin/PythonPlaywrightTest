@@ -21,10 +21,31 @@ dependencies = [
 [project.scripts]
 pythonplaywrighttest = "pythonplaywrighttest:main"
 
+# Developer-only tools belong here so they are available in the project
+# environment without becoming dependencies for people who install the package.
+[dependency-groups]
+dev = [
+    "pip-audit>=2.9",
+    "ruff>=0.14",
+]
+
 # Pytest reads this configuration automatically. `--headed` makes browser tests
 # open a visible browser window, which is useful while learning and debugging.
 [tool.pytest.ini_options]
 addopts = ["--headed"]
+
+# Ruff is the project's Python formatter and linter. These settings keep its
+# formatting width and Python syntax target consistent with the project.
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+# Select the lint rule families to run: style, common errors, import ordering,
+# likely bugs, modern Python syntax, and simplifications.
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import sorting, B: bugbear,
+# UP: pyupgrade, SIM: simplifications
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 # Defines how Python build tools turn this source tree into an installable
 # package; `uv_build` is the build backend used by this project.
