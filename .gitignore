@@ -1,0 +1,12 @@
+# IDE configuration and workspace files
+.idea/
+.vscode/
+.fleet/
+.settings/
+.project
+.classpath
+*.iml
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+.history/
