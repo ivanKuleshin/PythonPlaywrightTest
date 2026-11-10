@@ -9,7 +9,7 @@
 - This is a small Python package using the `src` layout: package code is in `src/pythonplaywrighttest/`.
 - `src/pythonplaywrighttest/__init__.py` defines `main()`, which is exposed as the `pythonplaywrighttest` console command by the `[project.scripts]` entry in `pyproject.toml`.
 - `pyproject.toml` is the project configuration and build source of truth. It requires Python 3.14 and uses `uv_build`; `.python-version` also pins 3.14.
-- `scripts/activate.sh` syncs the project with `uv sync --all-extras --all-groups` and activates the root `.venv`. Run it from the repository root with `source activate.sh`, as described in `README.md`.
+- `activate.sh` syncs the project with `uv sync --all-extras --all-groups` and activates the root `.venv`. Run it from the repository root with `source activate.sh`, as described in `README.md`.
 
 ## Build and run
 
@@ -40,3 +40,4 @@ Run the Playwright tests with `uv run pytest`; pytest is configured to launch br
 - Keep importable Python code under `src/pythonplaywrighttest/`; preserve the console-script mapping in `pyproject.toml` when changing the CLI entry point.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; `README.md` documents the repository's activation workflow.
+- Use explicit type hints on variables, parameters, and return values (for example `rows: list[Locator]`, `-> list[dict[str, str]]`), even when Python could infer the type.

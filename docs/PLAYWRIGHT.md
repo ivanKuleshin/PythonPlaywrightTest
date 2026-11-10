@@ -63,6 +63,37 @@ expect(page).to_have_title(re.compile("Playwright"))
 expect(page.get_by_role("heading", name="Installation")).to_be_visible()
 ```
 
+## Traces
+
+A **trace** is a `.zip` file that records a test run: every action, a DOM
+snapshot and screenshot at each step, the console log, and network requests.
+Open it with the Playwright viewer to step through what happened.
+
+```python
+def test_has_title(context: BrowserContext, page: Page):
+    context.tracing.start(screenshots=True, snapshots=True, sources=True)
+    page.goto("https://playwright.dev/")
+    expect(page).to_have_title(re.compile("Playwright"))
+    context.tracing.stop(path="trace.zip")     # save the trace to a file
+```
+
+```sh
+uv run playwright show-trace trace.zip        # open the trace viewer
+```
+
+- Stop tracing with `context.tracing.stop()` (or it is saved on failure with
+  the pytest option below). Tracing without `path=` discards the data.
+- With pytest, use the `--tracing` flag. It is `off` by default.
+
+```sh
+uv run pytest --tracing=on                  # keep a trace for every test
+uv run pytest --tracing=retain-on-failure   # keep a trace only for failed tests
+uv run pytest --tracing=retain-on-failure --output=test-results   # choose the folder
+```
+
+- `retain-on-failure` records every test but deletes the trace of passing
+  tests, so you only get files for failures. This is the usual choice for CI.
+
 ## Quick reference
 
 | Command | Purpose |
