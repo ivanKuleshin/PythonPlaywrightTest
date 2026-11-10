@@ -33,6 +33,7 @@ Run the Playwright tests with `uv run pytest`; pytest is configured to launch br
 ## Locators
 
 - XPath is the main locator type. Use `page.locator("//...")` (or `xpath=...`) by default.
+- Built-in Playwright locators and methods (for example `page.get_by_role(...)`, `page.get_by_text(...)`, `page.get_by_label(...)`) are also allowed when they are clearer for the case at hand.
 - Keep the equivalent CSS selector as a comment when it is useful for reference.
 
 ## Repository conventions
