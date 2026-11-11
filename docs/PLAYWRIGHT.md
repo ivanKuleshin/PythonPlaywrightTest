@@ -15,6 +15,17 @@ def test_has_title(page: Page):
 
 ## Finding elements with locators
 
+A **locator** is a saved way to find an element on the page. Playwright looks
+it up again each time you use it, so it always targets the current element.
+
+- `page.get_by_role()` locates by explicit and implicit accessibility attributes.
+- `page.get_by_text()` locates by text content.
+- `page.get_by_label()` locates a form control by its associated label's text.
+- `page.get_by_placeholder()` locates an input by its placeholder.
+- `page.get_by_alt_text()` locates an element, usually an image, by its text alternative.
+- `page.get_by_title()` locates an element by its title attribute.
+- `page.get_by_test_id()` locates an element by its `data-testid` attribute (other attributes can be configured).
+
 ```python
 # XPath: //a[normalize-space()="Get started"]
 page.get_by_role("link", name="Get started")   # by role and accessible name (links, buttons, headings...)

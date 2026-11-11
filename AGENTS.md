@@ -42,3 +42,4 @@ Run the Playwright tests with `uv run pytest`; pytest is configured to launch br
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; `README.md` documents the repository's activation workflow.
 - Use explicit type hints on variables, parameters, and return values (for example `rows: list[Locator]`, `-> list[dict[str, str]]`), even when Python could infer the type.
+- Put comments on their own line above the code they describe, not at the end of the same line.
