@@ -126,15 +126,39 @@ kind of wait has its own limit.
 
 | Timeout | Applies to | Default |
 | --- | --- | --- |
-| Test timeout | The whole test function | 30s |
-| Action timeout | `click`, `fill`, `check`, ... | 30s |
-| Navigation timeout | `goto`, `reload`, `go_back` | 30s |
+| Test timeout | The whole test function (`@pytest.mark.timeout(60)`, needs `pytest-timeout`) | 30s in Playwright's own runner; none in pytest |
+| Action timeout | `click`, `fill`, `check`, ... (one call: `click(timeout=5_000)`; all: `page.set_default_timeout()`) | 30s |
+| Navigation timeout | `goto`, `reload`, `go_back` (`page.set_default_navigation_timeout()`) | 30s |
 | Expect timeout | `expect(...)` assertions, such as `to_be_visible()` | 5s |
-| Page timeout | Default for all page methods (`page.set_default_timeout()`) | none |
+| Page timeout | Default for all page methods, including navigation (`page.set_default_timeout()`) | none |
 | Explicit wait | `page.wait_for_timeout(ms)`, a fixed sleep | none |
+
+Which timeout wins (most specific first):
+
+| Priority | Level | Example | Result |
+| --- | --- | --- | --- |
+| 1 (wins) | Per-call option | `click(timeout=10000)` | 10s for that click |
+| 2 | Page level | `page.set_default_timeout(15000)` | 15s for the page's calls |
+| 3 | Context / conftest | `context.set_default_navigation_timeout(10_000)` | 10s for navigation |
+| 4 (fallback) | Playwright built-in | none | 30s (action / navigation), 5s (expect) |
 
 - Pass `timeout=` (in milliseconds) to one call to change it, for example
   `locator.click(timeout=10_000)`.
+- `page.set_default_timeout(ms)` changes the default for every method that
+  takes a `timeout`, including navigation. The navigation-only setting wins over
+  it, so use `page.set_default_navigation_timeout(ms)` to change just navigation:
+
+```python
+page.set_default_timeout(10_000)             # clicks, fills, and navigation: 10 s
+page.set_default_navigation_timeout(10_000)  # navigation only: 10 s
+```
+
+For an action timeout on one call, pass `timeout=` to the action:
+
+```python
+page.get_by_role("button", name="Save").click(timeout=5_000)  # this click: 5 s
+page.get_by_label("Email").fill("me@example.com", timeout=5_000)  # this fill: 5 s
+```
 - Avoid explicit waits such as `page.wait_for_timeout(2000)`. They always wait
   the full time, and the test is still flaky. Use `expect(...)` instead, since
   it stops as soon as the condition holds.
