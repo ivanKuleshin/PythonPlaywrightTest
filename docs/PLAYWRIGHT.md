@@ -10,7 +10,7 @@ object you call methods on. Tests get a fresh `page` for each test function.
 
 ```python
 def test_has_title(page: Page):
-    page.goto("https://playwright.dev/")       # open a URL in this tab
+    page.goto("https://playwright.dev/")  # open a URL in this tab
 ```
 
 ## Finding elements with locators
@@ -28,25 +28,27 @@ it up again each time you use it, so it always targets the current element.
 
 ```python
 # XPath: //a[normalize-space()="Get started"]
-page.get_by_role("link", name="Get started")   # by role and accessible name (links, buttons, headings...)
+page.get_by_role(
+    "link", name="Get started"
+)  # by role and accessible name (links, buttons, headings...)
 
 # XPath: //*[contains(text(), "Installation")]
-page.get_by_text("Installation")               # by visible text content
+page.get_by_text("Installation")  # by visible text content
 
 # XPath: //label[normalize-space()="Email"]/following::input[1]
-page.get_by_label("Email")                     # form control by its label's text
+page.get_by_label("Email")  # form control by its label's text
 
 # XPath: //input[@placeholder="Search"]
-page.get_by_placeholder("Search")              # input by its placeholder text
+page.get_by_placeholder("Search")  # input by its placeholder text
 
 # XPath: //img[@alt="Playwright logo"]
-page.get_by_alt_text("Playwright logo")        # image by its alt text
+page.get_by_alt_text("Playwright logo")  # image by its alt text
 
 # XPath: //*[@title="Close"]
-page.get_by_title("Close")                     # element by its title attribute
+page.get_by_title("Close")  # element by its title attribute
 
 # XPath: //*[@data-testid="submit-button"]
-page.get_by_test_id("submit-button")           # element by its data-testid attribute
+page.get_by_test_id("submit-button")  # element by its data-testid attribute
 ```
 
 - `get_by_test_id` reads `data-testid` by default. Other attribute names can be
@@ -57,9 +59,11 @@ page.get_by_test_id("submit-button")           # element by its data-testid attr
 ## Acting on elements
 
 ```python
-page.get_by_role("link", name="Get started").click()   # click
-page.get_by_label("Email").fill("me@example.com")      # type into a text box (replaces text)
-page.get_by_label("I agree").check()                   # tick a checkbox
+page.get_by_role("link", name="Get started").click()  # click
+page.get_by_label("Email").fill(
+    "me@example.com"
+)  # type into a text box (replaces text)
+page.get_by_label("I agree").check()  # tick a checkbox
 ```
 
 ## Checking results
@@ -85,7 +89,7 @@ def test_has_title(context: BrowserContext, page: Page):
     context.tracing.start(screenshots=True, snapshots=True, sources=True)
     page.goto("https://playwright.dev/")
     expect(page).to_have_title(re.compile("Playwright"))
-    context.tracing.stop(path="trace.zip")     # save the trace to a file
+    context.tracing.stop(path="trace.zip")  # save the trace to a file
 ```
 
 ```sh

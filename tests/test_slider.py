@@ -1,4 +1,4 @@
-from playwright.sync_api import Locator, Page, expect, FloatRect
+from playwright.sync_api import FloatRect, Locator, Page, expect
 
 
 def _verify_slider_value(slider: Locator, slider_value: Locator, expected: str) -> None:

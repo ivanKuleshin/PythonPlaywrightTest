@@ -12,7 +12,10 @@ def _simple_table_to_dicts(table: Locator) -> list[dict[str, str]]:
 
     # zip pairs each header with the cell in the same column, dict makes {header: cell}
     # one dict per data row (rows[1:] skips the header row)
-    return [dict(zip(headers, row.locator("td").all_inner_texts())) for row in rows[1:]]
+    return [
+        dict(zip(headers, row.locator("td").all_inner_texts(), strict=True))
+        for row in rows[1:]
+    ]
 
 
 def _sortable_table_to_dicts(table: Locator) -> list[dict[str, str]]:
@@ -20,7 +23,10 @@ def _sortable_table_to_dicts(table: Locator) -> list[dict[str, str]]:
     headers = table.locator("thead th").all_inner_texts()
     rows: list[Locator] = table.locator("tbody tr").all()
 
-    return [dict(zip(headers, row.locator("td").all_inner_texts())) for row in rows]
+    return [
+        dict(zip(headers, row.locator("td").all_inner_texts(), strict=True))
+        for row in rows
+    ]
 
 
 def test_simple_table(page: Page):
@@ -37,11 +43,7 @@ def test_simple_table(page: Page):
     print("Test table data: " + str(my_table))
 
     # compare item -> price for the whole table at once
-    expected = {
-        "Oranges": "$3.99",
-        "Laptop": "$1200.00",
-        "Marbles": "$1.25"
-    }
+    expected = {"Oranges": "$3.99", "Laptop": "$1200.00", "Marbles": "$1.25"}
     actual = {row["Item"]: row["Price"] for row in my_table}
     assert actual == expected
 
@@ -64,10 +66,12 @@ def test_sortable_table_population_desc(page: Page):
     expected_top_row = {
         "Rank": "1",
         "Country": "India",
-        "Population (million)": "1,429"
+        "Population (million)": "1,429",
     }
 
-    assert my_table[0] == expected_top_row, f"Expected top row: {expected_top_row}, but got: {my_table[0]}"
+    assert my_table[0] == expected_top_row, (
+        f"Expected top row: {expected_top_row}, but got: {my_table[0]}"
+    )
 
 
 def test_sortable_table_country_asc(page: Page):
@@ -92,7 +96,9 @@ def test_sortable_table_country_asc(page: Page):
     expected_top_row = {
         "Rank": "8",
         "Country": "Bangladesh",
-        "Population (million)": "173"
+        "Population (million)": "173",
     }
 
-    assert my_table[0] == expected_top_row, f"Expected top row: {expected_top_row}, but got: {my_table[0]}"
+    assert my_table[0] == expected_top_row, (
+        f"Expected top row: {expected_top_row}, but got: {my_table[0]}"
+    )

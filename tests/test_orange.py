@@ -20,9 +20,14 @@ def test_forgot_password(page: Page):
     expect(page).to_have_title("OrangeHRM")
 
     page.locator("//div[@class='orangehrm-login-forgot']/p").click()
-    expect(page).to_have_url("https://opensource-demo.orangehrmlive.com/web/index.php/auth/requestPasswordResetCode")
+    expect(page).to_have_url(
+        "https://opensource-demo.orangehrmlive.com/web/index.php/auth/requestPasswordResetCode"
+    )
     expect(
-        page.locator("//div[@class='orangehrm-card-container']//h6").filter(has_text="Reset Password")).to_be_visible()
+        page.locator("//div[@class='orangehrm-card-container']//h6").filter(
+            has_text="Reset Password"
+        )
+    ).to_be_visible()
 
     # go back to login page
     page.go_back()

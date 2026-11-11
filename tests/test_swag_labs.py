@@ -1,4 +1,4 @@
-from playwright.sync_api import Page, expect, Locator
+from playwright.sync_api import Locator, Page, expect
 
 
 def test_filtering_locators(page: Page) -> None:
@@ -11,7 +11,11 @@ def test_filtering_locators(page: Page) -> None:
     expect(page.locator("//div[@class='app_logo']")).to_be_visible()
 
     # filtering by text
-    product: Locator = page.locator("//div[@class='inventory_list']/div[@class='inventory_item']").filter(has_text="Sauce Labs Onesie")
+    product: Locator = page.locator(
+        "//div[@class='inventory_list']/div[@class='inventory_item']"
+    ).filter(has_text="Sauce Labs Onesie")
     product.get_by_text("Add to cart").click()
 
-    expect(page.locator("//a[@class='shopping_cart_link' and @aria-label='Cart, 1 items']")).to_be_visible()
+    expect(
+        page.locator("//a[@class='shopping_cart_link' and @aria-label='Cart, 1 items']")
+    ).to_be_visible()

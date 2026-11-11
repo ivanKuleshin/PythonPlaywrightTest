@@ -1,6 +1,6 @@
 from urllib.parse import urljoin
 
-from playwright.sync_api import Page, Locator
+from playwright.sync_api import Locator, Page
 
 
 def test_broken_images(page: Page):
@@ -25,5 +25,7 @@ def test_broken_images(page: Page):
 
     print("Broken images found:", broken_images)
 
-    assert len(
-        broken_images) == 2, f"2 broken images are expected, but found {len(broken_images)}. Broken images: {broken_images}"
+    assert len(broken_images) == 2, (
+        f"2 broken images are expected, but found {len(broken_images)}. "
+        f"Broken images: {broken_images}"
+    )
