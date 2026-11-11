@@ -3,6 +3,16 @@
 Playwright drives a real browser from Python. Tests use it through the `page`
 argument, as in `tests/test_example.py`.
 
+## Table of contents
+
+- [What is a page?](#what-is-a-page)
+- [Finding elements with locators](#finding-elements-with-locators)
+- [Acting on elements](#acting-on-elements)
+- [Checking results](#checking-results)
+- [Traces](#traces)
+- [Timeouts](#timeouts)
+- [Quick reference](#quick-reference)
+
 ## What is a page?
 
 A **page** is one browser tab. It has an address, shows a web site, and is the
@@ -108,6 +118,26 @@ uv run pytest --tracing=retain-on-failure --output=test-results   # choose the f
 
 - `retain-on-failure` records every test but deletes the trace of passing
   tests, so you only get files for failures. This is the usual choice for CI.
+
+## Timeouts
+
+A **timeout** is how long Playwright waits before it gives up and fails. Each
+kind of wait has its own limit.
+
+| Timeout | Applies to | Default |
+| --- | --- | --- |
+| Test timeout | The whole test function | 30s |
+| Action timeout | `click`, `fill`, `check`, ... | 30s |
+| Navigation timeout | `goto`, `reload`, `go_back` | 30s |
+| Expect timeout | `expect(...)` assertions, such as `to_be_visible()` | 5s |
+| Page timeout | Default for all page methods (`page.set_default_timeout()`) | none |
+| Explicit wait | `page.wait_for_timeout(ms)`, a fixed sleep | none |
+
+- Pass `timeout=` (in milliseconds) to one call to change it, for example
+  `locator.click(timeout=10_000)`.
+- Avoid explicit waits such as `page.wait_for_timeout(2000)`. They always wait
+  the full time, and the test is still flaky. Use `expect(...)` instead, since
+  it stops as soon as the condition holds.
 
 ## Quick reference
 

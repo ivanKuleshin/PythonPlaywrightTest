@@ -5,6 +5,18 @@ the project's `.venv` without needing `source activate.sh`.
 
 Based on the Playwright [test runners](https://playwright.dev/python/docs/test-runners) guide.
 
+## Table of contents
+
+- [Concepts](#concepts)
+- [Running tests](#running-tests)
+- [Browser options](#browser-options)
+- [Debugging failures](#debugging-failures)
+- [Parallel runs](#parallel-runs)
+- [Configuration](#configuration)
+- [Fixtures](#fixtures)
+- [Marks for browsers](#marks-for-browsers)
+- [Options reference](#options-reference)
+
 ## Concepts
 
 - **pytest** finds and runs test functions. Any file named `test_*.py` whose
