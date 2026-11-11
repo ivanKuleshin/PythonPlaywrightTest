@@ -22,7 +22,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 - **pytest** finds and runs test functions. Any file named `test_*.py` whose
   functions start with `test_` is a test.
 - **Fixture**: a value pytest creates for a test and passes in by parameter
-  name. For example, the `page` argument in `tests/test_example.py` is a fixture.
+  name. For example, the `page` argument in `../tests/test_first_example.py` is a fixture.
 - **Headed** means a browser window is visible while tests run. This project
   runs headed by default (`addopts = ["--headed"]` in `pyproject.toml`).
 

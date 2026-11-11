@@ -1,7 +1,7 @@
 # Playwright cheat sheet
 
 Playwright drives a real browser from Python. Tests use it through the `page`
-argument, as in `tests/test_example.py`.
+argument, as in `../tests/test_first_example.py`.
 
 ## Table of contents
 
@@ -149,7 +149,7 @@ Which timeout wins (most specific first):
   it, so use `page.set_default_navigation_timeout(ms)` to change just navigation:
 
 ```python
-page.set_default_timeout(10_000)             # clicks, fills, and navigation: 10 s
+page.set_default_timeout(10_000)  # clicks, fills, and navigation: 10 s
 page.set_default_navigation_timeout(10_000)  # navigation only: 10 s
 ```
 
