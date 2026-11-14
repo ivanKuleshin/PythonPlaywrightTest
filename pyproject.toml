@@ -40,7 +40,7 @@ addopts = ["--headed"]
 # Ruff is the project's Python formatter and linter. These settings keep its
 # formatting width and Python syntax target consistent with the project.
 [tool.ruff]
-line-length = 88
+line-length = 100
 target-version = "py314"
 
 # Select the lint rule families to run: style, common errors, import ordering,

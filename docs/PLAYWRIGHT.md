@@ -70,9 +70,7 @@ page.get_by_test_id("submit-button")  # element by its data-testid attribute
 
 ```python
 page.get_by_role("link", name="Get started").click()  # click
-page.get_by_label("Email").fill(
-    "me@example.com"
-)  # type into a text box (replaces text)
+page.get_by_label("Email").fill("me@example.com")  # type into a text box (replaces text)
 page.get_by_label("I agree").check()  # tick a checkbox
 ```
 

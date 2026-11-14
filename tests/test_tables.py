@@ -13,8 +13,7 @@ def _simple_table_to_dicts(table: Locator) -> list[dict[str, str]]:
     # zip pairs each header with the cell in the same column, dict makes {header: cell}
     # one dict per data row (rows[1:] skips the header row)
     return [
-        dict(zip(headers, row.locator("td").all_inner_texts(), strict=True))
-        for row in rows[1:]
+        dict(zip(headers, row.locator("td").all_inner_texts(), strict=True)) for row in rows[1:]
     ]
 
 
@@ -23,10 +22,7 @@ def _sortable_table_to_dicts(table: Locator) -> list[dict[str, str]]:
     headers = table.locator("thead th").all_inner_texts()
     rows: list[Locator] = table.locator("tbody tr").all()
 
-    return [
-        dict(zip(headers, row.locator("td").all_inner_texts(), strict=True))
-        for row in rows
-    ]
+    return [dict(zip(headers, row.locator("td").all_inner_texts(), strict=True)) for row in rows]
 
 
 def test_simple_table(page: Page):

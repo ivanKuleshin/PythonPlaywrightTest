@@ -31,12 +31,8 @@ def test_playwright_codegen_manual(page: Page) -> None:
     expect(page.get_by_role("link", name="Get started")).to_be_visible()
     page.get_by_role("link", name="Get started").click()
 
-    expect(
-        page.get_by_role("heading", name="HTML Test ReportsDirect link")
-    ).to_be_visible()
-    page.get_by_role(
-        "heading", name="HTML Test ReportsDirect link"
-    ).scroll_into_view_if_needed()
+    expect(page.get_by_role("heading", name="HTML Test ReportsDirect link")).to_be_visible()
+    page.get_by_role("heading", name="HTML Test ReportsDirect link").scroll_into_view_if_needed()
 
     expect(page.locator("#html-test-reports")).to_contain_text("HTML Test Reports")
     expect(page.get_by_role("img", name="HTML Report")).to_be_visible()
