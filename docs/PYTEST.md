@@ -94,6 +94,54 @@ uv run pytest --numprocesses 4                 # or a fixed number
 
 Setting the number too high can cause unexpected behavior.
 
+### Parallel order: one file per worker
+
+With `-n`, tests run on several workers at once. This project sets `--dist=loadfile` in
+`pyproject.toml`, so the work is split by file:
+
+- All tests in one file run on the same worker, in file order (top to bottom).
+- Different files run on different workers at the same time.
+- Parallelism is per file. With 3 files and `-n 4`, only 3 workers get work. A large file
+  runs on a single worker, so keep files small to keep parallel runs fast.
+- Filters such as `-k`, `--lf`, or running one test alone still break a dependency between
+  tests. Let the dependent test fail with a clear message when its setup is missing.
+
+#### The first approach: `xdist_group` (not working yet)
+
+We first tried to share one login across files with `xdist_group`. Tests with the same group
+name run on the same worker, and `--dist=loadgroup` enables this:
+
+```python
+@pytest.mark.xdist_group("orange_login_state")
+def test_login(page: Page): ...
+
+
+@pytest.mark.xdist_group("orange_login_state")
+def test_reuse_login(browser: Browser): ...
+```
+
+With pytest 9.2 and pytest-xdist 3.8.0 this silently does nothing: the tests are spread across
+workers and no error is shown. Status of the bug:
+
+- [Issue #1386](https://github.com/pytest-dev/pytest-xdist/issues/1386): bug report with a
+  reproducer. pytest 9 stopped reading the node-id suffix that xdist adds for groups.
+- [PR #1388](https://github.com/pytest-dev/pytest-xdist/pull/1388): fix, merged to the main
+  branch on 2026-10-07.
+- [Issue #1407](https://github.com/pytest-dev/pytest-xdist/issues/1407): the latest release,
+  3.8.0 (July 2025), predates the fix, so a new release is needed.
+
+Related discussions:
+
+- [Discussion #1064](https://github.com/pytest-dev/pytest-xdist/discussions/1064): running
+  tests in parallel across modules while keeping order inside each module.
+- [Discussion #1316](https://github.com/pytest-dev/pytest-xdist/discussions/1316): choosing
+  the file order with `--dist loadfile`.
+
+**To go back to the first approach:** once a pytest-xdist release includes PR #1388 and works
+with this project, change `--dist=loadfile` to `--dist=loadgroup` in `pyproject.toml`, add the
+two `xdist_group` markers above to `tests/test_orange.py`, and check the run with `-v` (all
+tests in the group should show the same `gw` number).
+
 ## Configuration
 
 Options can be saved so you don't type them each time. This project keeps its

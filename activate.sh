@@ -11,3 +11,7 @@ if [ ! -f .venv/bin/activate ]; then
 fi
 
 . ./.venv/bin/activate
+
+# Download the browser build that this Playwright version expects. Playwright does not
+# download it on upgrade, so re-run this script after changing the Playwright version.
+playwright install chromium || return $?

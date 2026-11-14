@@ -11,7 +11,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     # Listed directly because tests import playwright; this lets us control its version.
-    "playwright==1.65.0",
+    "playwright==1.65.2",
     "pytest>=9.2.0",
     "pytest-playwright>=0.10.0",
     "pytest-xdist>=3.8.0",
@@ -35,7 +35,9 @@ dev = [
 # Pytest reads this configuration automatically. `--headed` makes browser tests
 # open a visible browser window, which is useful while learning and debugging.
 [tool.pytest.ini_options]
-addopts = ["--headed"]
+# `--dist=loadfile` sends all tests from one file to the same worker, in file order, when
+# running in parallel (-n). Different files still run in parallel. See docs/PYTEST.md.
+addopts = ["--headed", "--dist=loadfile"]
 
 # Ruff is the project's Python formatter and linter. These settings keep its
 # formatting width and Python syntax target consistent with the project.

@@ -23,7 +23,7 @@ def test_lambda_example_with_map() -> None:
     my_numbers: list[int] = [1, 2, 3, 4, 5]
 
     def square(x: int) -> int:
-        return x ** 2
+        return x**2
 
     # map(function, list) calls the function on each item, one by one:
     #   square(1) -> 1, square(2) -> 4, square(3) -> 9, and so on
@@ -33,7 +33,7 @@ def test_lambda_example_with_map() -> None:
 
     # Same map() call, but the function is a lambda written inline instead of def
     # The lambda gets each item as x and returns x ** 2 (x to the power of 2)
-    lambda_squares: list[int] = list(map(lambda x: x ** 2, my_numbers))
+    lambda_squares: list[int] = list(map(lambda x: x**2, my_numbers))
     print("Squares using lambda function: " + str(lambda_squares))
 
     assert squares == [1, 4, 9, 16, 25]

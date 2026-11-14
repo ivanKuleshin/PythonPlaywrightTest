@@ -27,10 +27,12 @@ def test_reuse_login(browser: Browser):
     # test_reuse_login_fixture avoids this by creating its own login state.
     # throw error if login_state.json does not exist
     try:
-        with open(_LOGGED_BROWSER_STATE_PATH, "r") as _:
+        with open(_LOGGED_BROWSER_STATE_PATH) as _:
             pass
-    except FileNotFoundError:
-        raise FileNotFoundError(f"{_LOGGED_BROWSER_STATE_PATH} does not exist. Please run test_login first.")
+    except FileNotFoundError as err:
+        raise FileNotFoundError(
+            f"{_LOGGED_BROWSER_STATE_PATH} does not exist. Please run test_login first."
+        ) from err
 
     # Reuse saved cookies and localStorage to skip logging in again
     context = browser.new_context(storage_state=_LOGGED_BROWSER_STATE_PATH)
