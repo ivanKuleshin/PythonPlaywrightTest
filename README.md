@@ -1,5 +1,12 @@
 # PythonPlaywrightTest
 
+A test automation framework (TAF) built with Python, pytest, and Playwright. It
+contains end-to-end UI tests against public practice websites and API tests
+against the GoREST API. All tests live in `tests/`; the `src/` package only
+holds shared helpers and the console command.
+
+## Setup
+
 From the repository root, sync all optional extras and dependency groups, then
 activate the virtual environment in your current shell:
 
@@ -30,3 +37,10 @@ Ruff is configured in `pyproject.toml`; `pip-audit` needs network access.
 
 Common pytest commands are in [docs/PYTEST.md](docs/PYTEST.md). Common
 Playwright commands are in [docs/PLAYWRIGHT.md](docs/PLAYWRIGHT.md).
+
+The GoREST API test reads its bearer token from `tests/.env`. Create that file
+with your own token (do not commit it):
+
+```dotenv
+MY_TOKEN=your_token_here
+```
