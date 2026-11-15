@@ -66,7 +66,7 @@ def login_state(browser: Browser) -> StorageState:
     return state
 
 
-def test_reuse_login_fixture(browser: Browser, login_state: StorageState) -> None:
+def test_reuse_login_state_fixture(browser: Browser, login_state: StorageState) -> None:
     """
     Test that an in-memory login state lets the dashboard load without logging in again
     """

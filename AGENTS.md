@@ -14,7 +14,7 @@
 
 - Shared helpers live directly in `src/` (for example `src/utils.py`, imported in tests as `from utils import ...`). The old `src/pythonplaywrighttest/` package, including its `main()` console command, has been removed.
 - `pyproject.toml` still has a `[project.scripts]` entry (`pythonplaywrighttest:main`) and `uv_build` settings from the old package layout. They no longer match the code; ask before changing them.
-- `tests/` holds the test modules and `tests/conftest.py`, which defines shared fixtures (for example `api_token` and the `context` timeout). `context` is overridden instead of `page` so the 10 s navigation timeout applies to every page a test opens.
+- `tests/` has one folder per website: `tests/orangehrm/`, `tests/gorest/`, `tests/practice_automation/`, `tests/saucedemo/`, `tests/playwright_dev/`. Each folder holds that site's test modules and, when needed, its own `conftest.py` (for example `logged_in_page` in `tests/orangehrm/` and `api_token` in `tests/gorest/`). `tests/conftest.py` holds only the shared `context` fixture: it is overridden instead of `page` so the 10 s navigation timeout applies to every page a test opens. Tests that do not use a site (such as `tests/test_lambda_example.py`) stay directly in `tests/`.
 - `tests/.env` holds secrets such as `MY_TOKEN`. It is git-ignored; never commit or print its values. `login_state.json` (saved browser login state) is git-ignored too.
 - `pyproject.toml` is the project configuration and build source of truth. It requires Python 3.14 and uses `uv_build`; `.python-version` also pins 3.14.
 
@@ -44,7 +44,7 @@ uv run ruff check .
 uv run pip-audit
 ```
 
-Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_orange.py::test_login`. Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` is preconfigured, so each test file stays on one worker, in file order.
+Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/orangehrm/test_orange.py::test_login`. Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` is preconfigured, so each test file stays on one worker, in file order.
 
 ## Locators
 

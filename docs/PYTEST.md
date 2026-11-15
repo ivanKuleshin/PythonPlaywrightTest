@@ -22,7 +22,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 - **pytest** finds and runs test functions. Any file named `test_*.py` whose
   functions start with `test_` is a test.
 - **Fixture**: a value pytest creates for a test and passes in by parameter
-  name. For example, the `page` argument in `../tests/test_first_example.py` is a fixture.
+  name. For example, the `page` argument in `../tests/playwright_dev/test_first_example.py` is a fixture.
 - **Headed** means a browser window is visible while tests run. This project
   runs headed by default (`addopts = ["--headed"]` in `pyproject.toml`).
 
@@ -139,7 +139,7 @@ Related discussions:
 
 **To go back to the first approach:** once a pytest-xdist release includes PR #1388 and works
 with this project, change `--dist=loadfile` to `--dist=loadgroup` in `pyproject.toml`, add the
-two `xdist_group` markers above to `tests/test_orange.py`, and check the run with `-v` (all
+two `xdist_group` markers above to `tests/orangehrm/test_orange.py`, and check the run with `-v` (all
 tests in the group should show the same `gw` number).
 
 ## Configuration

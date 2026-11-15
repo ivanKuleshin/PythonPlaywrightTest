@@ -1,7 +1,7 @@
 # Playwright cheat sheet
 
 Playwright drives a real browser from Python. Tests use it through the `page`
-argument, as in `../tests/test_first_example.py`.
+argument, as in `../tests/playwright_dev/test_first_example.py`.
 
 ## Table of contents
 
