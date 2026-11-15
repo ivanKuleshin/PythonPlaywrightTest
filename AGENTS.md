@@ -12,23 +12,31 @@
 
 ## Project structure and architecture
 
-- The Python package is minimal and uses the `src` layout: package code is in `src/pythonplaywrighttest/`. Helpers such as `utils.py` live there.
-- `tests/` holds the test modules and `tests/conftest.py`, which defines shared fixtures (for example `api_token` and the `context` timeout).
-- `tests/.env` holds secrets such as `MY_TOKEN`. It is git-ignored; never commit or print its values.
-- `src/pythonplaywrighttest/__init__.py` defines `main()`, which is exposed as the `pythonplaywrighttest` console command by the `[project.scripts]` entry in `pyproject.toml`.
+- Shared helpers live directly in `src/` (for example `src/utils.py`, imported in tests as `from utils import ...`). The old `src/pythonplaywrighttest/` package, including its `main()` console command, has been removed.
+- `pyproject.toml` still has a `[project.scripts]` entry (`pythonplaywrighttest:main`) and `uv_build` settings from the old package layout. They no longer match the code; ask before changing them.
+- `tests/` holds the test modules and `tests/conftest.py`, which defines shared fixtures (for example `api_token` and the `context` timeout). `context` is overridden instead of `page` so the 10 s navigation timeout applies to every page a test opens.
+- `tests/.env` holds secrets such as `MY_TOKEN`. It is git-ignored; never commit or print its values. `login_state.json` (saved browser login state) is git-ignored too.
 - `pyproject.toml` is the project configuration and build source of truth. It requires Python 3.14 and uses `uv_build`; `.python-version` also pins 3.14.
-- `activate.sh` syncs the project with `uv sync --all-extras --all-groups` and activates the root `.venv`. Run it from the repository root with `source activate.sh`, as described in `README.md`.
 
-## Build and run
+## Setup (required)
+
+Before running tests or static checks, and again after changing dependencies or the Playwright version, run this from the repository root:
 
 ```sh
-uv build
-uv run pythonplaywrighttest
+source activate.sh
 ```
+
+It must be sourced (not `sh activate.sh`), because the script uses `return` and activates the virtual environment in the current shell. It does three things in order and stops at the first failure:
+
+1. `uv sync --all-extras --all-groups` installs all dependencies, including the `dev` group (ruff, pip-audit), and creates the root `.venv`.
+2. Activates `.venv`; it fails if `.venv/bin/activate` is missing (usually a sign the script was not run from the repository root).
+3. `playwright install chromium` downloads the browser build the pinned Playwright version expects. Playwright does not download it on upgrade, so tests fail until this step is re-run after a version bump.
+
+Requires `uv` to be installed. `README.md` describes the same workflow.
 
 ## Tests and linting
 
-Static checks (ruff config lives in `pyproject.toml`; tools are in the `dev` dependency group):
+Static checks (ruff config lives in `pyproject.toml`; tools are in the `dev` dependency group). `make` (or `make check`) runs all three; `make fix` applies formatting and auto-fixable lint changes (see `docs/MAKE.md`):
 
 ```sh
 uv run ruff format --check .
@@ -36,7 +44,7 @@ uv run ruff check .
 uv run pip-audit
 ```
 
-Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_orange.py::test_login`. Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`.
+Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/test_orange.py::test_login`. Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` is preconfigured, so each test file stays on one worker, in file order.
 
 ## Locators
 
@@ -61,8 +69,6 @@ Run the Playwright tests with `uv run pytest`; pytest is configured to launch br
 
 ## Repository conventions
 
-- Keep importable Python code under `src/pythonplaywrighttest/`; preserve the console-script mapping in `pyproject.toml` when changing the CLI entry point.
+- Keep importable helper code under `src/`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; `README.md` documents the repository's activation workflow.
-- Use explicit type hints on variables, parameters, and return values (for example `rows: list[Locator]`, `-> list[dict[str, str]]`), even when Python could infer the type.
-- Put comments on their own line above the code they describe, not at the end of the same line.
