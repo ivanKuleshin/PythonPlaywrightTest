@@ -19,11 +19,6 @@ dependencies = [
     "requests>=2.34.2",
 ]
 
-# Exposes `pythonplaywrighttest` as a terminal command that calls `main()` in the
-# package. This lets users run the app without importing it manually.
-[project.scripts]
-pythonplaywrighttest = "pythonplaywrighttest:main"
-
 # Developer-only tools belong here so they are available in the project
 # environment without becoming dependencies for people who install the package.
 [dependency-groups]
@@ -57,3 +52,10 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
+
+# The helpers live directly in `src/` (no `src/pythonplaywrighttest/` package), so tell
+# `uv_build` to treat `src/` itself as a namespace package (no `__init__.py` needed).
+[tool.uv.build-backend]
+module-root = ""
+module-name = "src"
+namespace = true
