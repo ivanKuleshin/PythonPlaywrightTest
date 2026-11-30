@@ -3,14 +3,19 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page, StorageState, expect
 
-_MAIN_URL = "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login"
+_MAIN_URL: str = "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login"
+_DASHBOARD_URL: str = "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index"
 
 _LOGGED_BROWSER_STATE_PATH: Path = (
     Path(__file__).resolve().parents[2] / "resources" / "browserstates" / "login_state.json"
 )
 
 
-def test_login(page: Page):
+def test_login(page: Page) -> None:
+    """
+    Test that a user can log in and save the logged-in browser state to a file
+    """
+
     page.goto(_MAIN_URL)
     expect(page).to_have_title("OrangeHRM")
 
@@ -24,26 +29,27 @@ def test_login(page: Page):
     # Writes a shared file: parallel workers can overwrite it or read a stale one.
     # test_reuse_login_fixture shows a safer way.
     _LOGGED_BROWSER_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    page.context.storage_state(path=str(_LOGGED_BROWSER_STATE_PATH))
+    page.context.storage_state(path=_LOGGED_BROWSER_STATE_PATH)
 
 
-def test_reuse_login(browser: Browser):
+def test_reuse_login(browser: Browser) -> None:
+    """
+    Test that a saved login state lets the dashboard load without logging in again
+    """
+
     # Depends on test_login running first, so it fails when run alone, reordered, or in parallel.
     # test_reuse_login_fixture avoids this by creating its own login state.
-    # throw error if login_state.json does not exist
-    try:
-        with _LOGGED_BROWSER_STATE_PATH.open() as _:
-            pass
-    except FileNotFoundError as err:
+    # Throw an error if login_state.json does not exist
+    if not _LOGGED_BROWSER_STATE_PATH.exists():
         raise FileNotFoundError(
             f"{_LOGGED_BROWSER_STATE_PATH} does not exist. Please run test_login first."
-        ) from err
+        )
 
     # Reuse saved cookies and localStorage to skip logging in again
-    context = browser.new_context(storage_state=str(_LOGGED_BROWSER_STATE_PATH))
+    context = browser.new_context(storage_state=_LOGGED_BROWSER_STATE_PATH)
     page = context.new_page()
 
-    page.goto("https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index")
+    page.goto(_DASHBOARD_URL)
     expect(page.locator("//h6[text()='Dashboard']")).to_be_visible()
 
 
@@ -80,13 +86,17 @@ def test_reuse_login_state_fixture(browser: Browser, login_state: StorageState) 
     context = browser.new_context(storage_state=login_state)
     page = context.new_page()
 
-    page.goto("https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index")
+    page.goto(_DASHBOARD_URL)
     expect(page.locator("//h6[text()='Dashboard']")).to_be_visible()
     context.close()
 
 
 @pytest.mark.regression
-def test_forgot_password(page: Page):
+def test_forgot_password(page: Page) -> None:
+    """
+    Test that the forgot password link opens the reset page and goes back to the login page
+    """
+
     page.goto(_MAIN_URL)
     expect(page).to_have_title("OrangeHRM")
 
