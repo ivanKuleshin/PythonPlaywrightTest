@@ -65,6 +65,8 @@ uv run pip-audit
 
 Run the Playwright tests with `uv run pytest`; pytest is configured to launch browsers in headed mode by default. Run one test with `uv run pytest tests/orangehrm/test_orange.py::test_login`. Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`. To use pytest's normal headless default, override the configured option with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` is preconfigured, so each test file stays on one worker, in file order.
 
+Always run pytest from the repository root, never from inside `tests/`. The `--html` report path in `pyproject.toml` is relative to the current directory, so a run started in `tests/` writes a stray report to `tests/resources/reports/` instead of `resources/reports/`.
+
 ## Locators
 
 - XPath is the main locator type. Use `page.locator("//...")` (or `xpath=...`) by default.

@@ -14,6 +14,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 - [Debugging failures](#debugging-failures)
 - [Parallel runs](#parallel-runs)
 - [Configuration](#configuration)
+- [Hooks](#hooks)
 - [Fixtures](#fixtures)
 - [Marks for browsers](#marks-for-browsers)
 - [Options reference](#options-reference)
@@ -195,6 +196,65 @@ addopts = [
 ```
 
 The same `addopts` line works in a `pytest.ini` file, under a `[pytest]` section.
+
+## Hooks
+
+A **hook** is a function that pytest calls at a fixed point in its run. pytest moves through
+steps in order: read options, configure, collect tests, run tests, finish. At each step it
+calls every function registered for that step. To hook into a step, write a function with
+the step's name. Hook names start with `pytest_`.
+
+- **Where they live:** in a `conftest.py` file, or in an installed plugin such as pytest-html.
+- **Fixture or hook?** A fixture prepares data for a test. A hook changes how pytest itself
+  runs.
+- **Common hooks:**
+  - `pytest_configure(config)` runs once, after options are read and before tests are
+    collected. Use it to change settings.
+  - `pytest_sessionfinish(session)` runs once, after all tests finish.
+- **`config.option`** holds the command-line values. For example, `config.option.htmlpath` is
+  the value of `--html`.
+- **`@pytest.hookimpl(tryfirst=True)`** asks pytest to run this function before other functions
+  for the same hook. It is not required in this project; see "Is `tryfirst=True` needed?" below.
+
+This project's root `conftest.py` uses these pieces to fix the report location:
+
+```python
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    if config.option.htmlpath:
+        report_path: Path = config.rootpath / "resources" / "reports" / "pytest-report.html"
+        config.option.htmlpath = str(report_path)
+```
+
+- `config.rootpath` is the project root, found from `pyproject.toml`.
+- The `if` keeps the hook from doing anything when `--html` is not set.
+- The file sits at the root so pytest loads it on every run. A `conftest.py` inside a subfolder
+  is loaded only when pytest collects that folder, which can be after this step.
+- `tryfirst=True`: see the next section. It is not required here.
+
+Why the hook is needed: a relative `--html` path is resolved from the current working directory.
+Without this hook, a run started inside `tests/` writes to `tests/resources/reports/`. With it,
+the report always goes to `resources/reports/` at the project root.
+
+### Is `tryfirst=True` needed? Not in this project
+
+**Short answer: no.** The hook works without it. We keep it only to make the order explicit.
+
+- **Why it is not needed:** pytest loads installed plugins, including pytest-html, before it
+  loads the root `conftest.py`. pluggy (pytest's hook system) calls the most recently registered
+  implementation first. So our hook already runs before pytest-html's `pytest_configure`.
+- **Why it is harmless:** `tryfirst=True` moves the hook to the front of the queue. It does not
+  change the result here, because our hook already runs first.
+- **When it would matter:** only if a plugin loaded after `conftest.py` also changed `htmlpath`
+  in `pytest_configure`, and it had to run after ours or before it. Nothing in this project does
+  that.
+- **Why we keep it:** it states the intent in code, so a reader does not need to know pluggy's
+  call order. It also guards against a future change in load order.
+
+This order comes from pytest and pluggy internals, not a documented guarantee. Treat the
+decorator as a clarity choice, not a requirement.
+
+Full list of hooks: [pytest hook reference](https://docs.pytest.org/en/stable/reference/reference.html#hook-reference).
 
 ## Fixtures
 
