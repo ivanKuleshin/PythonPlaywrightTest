@@ -1,4 +1,5 @@
 import pytest
+from playwright.sync_api import Locator, Page, expect
 from user_keys import UserKey
 
 
@@ -24,3 +25,23 @@ def saucedemo_users(
         UserKey.STANDARD_USER: standard_user_credentials,
         UserKey.VISUAL_USER: visual_user_credentials,
     }
+
+
+@pytest.fixture
+def logged_in_page(page: Page, standard_user_credentials: dict[str, str]) -> Page:
+    # log in as standard_user so the test starts on the inventory page
+    page.goto("https://www.saucedemo.com/")
+
+    # Using Playwright's recommended built-in locators, not the project's XPath default
+    username_input: Locator = page.get_by_role("textbox", name="Username")
+    password_input: Locator = page.get_by_role("textbox", name="Password")
+    login_button: Locator = page.get_by_role("button", name="Login")
+
+    username_input.fill(standard_user_credentials["username"])
+    password_input.fill(standard_user_credentials["password"])
+    login_button.click()
+
+    # after a successful login, saucedemo opens the inventory page
+    expect(page).to_have_url("https://www.saucedemo.com/inventory.html")
+
+    return page

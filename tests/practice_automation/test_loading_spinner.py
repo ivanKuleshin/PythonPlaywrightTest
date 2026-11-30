@@ -1,8 +1,10 @@
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 _MAIN_URL = "https://practice-automation.com/spinners/"
 
 
+@pytest.mark.regression
 def test_throttled_spinner_page(throttled_spinner_page: Page) -> None:
     """
     Test that the spinner shows, hides, and the first paragraph appears on a slow 3G connection

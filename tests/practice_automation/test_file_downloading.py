@@ -1,8 +1,10 @@
 from pathlib import Path
 
+import pytest
 from playwright.sync_api import Download, Locator, Page
 
 
+@pytest.mark.regression
 def test_file_downloading(page: Page, tmp_path: Path):
     page.goto("https://practice-automation.com/file-download/")
 

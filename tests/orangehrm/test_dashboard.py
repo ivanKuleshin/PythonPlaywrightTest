@@ -1,6 +1,8 @@
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 
+@pytest.mark.smoke
 def test_dashboard_vital_elements(logged_in_page: Page) -> None:
     """
     Test that the dashboard loads with its URL, header, sidebar link and Quick Launch widget

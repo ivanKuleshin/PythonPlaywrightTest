@@ -31,13 +31,18 @@ dev = [
 # Pytest reads this configuration automatically. Browser tests run headed,
 # show verbose output, and write an HTML report on every run.
 [tool.pytest.ini_options]
+pythonpath = ["src"]
+markers = [
+    "smoke: marks a test as part of the smoke test suite",
+    "regression: marks a test as part of the regression test suite",
+]
 # `--dist=loadfile` sends all tests from one file to the same worker, in file order, when
 # running in parallel (-n). Different files still run in parallel. See docs/PYTEST.md.
 addopts = [
     "--headed",
     "--dist=loadfile",
     "-v",
-    "--html=reports/pytest-report.html",
+    "--html=tests/resources/reports/pytest-report.html",
     "--self-contained-html",
 ]
 

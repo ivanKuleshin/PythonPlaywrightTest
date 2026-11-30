@@ -1,6 +1,8 @@
+import pytest
 from playwright.sync_api import FrameLocator, Locator, Page, expect
 
 
+@pytest.mark.smoke
 def test_tooltip_text(page: Page) -> None:
     """
     Test that hovering the age field shows a tooltip with the expected text

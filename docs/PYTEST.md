@@ -37,6 +37,8 @@ uv run pytest tests/test_example.py::test_has_title    # run one test (file::fun
 uv run pytest -k "link"                                # run tests whose name matches "link"
 uv run pytest -m smoke                                 # run tests marked @pytest.mark.smoke
 uv run pytest -m "not slow"                            # skip tests marked @pytest.mark.slow
+uv run pytest -m "smoke or regression"                 # run tests with either mark
+uv run pytest -m "smoke and regression"                # run tests with both marks
 uv run pytest --markers                                # list all available marks
 uv run pytest --co                                     # list tests without running them
 
@@ -55,15 +57,28 @@ uv run pytest -o addopts=                              # headless (drops the --h
 - `-s` matters here: without it, pytest hides `print()` output from passing tests.
 - `-o addopts=` overrides the `addopts` setting in `pyproject.toml`, so `--headed`
   is no longer added.
+- A test can have multiple marks. Stack the decorators to run it with both
+  `smoke` and `regression` filters:
+
+```python
+import pytest
+from playwright.sync_api import Page
+
+
+@pytest.mark.smoke
+@pytest.mark.regression
+def test_login(page: Page) -> None:
+    ...
+```
 
 ## HTML reports
 
-The project configures `-v`, `--html=reports/pytest-report.html`, and
+The project configures `-v`, `--html=tests/resources/reports/pytest-report.html`, and
 `--self-contained-html` as defaults, so every pytest run shows verbose output and writes (or
 replaces) a single-file report at that path. To choose another path:
 
 ```sh
-uv run pytest --html=reports/smoke-report.html
+uv run pytest --html=tests/resources/reports/smoke-report.html
 ```
 
 Install the plugin if it is not already in the project:
@@ -74,7 +89,7 @@ uv add --dev pytest-html
 
 - `--html=PATH` writes the report to the given path.
 - `--self-contained-html` embeds report assets so the HTML can be shared as one file; without
-  it, pytest-html writes separate assets under `reports/assets/`.
+  it, pytest-html writes separate assets under `tests/resources/reports/assets/`.
 
 ## Browser options
 
@@ -174,7 +189,7 @@ addopts = [
     "--headed",
     "--dist=loadfile",
     "-v",
-    "--html=reports/pytest-report.html",
+    "--html=tests/resources/reports/pytest-report.html",
     "--self-contained-html",
 ]
 ```

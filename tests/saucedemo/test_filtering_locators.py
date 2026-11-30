@@ -1,6 +1,8 @@
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 
+@pytest.mark.smoke
 def test_filtering_locators(page: Page) -> None:
     page.goto("https://www.saucedemo.com/")
 

@@ -64,6 +64,7 @@ def test_bad_example_two_contexts(
 
 
 # GOOD EXAMPLE: one test case per user, resolved from the saucedemo_users map.
+@pytest.mark.regression
 @pytest.mark.parametrize("user_key", [UserKey.STANDARD_USER, UserKey.VISUAL_USER])
 def test_browser_context(
     page: Page,

@@ -1,3 +1,4 @@
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 _BASE_URL = "https://practice-automation.com/tables/"
@@ -70,6 +71,7 @@ def test_sortable_table_population_desc(page: Page):
     )
 
 
+@pytest.mark.regression
 def test_sortable_table_country_asc(page: Page):
     """
     Test the sortable table on the page, sorted by country in ascending order.

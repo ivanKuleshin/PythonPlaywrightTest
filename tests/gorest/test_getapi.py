@@ -1,10 +1,12 @@
 import json
 from typing import Any
 
+import pytest
 import requests
 from playwright.sync_api import APIRequestContext, Playwright
 
 
+@pytest.mark.smoke
 def test_get_users(playwright: Playwright, api_token: str) -> None:
     """
     Test the GET /users endpoint of the GoRest API using Playwright

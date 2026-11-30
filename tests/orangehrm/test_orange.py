@@ -80,6 +80,7 @@ def test_reuse_login_state_fixture(browser: Browser, login_state: StorageState) 
     context.close()
 
 
+@pytest.mark.regression
 def test_forgot_password(page: Page):
     page.goto(_MAIN_URL)
     expect(page).to_have_title("OrangeHRM")
