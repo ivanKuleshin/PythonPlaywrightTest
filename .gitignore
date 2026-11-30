@@ -18,3 +18,4 @@ __pycache__/
 /.playwright-mcp/
 /tests/.env
 login_state.json
+/reports/

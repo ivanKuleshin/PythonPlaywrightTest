@@ -9,6 +9,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 
 - [Concepts](#concepts)
 - [Running tests](#running-tests)
+- [HTML reports](#html-reports)
 - [Browser options](#browser-options)
 - [Debugging failures](#debugging-failures)
 - [Parallel runs](#parallel-runs)
@@ -54,6 +55,26 @@ uv run pytest -o addopts=                              # headless (drops the --h
 - `-s` matters here: without it, pytest hides `print()` output from passing tests.
 - `-o addopts=` overrides the `addopts` setting in `pyproject.toml`, so `--headed`
   is no longer added.
+
+## HTML reports
+
+The project configures `-v`, `--html=reports/pytest-report.html`, and
+`--self-contained-html` as defaults, so every pytest run shows verbose output and writes (or
+replaces) a single-file report at that path. To choose another path:
+
+```sh
+uv run pytest --html=reports/smoke-report.html
+```
+
+Install the plugin if it is not already in the project:
+
+```sh
+uv add --dev pytest-html
+```
+
+- `--html=PATH` writes the report to the given path.
+- `--self-contained-html` embeds report assets so the HTML can be shared as one file; without
+  it, pytest-html writes separate assets under `reports/assets/`.
 
 ## Browser options
 
@@ -149,7 +170,13 @@ settings in `pyproject.toml`:
 
 ```toml
 [tool.pytest.ini_options]
-addopts = ["--headed", "--browser", "firefox"]
+addopts = [
+    "--headed",
+    "--dist=loadfile",
+    "-v",
+    "--html=reports/pytest-report.html",
+    "--self-contained-html",
+]
 ```
 
 The same `addopts` line works in a `pytest.ini` file, under a `[pytest]` section.
@@ -217,4 +244,6 @@ def test_chromium_only(page): ...
 | `--full-page-screenshot` | Full-page screenshots (needs `--screenshot`) |
 | `--video {on,off,retain-on-failure}` | Record videos |
 | `--tracing {on,off,retain-on-failure}` | Record traces |
+| `--html=PATH` | Write a pytest-html report |
+| `--self-contained-html` | Embed report assets in the HTML file |
 | `-o addopts=` | Clear the default options from `pyproject.toml` |
