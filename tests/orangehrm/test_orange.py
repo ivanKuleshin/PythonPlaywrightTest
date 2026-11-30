@@ -3,6 +3,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page, StorageState, expect
 
+from pages.login_page import LoginPage
+
 _MAIN_URL: str = "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login"
 _DASHBOARD_URL: str = "https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index"
 
@@ -30,6 +32,16 @@ def test_login(page: Page) -> None:
     # test_reuse_login_fixture shows a safer way.
     _LOGGED_BROWSER_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     page.context.storage_state(path=_LOGGED_BROWSER_STATE_PATH)
+
+
+def test_login_page_object(login_page: LoginPage, page: Page) -> None:
+    """
+    Test that a user can log in using the Login page object
+    """
+
+    login_page.login("Admin", "admin123")
+
+    expect(page.locator("//img[@class='oxd-userdropdown-img']")).to_be_visible()
 
 
 def test_reuse_login(browser: Browser) -> None:
