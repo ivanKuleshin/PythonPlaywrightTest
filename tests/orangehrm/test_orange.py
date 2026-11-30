@@ -1,9 +1,13 @@
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import Browser, Page, StorageState, expect
 
 _MAIN_URL = "https://opensource-demo.orangehrmlive.com/web/index.php/auth/login"
 
-_LOGGED_BROWSER_STATE_PATH = "resources/browserstates/login_state.json"
+_LOGGED_BROWSER_STATE_PATH: Path = (
+    Path(__file__).resolve().parents[2] / "resources" / "browserstates" / "login_state.json"
+)
 
 
 def test_login(page: Page):
@@ -19,7 +23,8 @@ def test_login(page: Page):
 
     # Writes a shared file: parallel workers can overwrite it or read a stale one.
     # test_reuse_login_fixture shows a safer way.
-    page.context.storage_state(path=_LOGGED_BROWSER_STATE_PATH)
+    _LOGGED_BROWSER_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    page.context.storage_state(path=str(_LOGGED_BROWSER_STATE_PATH))
 
 
 def test_reuse_login(browser: Browser):
@@ -27,7 +32,7 @@ def test_reuse_login(browser: Browser):
     # test_reuse_login_fixture avoids this by creating its own login state.
     # throw error if login_state.json does not exist
     try:
-        with open(_LOGGED_BROWSER_STATE_PATH) as _:
+        with _LOGGED_BROWSER_STATE_PATH.open() as _:
             pass
     except FileNotFoundError as err:
         raise FileNotFoundError(
@@ -35,7 +40,7 @@ def test_reuse_login(browser: Browser):
         ) from err
 
     # Reuse saved cookies and localStorage to skip logging in again
-    context = browser.new_context(storage_state=_LOGGED_BROWSER_STATE_PATH)
+    context = browser.new_context(storage_state=str(_LOGGED_BROWSER_STATE_PATH))
     page = context.new_page()
 
     page.goto("https://opensource-demo.orangehrmlive.com/web/index.php/dashboard/index")

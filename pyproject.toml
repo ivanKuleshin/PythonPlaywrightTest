@@ -42,7 +42,7 @@ addopts = [
     "--headed",
     "--dist=loadfile",
     "-v",
-    "--html=tests/resources/reports/pytest-report.html",
+    "--html=resources/reports/pytest-report.html",
     "--self-contained-html",
 ]
 

@@ -73,12 +73,12 @@ def test_login(page: Page) -> None:
 
 ## HTML reports
 
-The project configures `-v`, `--html=tests/resources/reports/pytest-report.html`, and
+The project configures `-v`, `--html=resources/reports/pytest-report.html`, and
 `--self-contained-html` as defaults, so every pytest run shows verbose output and writes (or
 replaces) a single-file report at that path. To choose another path:
 
 ```sh
-uv run pytest --html=tests/resources/reports/smoke-report.html
+uv run pytest --html=resources/reports/smoke-report.html
 ```
 
 Install the plugin if it is not already in the project:
@@ -89,7 +89,7 @@ uv add --dev pytest-html
 
 - `--html=PATH` writes the report to the given path.
 - `--self-contained-html` embeds report assets so the HTML can be shared as one file; without
-  it, pytest-html writes separate assets under `tests/resources/reports/assets/`.
+  it, pytest-html writes separate assets alongside the report.
 
 ## Browser options
 
@@ -189,7 +189,7 @@ addopts = [
     "--headed",
     "--dist=loadfile",
     "-v",
-    "--html=tests/resources/reports/pytest-report.html",
+    "--html=resources/reports/pytest-report.html",
     "--self-contained-html",
 ]
 ```

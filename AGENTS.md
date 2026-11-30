@@ -12,9 +12,28 @@
 
 ## Project structure and architecture
 
+- TAF folder layout:
+
+  ```text
+  .
+  ├── docs/                        # Project guides and command references
+  ├── resources/                   # Runtime-generated resources
+  │   ├── browserstates/           # Saved Playwright browser state
+  │   └── reports/                 # Pytest HTML reports
+  ├── src/                         # Shared helpers imported by tests
+  └── tests/                       # UI and API tests
+      ├── core/                    # Tests not tied to a target site
+      ├── gorest/                  # GoREST API tests
+      ├── jqueryui/                # jQuery UI tests
+      ├── orangehrm/               # OrangeHRM UI tests
+      ├── playwright_dev/          # Playwright documentation-site tests
+      ├── practice_automation/     # Practice Automation UI tests
+      └── saucedemo/               # SauceDemo UI tests
+  ```
+
 - Shared helpers live directly in `src/` (for example `src/utils.py`, imported in tests as `from utils import ...`). The old `src/pythonplaywrighttest/` package, including its `main()` console command, has been removed.
 - `pyproject.toml` still has a `[project.scripts]` entry (`pythonplaywrighttest:main`) and `uv_build` settings from the old package layout. They no longer match the code; ask before changing them.
-- `tests/` has one folder per website: `tests/orangehrm/`, `tests/gorest/`, `tests/practice_automation/`, `tests/saucedemo/`, `tests/playwright_dev/`. Each folder holds that site's test modules and, when needed, its own `conftest.py` (for example `logged_in_page` in `tests/orangehrm/` and `api_token` in `tests/gorest/`). `tests/conftest.py` holds only the shared `context` fixture: it is overridden instead of `page` so the 10 s navigation timeout applies to every page a test opens. Tests that do not use a site (such as `tests/core/test_lambda_example.py`) stay directly in `tests/`.
+- Target-specific tests are grouped in `tests/orangehrm/`, `tests/gorest/`, `tests/jqueryui/`, `tests/practice_automation/`, `tests/saucedemo/`, and `tests/playwright_dev/`. Each folder holds that target's test modules and, when needed, its own `conftest.py` (for example `logged_in_page` in `tests/orangehrm/` and `api_token` in `tests/gorest/`). `tests/conftest.py` holds only the shared `context` fixture: it is overridden instead of `page` so the 10 s navigation timeout applies to every page a test opens. Tests that do not use a site (such as `tests/core/test_lambda_example.py`) stay directly in `tests/`.
 - `tests/.env` holds secrets such as `MY_TOKEN`. It is git-ignored; never commit or print its values. `login_state.json` (saved browser login state) is git-ignored too.
 - `pyproject.toml` is the project configuration and build source of truth. It requires Python 3.14 and uses `uv_build`; `.python-version` also pins 3.14.
 
