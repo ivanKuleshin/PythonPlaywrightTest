@@ -22,6 +22,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
     tests_root: Path = Path(__file__).parent
     for item in items:
+        # Items from other paths (for example `pytest tests .deprecated/tests`) get no marker.
+        if not item.path.is_relative_to(tests_root):
+            continue
         layer: str = item.path.relative_to(tests_root).parts[0]
         marker: str | None = LAYER_MARKERS.get(layer)
         if marker is not None:

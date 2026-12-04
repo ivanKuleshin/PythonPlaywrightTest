@@ -175,7 +175,7 @@ Related discussions:
 
 **To go back to the first approach:** once a pytest-xdist release includes PR #1388 and works
 with this project, change `--dist=loadfile` to `--dist=loadgroup` in `pyproject.toml`, add the
-two `xdist_group` markers above to `tests/orangehrm/test_orange.py`, and check the run with `-v` (all
+two `xdist_group` markers above to the test file that needs them, and check the run with `-v` (all
 tests in the group should show the same `gw` number).
 
 ## Configuration

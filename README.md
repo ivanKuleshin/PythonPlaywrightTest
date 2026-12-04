@@ -27,6 +27,11 @@ uv sync
 uv run uvicorn hotel_app.main:app --port 8000
 ```
 
+If the framework's root `.venv` is active, uv warns that `VIRTUAL_ENV` does not match and uses
+`hotel_app/.venv` anyway; run `deactivate` first to avoid the warning. The tests expect the app
+on `http://127.0.0.1:8765` (override with `HOTEL_BASE_URL`), which is where the
+`run-hotel-app` skill starts it.
+
 Pages, endpoints, business rules and settings: [hotel_app/README.md](hotel_app/README.md).
 
 ## Quick start

@@ -26,9 +26,11 @@
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
   ├── docs/                        # Project guides and command references
   ├── hotel_app/                   # System under test: standalone uv project, code in src/hotel_app/ (see its README.md)
-  ├── resources/                   # Runtime-generated resources (reports, browser state)
+  ├── resources/                   # Runtime-generated, git-ignored (reports, traces, browser state, app logs)
   │   ├── browserstates/
-  │   └── reports/
+  │   ├── reports/
+  │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
+  │   └── test-results/            # Traces and screenshots of failed tests
   ├── src/                         # Framework code (planned: pages/, api/, data/, config)
   └── tests/                       # Framework tests (planned: api/, ui/, e2e/)
   ```
