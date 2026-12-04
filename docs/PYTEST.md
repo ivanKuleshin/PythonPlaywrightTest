@@ -68,8 +68,7 @@ from playwright.sync_api import Page
 
 @pytest.mark.smoke
 @pytest.mark.regression
-def test_login(page: Page) -> None:
-    ...
+def test_login(page: Page) -> None: ...
 ```
 
 ## HTML reports

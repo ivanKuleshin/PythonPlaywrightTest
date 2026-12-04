@@ -10,6 +10,7 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.165.1",
     # Listed directly because tests import playwright; this lets us control its version.
     "playwright==1.65.2",
     "pytest>=9.2.0",
@@ -18,6 +19,7 @@ dependencies = [
     "pytest-xdist>=3.8.0",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 # Developer-only tools belong here so they are available in the project
@@ -32,6 +34,8 @@ dev = [
 # show verbose output, and write an HTML report on every run.
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+# The default run covers only the framework tests; `.deprecated/` is run explicitly.
+testpaths = ["tests"]
 markers = [
     "smoke: marks a test as part of the smoke test suite",
     "regression: marks a test as part of the regression test suite",
@@ -51,6 +55,8 @@ addopts = [
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+# First-party import roots, so `utils` and `pages` are sorted as project modules.
+src = ["src", ".deprecated/src"]
 
 # Select the lint rule families to run: style, common errors, import ordering,
 # likely bugs, modern Python syntax, and simplifications.

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hotel app - Rooms</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Rooms</h1>
+      <button type="button" id="logout">Log out</button>
+    </header>
+
+    <form id="room-form">
+      <label>Number <input id="number" name="number" /></label>
+      <label>
+        Type
+        <select id="type" name="type">
+          <option>Single</option>
+          <option selected>Double</option>
+          <option>Twin</option>
+          <option>Family</option>
+          <option>Suite</option>
+        </select>
+      </label>
+      <label>Price <input id="price" name="price" type="number" /></label>
+      <label class="inline"><input id="accessible" name="accessible" type="checkbox" /> Accessible</label>
+      <button type="submit">Add room</button>
+      <p role="alert" id="error"></p>
+      <p role="status" id="status"></p>
+    </form>
+
+    <table id="rooms">
+      <thead>
+        <tr>
+          <th>Number</th>
+          <th>Type</th>
+          <th>Price</th>
+          <th>Accessible</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <script>
+      const form = document.getElementById("room-form");
+      const error = document.getElementById("error");
+      const message = document.getElementById("status");
+      const body = document.querySelector("#rooms tbody");
+
+      // Error details are plain strings (409, 401) or a list of validation problems (422).
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      async function load() {
+        const rooms = await (await fetch("/api/rooms")).json();
+        body.replaceChildren(
+          ...rooms.map((room) => {
+            const row = document.createElement("tr");
+            row.dataset.number = room.number;
+            for (const value of [
+              room.number,
+              room.type,
+              `$${room.price}`,
+              room.accessible ? "Yes" : "No",
+            ]) {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              row.append(cell);
+            }
+            const actions = document.createElement("td");
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Delete";
+            remove.addEventListener("click", () => deleteRoom(room));
+            actions.append(remove);
+            row.append(actions);
+            return row;
+          }),
+        );
+      }
+
+      async function deleteRoom(room) {
+        error.textContent = "";
+        message.textContent = "";
+        const response = await fetch(`/api/rooms/${room.id}`, { method: "DELETE" });
+        if (response.ok) {
+          message.textContent = `Room ${room.number} deleted`;
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        message.textContent = "";
+        const response = await fetch("/api/rooms", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            number: form.number.value,
+            type: form.type.value,
+            price: Number(form.price.value),
+            accessible: form.accessible.checked,
+          }),
+        });
+        if (response.ok) {
+          message.textContent = `Room ${form.number.value} added`;
+          form.reset();
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      });
+
+      document.getElementById("logout").addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST" });
+        location.href = "/login";
+      });
+
+      load();
+    </script>
+  </body>
+</html>

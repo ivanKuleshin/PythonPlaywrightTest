@@ -17,5 +17,7 @@ __pycache__/
 .ruff_cache/
 /.playwright-mcp/
 /tests/.env
+/.deprecated/tests/.env
+/.deprecated/resources/
 /resources/reports/pytest-report.html
 /resources/browserstates/

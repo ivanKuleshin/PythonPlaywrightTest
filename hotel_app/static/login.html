@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hotel app - Sign in</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <h1>Hotel app</h1>
+    <form id="login-form">
+      <label>Username <input id="username" name="username" autocomplete="username" /></label>
+      <label>
+        Password
+        <input id="password" name="password" type="password" autocomplete="current-password" />
+      </label>
+      <button type="submit">Sign in</button>
+      <p role="alert" id="error"></p>
+    </form>
+    <script>
+      const form = document.getElementById("login-form");
+      const error = document.getElementById("error");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: form.username.value,
+            password: form.password.value,
+          }),
+        });
+        if (response.ok) {
+          const next = new URLSearchParams(location.search).get("next");
+          location.href = next && next.startsWith("/") ? next : "/admin/rooms";
+        } else {
+          error.textContent = (await response.json()).detail;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,46 +1,39 @@
 # PythonPlaywrightTest
 
-A test automation framework (TAF) built with Python, pytest, and Playwright. It
-contains end-to-end UI tests against public practice websites and API tests
-against the GoREST API. All tests live in `tests/`; the `src/` package only
-holds shared helpers and the console command.
+An **enterprise-style test automation framework (TAF)** built with Python, pytest and
+Playwright.
 
-## Setup
+## Purpose
 
-From the repository root, sync all optional extras and dependency groups, then
-activate the virtual environment in your current shell:
+The goal is to build a robust, maintainable, enterprise-grade TAF and to show best
+practices for UI and API test automation: layered architecture, page objects, typed API
+clients, test-data factories, reliable fixtures, reporting and CI.
 
-```sh
-source activate.sh
-```
+To do that without depending on public websites (which can be slow, change or go offline),
+the project ships its own **Hotel app** (`hotel_app/`). It is the system under test, so any
+case we want to check, including custom and negative ones, can be built and verified locally,
+deterministically and offline.
 
-Use `source`, not `sh activate.sh`, so activation affects your current shell.
-The script runs `uv sync --all-extras --all-groups` before activation and stops
-if syncing fails. Requires `uv` to be installed.
-Run `deactivate` to exit the environment.
+## The Hotel app
 
-## Static checks
-
-Run all checks with `make` (same as `make check`); `make fix` applies
-formatting and auto-fixable lint changes. Requires `make`; see
-[docs/MAKE.md](docs/MAKE.md) for how it works. Individually:
+A small FastAPI application (UI pages plus a REST API) with an in-memory store and no
+database. Start it from the repository root and open <http://localhost:8000>:
 
 ```sh
-uv run ruff format --check .   # formatting (drop --check to apply)
-uv run ruff check .            # Python lint rules (add --fix for auto-fixes)
-uv run pip-audit               # known vulnerabilities in dependencies
+uv run uvicorn hotel_app.main:app --port 8000
 ```
 
-Ruff is configured in `pyproject.toml`; `pip-audit` needs network access.
+Demo login: `admin` / `hotel-demo`. The endpoints and business rules are listed in
+[AGENTS.md](AGENTS.md).
 
-## Tests
+## Quick start
 
-Common pytest commands are in [docs/PYTEST.md](docs/PYTEST.md). Common
-Playwright commands are in [docs/PLAYWRIGHT.md](docs/PLAYWRIGHT.md).
-
-The GoREST API test reads its bearer token from `tests/.env`. Create that file
-with your own token (do not commit it):
-
-```dotenv
-MY_TOKEN=your_token_here
+```sh
+source activate.sh   # install dependencies, activate the environment, install the browser
+make                 # static checks (ruff, pip-audit)
+uv run pytest        # framework tests
 ```
+
+Project structure, setup details, static checks, test commands and conventions are in
+[AGENTS.md](AGENTS.md). Command references: [docs/](docs/). The earlier framework is kept,
+runnable, in [.deprecated/](.deprecated/README.md).
