@@ -15,6 +15,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT: Path = Path(__file__).resolve().parents[3]
+# The Hotel app is a standalone uv project with its own .venv (see SKILL.md, Build).
+APP_DIR: Path = ROOT / "hotel_app"
 OUT: Path = ROOT / "resources" / "run-hotel-app"
 
 
@@ -32,16 +34,21 @@ def start(port: int) -> None:
         return
     OUT.mkdir(parents=True, exist_ok=True)
     log: Path = OUT / f"server-{port}.log"
-    # uvicorn from .venv directly, in its own process group, so `stop` can kill it cleanly.
+    uvicorn: Path = APP_DIR / ".venv/bin/uvicorn"
+    if not uvicorn.exists():
+        sys.exit(
+            f"{uvicorn} not found; run `env -u VIRTUAL_ENV uv sync --directory hotel_app` first"
+        )
+    # uvicorn from the app's .venv directly, in its own process group, so `stop` can kill it.
     command: list[str] = [
-        str(ROOT / ".venv/bin/uvicorn"),
+        str(uvicorn),
         "hotel_app.main:app",
         "--port",
         str(port),
     ]
     with log.open("w") as handle:
         process: subprocess.Popen[bytes] = subprocess.Popen(
-            command, cwd=ROOT, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True
+            command, cwd=APP_DIR, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True
         )
     (OUT / f"server-{port}.pid").write_text(str(process.pid))
     deadline: float = time.monotonic() + 30

@@ -1,0 +1,34 @@
+# Standalone project for the Hotel app. It does not depend on the test framework in the
+# parent folder: copy this folder anywhere and run `uv sync`, then
+# `uv run uvicorn hotel_app.main:app`.
+[project]
+name = "hotel-app"
+version = "0.1.0"
+description = "Small hotel admin app (FastAPI + static pages) used as a system under test"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.1",
+    "pydantic>=2.14",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "pip-audit>=2.9",
+    "ruff>=0.14",
+]
+
+# The code lives in `src/hotel_app/` (uv_build's default layout); uv installs it into this
+# folder's own `.venv`, so `hotel_app.main` imports from any working directory.
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+# Same style as the test framework, kept here so the app has its own config when moved.
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

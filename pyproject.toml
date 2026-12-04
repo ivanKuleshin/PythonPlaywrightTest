@@ -9,8 +9,9 @@ authors = [
     { name = "Ivan Kuleshin", email = "61096245+ivanKuleshin@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
+# Test framework only. The Hotel app (hotel_app/) is a separate uv project with its own
+# dependencies and .venv; the framework reaches it only over HTTP.
 dependencies = [
-    "fastapi>=0.165.1",
     # Listed directly because tests import playwright; this lets us control its version.
     "playwright==1.65.2",
     "pydantic>=2.14",
@@ -20,7 +21,6 @@ dependencies = [
     "pytest-xdist>=3.8.0",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
-    "uvicorn[standard]>=0.55.0",
 ]
 
 # Developer-only tools belong here so they are available in the project
@@ -79,8 +79,10 @@ src = ["src", ".deprecated/src"]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "TID"]
 
 # Fixed sleeps make tests slow and flaky; wait with web-first `expect()` instead.
+# The app is tested as a black box: the framework must not import its code.
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "time.sleep".msg = "Use web-first expect() assertions instead of fixed sleeps."
+"hotel_app".msg = "Black-box testing: reach the Hotel app over HTTP; copy spec values instead."
 
 # The ban targets the framework (tests/, src/). The legacy suite and the skill's server
 # start-up poll (not a test) are exempt.

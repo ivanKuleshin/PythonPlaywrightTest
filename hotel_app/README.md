@@ -21,19 +21,27 @@ offline and deterministic target.
 
 ## Code layout
 
+This folder is a standalone uv project: it has its own `pyproject.toml`, `uv.lock`,
+`.python-version` and `.venv`, and depends on nothing outside it. Copy the folder anywhere
+and it runs.
+
 ```text
 hotel_app/
-├── main.py          # Entry point: creates the app, latency middleware, /api/health, plugs in routers
-├── config.py        # Settings (env variables), static folder path, room types
-├── models.py        # Pydantic request/response models and field validation
-├── store.py         # In-memory store and shared business checks (404/409 errors)
-├── security.py      # Token checks: require_auth for the API, cookie check for pages
-├── routers/
-│   ├── auth.py      # /api/auth/login, /api/auth/logout
-│   ├── rooms.py     # /api/rooms
-│   ├── bookings.py  # /api/bookings
-│   └── pages.py     # HTML pages, favicon, /static files
-└── static/          # Pages (login.html, rooms.html), style.css, theme.css + theme.js (dark theme), favicon.svg
+├── pyproject.toml           # Dependencies (fastapi, pydantic, uvicorn) and ruff settings
+├── uv.lock                  # Pinned versions
+├── README.md
+└── src/hotel_app/
+    ├── main.py              # Entry point: creates the app, latency middleware, /api/health, plugs in routers
+    ├── config.py            # Settings (env variables), static folder path, room types
+    ├── models.py            # Pydantic request/response models and field validation
+    ├── store.py             # In-memory store and shared business checks (404/409 errors)
+    ├── security.py          # Token checks: require_auth for the API, cookie check for pages
+    ├── routers/
+    │   ├── auth.py          # /api/auth/login, /api/auth/logout
+    │   ├── rooms.py         # /api/rooms
+    │   ├── bookings.py      # /api/bookings
+    │   └── pages.py         # HTML pages, favicon, /static files
+    └── static/              # Pages (login.html, rooms.html), style.css, theme.css + theme.js (dark theme), favicon.svg
 ```
 
 To add an endpoint, put it in the matching router (or a new one included in `main.py`);
@@ -41,11 +49,14 @@ put checks that several routes share in `store.py`.
 
 ## Run
 
-From the repository root:
+From this folder (`hotel_app/`):
 
 ```sh
+uv sync
 uv run uvicorn hotel_app.main:app --port 8000 --reload
 ```
+
+From a parent folder, add `--directory hotel_app` to both `uv` commands.
 
 Open <http://localhost:8000>. Interactive API docs are at <http://localhost:8000/docs>.
 

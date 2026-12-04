@@ -1,8 +1,8 @@
 """
 Hotel app entry point: builds the FastAPI app and plugs in the routers.
 
-Run it with `uv run uvicorn hotel_app.main:app`. Pages, endpoints and business rules
-are described in README.md.
+Run it from the project folder (`hotel_app/`) with `uv run uvicorn hotel_app.main:app`.
+Pages, endpoints and business rules are described in the project's README.md.
 """
 
 import asyncio

@@ -28,6 +28,7 @@ check:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run pip-audit
+	env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit
 ```
 
 - **Target**: `check:` is a task name. `make check` runs it.

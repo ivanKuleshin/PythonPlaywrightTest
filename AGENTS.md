@@ -14,7 +14,8 @@
 
 - Pages, API endpoints, business rules, settings and the start command are in `hotel_app/README.md`. Read it before writing tests; it is the spec the tests check against.
 - Data lives in memory and is lost when the app stops. Tests must create the data they need and clean it up.
-- Tests must treat the app as an independent oracle: do not import app code into tests; copy spec values (such as room types) instead.
+- The app is a **standalone uv project** (`hotel_app/pyproject.toml`, own `uv.lock` and `.venv`, code in `hotel_app/src/hotel_app/`). It must stay movable to another repository: never make it depend on the framework, and never add its dependencies (fastapi, uvicorn) to the root `pyproject.toml`. Run its commands from inside `hotel_app/` (or with `env -u VIRTUAL_ENV uv run --directory hotel_app ...`).
+- Black-box testing: tests and `src/` reach the app only over HTTP and never import from `hotel_app` (ruff `TID251` enforces this). Copy spec values (such as room types) from `hotel_app/README.md` instead.
 
 ## Project structure and architecture
 
@@ -24,7 +25,7 @@
   .
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
   ├── docs/                        # Project guides and command references
-  ├── hotel_app/                   # System under test: FastAPI app, routers/, static/ (see its README.md)
+  ├── hotel_app/                   # System under test: standalone uv project, code in src/hotel_app/ (see its README.md)
   ├── resources/                   # Runtime-generated resources (reports, browser state)
   │   ├── browserstates/
   │   └── reports/
@@ -47,7 +48,7 @@ source activate.sh
 
 It must be sourced (not `sh activate.sh`), because the script uses `return` and activates the virtual environment in the current shell. It does three things in order and stops at the first failure:
 
-1. `uv sync --all-extras --all-groups` installs all dependencies, including the `dev` group (ruff, pip-audit), and creates the root `.venv`.
+1. `uv sync --all-extras --all-groups` installs the framework's dependencies, including the `dev` group (ruff, pip-audit), and creates the root `.venv`. It does not install the Hotel app; that is `env -u VIRTUAL_ENV uv sync --directory hotel_app` (see the `run-hotel-app` skill).
 2. Activates `.venv`; it fails if `.venv/bin/activate` is missing (usually a sign the script was not run from the repository root).
 3. `playwright install chromium` downloads the browser build the pinned Playwright version expects. Playwright does not download it on upgrade, so tests fail until this step is re-run after a version bump.
 
@@ -61,6 +62,7 @@ Static checks (ruff config lives in `pyproject.toml`; tools are in the `dev` dep
 uv run ruff format --check .
 uv run ruff check .
 uv run pip-audit
+env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's own dependencies
 ```
 
 Run the framework tests with `uv run pytest` from the repository root. Pytest is configured to launch browsers in headed mode by default; for the normal headless default, override with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto` (`--dist=loadfile` is preconfigured, so each test file stays on one worker). Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`.

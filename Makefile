@@ -6,6 +6,7 @@ check:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run pip-audit
+	env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit
 
 # Apply formatting and auto-fixable lint changes.
 fix:
