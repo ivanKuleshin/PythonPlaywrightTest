@@ -21,3 +21,4 @@ __pycache__/
 /.deprecated/resources/
 /resources/reports/pytest-report.html
 /resources/browserstates/
+/resources/run-hotel-app/
