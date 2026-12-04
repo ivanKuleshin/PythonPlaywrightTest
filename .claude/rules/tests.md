@@ -5,6 +5,8 @@ paths:
 
 # Test conventions
 
+## Format
+
 - Every test function has a docstring. Put the opening and closing `"""` on their own lines, with a short description of what the test checks between them, like this:
 
   ```python
@@ -13,10 +15,34 @@ paths:
       Test that POST /api/rooms creates a room
       """
 
-      room: dict = api.create_room(a_room())
+      room: Room = api.create_room(a_room())
   ```
 
 - Insert a blank line between the docstring and the first line of test code.
-- Use web-first `expect()` assertions; never `time.sleep` or fixed waits.
-- Tests contain no raw selectors and no raw HTTP calls: use page objects (`src/pages/`) and the API client.
-- Create the data a test needs through factories, and clean it up afterwards.
+- Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
+
+## Layering
+
+- Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through factories (`src/data/`).
+- Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/data/`.
+- Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`).
+
+## Waiting
+
+- Use only web-first assertions: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout.
+- Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
+- Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
+
+## Parallel safety (`pytest -n auto`)
+
+All workers share **one** running Hotel app and its in-memory store. Every test must pass when run alone, in any order, and next to any other test.
+
+- **Independent tests, even inside one file.** `--dist=loadfile` keeps a file on one worker in order, which hides order dependencies. Never rely on data or state left by another test.
+- **Unique data.** Get every room number, guest name and similar value from a factory that makes it unique, for example `"R-" + uuid4().hex[:8]` (room numbers allow at most 10 characters of letters, digits and `-`). Do not use hard-coded numbers like `"101"`, counters or timestamps.
+- **Never assert on global state.** Other workers add and delete rooms at the same time. Check only the entities your test created: "my room is in the list", "my room is gone". Never check the total row count or `len(rooms)`.
+- **Clean up what you create, even on failure.** Register each created entity in a fixture finalizer (`yield`, then delete). Delete bookings before their room: deleting a room that has bookings returns 409. Cleanup ignores 404, because the test may already have deleted the entity.
+- **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
+- **Auth.** Log in through the API, not the login form. A session-scoped fixture gets a token per worker and adds it as the `token` cookie to each fresh context. Test the login form itself only in the login tests.
+- **Logout invalidates the token.** The app deletes the logged-out token for every client that holds it. A test that logs out (UI or API) must first log in with its own fresh token, never the shared one.
+- **No shared files.** If a test writes a file (for example a `storage_state`), put `worker_id` or `tmp_path` in its path so workers do not overwrite each other.
+- **No global app settings.** Tests must not change things that affect other workers, such as admin credentials or `HOTEL_LATENCY_MS`. Such tests need their own app instance and a separate run.

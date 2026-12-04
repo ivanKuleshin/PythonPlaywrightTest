@@ -22,3 +22,4 @@ __pycache__/
 /resources/reports/pytest-report.html
 /resources/browserstates/
 /resources/run-hotel-app/
+/resources/test-results/

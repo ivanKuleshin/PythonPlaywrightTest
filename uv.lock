@@ -888,6 +888,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "playwright" },
+    { name = "pydantic" },
     { name = "pytest" },
     { name = "pytest-html" },
     { name = "pytest-playwright" },
@@ -907,6 +908,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.1" },
     { name = "playwright", specifier = "==1.65.2" },
+    { name = "pydantic", specifier = ">=2.14" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-html", specifier = ">=4.2.0" },
     { name = "pytest-playwright", specifier = ">=0.10.0" },

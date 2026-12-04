@@ -67,16 +67,20 @@ Run the framework tests with `uv run pytest` from the repository root. Pytest is
 
 Always run pytest from the repository root, never from inside `tests/`: the `--html` report path is relative to the current directory.
 
+- Tests must be parallel-safe: all xdist workers share one running Hotel app. The rules are in `.claude/rules/tests.md` (Parallel safety).
+- Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. Select with `-m`, for example `uv run pytest -m "smoke and ui"`.
+- On failure, traces and screenshots go to `resources/test-results/` (git-ignored, one folder per test). Never commit generated reports or test results.
+- Ruff bans `time.sleep` (rule `TID251`).
+
 ## Locators
 
-- XPath is the main locator type. Use `page.locator("//...")` (or `xpath=...`) by default.
-- Built-in Playwright locators and methods (for example `page.get_by_role(...)`, `page.get_by_text(...)`, `page.get_by_label(...)`) are also allowed when they are clearer for the case at hand.
-- Keep the equivalent CSS selector as a comment when it is useful for reference.
+- Order of preference: `page.get_by_role(...)`, `page.get_by_label(...)`, `page.get_by_test_id(...)`, then XPath (`page.locator("//...")`) when none of those identifies the element.
+- Keep the equivalent CSS selector as a comment next to an XPath when it is useful for reference.
 - Selectors live only in page objects (`src/pages/`); see `.claude/rules/page-objects.md`.
 
 ## Repository conventions
 
-- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`) and `python-style.md` (all Python files).
+- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`) and `python-style.md` (all Python files).
 - Keep importable helper code under `src/`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; the activation workflow is in the Setup section above.

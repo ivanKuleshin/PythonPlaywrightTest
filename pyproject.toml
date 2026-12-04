@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.165.1",
     # Listed directly because tests import playwright; this lets us control its version.
     "playwright==1.65.2",
+    "pydantic>=2.14",
     "pytest>=9.2.0",
     "pytest-html>=4.2.0",
     "pytest-playwright>=0.10.0",
@@ -36,15 +37,26 @@ dev = [
 pythonpath = ["src"]
 # The default run covers only the framework tests; `.deprecated/` is run explicitly.
 testpaths = ["tests"]
+# Markers are strict (`--strict-markers` below): a typo or unregistered marker fails the run.
+# `api`, `ui` and `e2e` are applied automatically by folder in `tests/conftest.py`.
 markers = [
     "smoke: marks a test as part of the smoke test suite",
     "regression: marks a test as part of the regression test suite",
+    "api: API tests (tests/api/)",
+    "ui: browser UI tests (tests/ui/)",
+    "e2e: end-to-end flows across API and UI (tests/e2e/)",
 ]
 # `--dist=loadfile` sends all tests from one file to the same worker, in file order, when
 # running in parallel (-n). Different files still run in parallel. See docs/PYTEST.md.
+# On failure, pytest-playwright keeps a trace and a screenshot in a per-test folder under
+# `--output`; open a trace with `uv run playwright show-trace <path>/trace.zip`.
 addopts = [
     "--headed",
+    "--strict-markers",
     "--dist=loadfile",
+    "--tracing=retain-on-failure",
+    "--screenshot=only-on-failure",
+    "--output=resources/test-results",
     "-v",
     "--html=resources/reports/pytest-report.html",
     "--self-contained-html",
@@ -63,7 +75,18 @@ src = ["src", ".deprecated/src"]
 [tool.ruff.lint]
 # E/W: pycodestyle, F: pyflakes, I: import sorting, B: bugbear,
 # UP: pyupgrade, SIM: simplifications
-select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+# TID: banned APIs (see below)
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "TID"]
+
+# Fixed sleeps make tests slow and flaky; wait with web-first `expect()` instead.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "Use web-first expect() assertions instead of fixed sleeps."
+
+# The ban targets the framework (tests/, src/). The legacy suite and the skill's server
+# start-up poll (not a test) are exempt.
+[tool.ruff.lint.per-file-ignores]
+".deprecated/**" = ["TID251"]
+".claude/skills/**" = ["TID251"]
 
 # Defines how Python build tools turn this source tree into an installable
 # package; `uv_build` is the build backend used by this project.
