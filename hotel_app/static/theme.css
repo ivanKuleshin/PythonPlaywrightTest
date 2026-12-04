@@ -1,0 +1,42 @@
+/*
+ * Light and dark color themes, loaded after style.css.
+ * Light is the default. Dark applies when the browser prefers it (switcher on "Auto")
+ * or when the switcher forces it with <html data-theme="dark">.
+ */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text: #1f2328;
+  --border: #cccccc;
+  --error: #b00020;
+  --success: #1b5e20;
+}
+
+/* Dark values appear twice: CSS cannot share one block between a media query and a selector. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #16181c;
+    --text: #e6e6e6;
+    --border: #4a4f57;
+    --error: #ff8a80;
+    --success: #81c784;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16181c;
+  --text: #e6e6e6;
+  --border: #4a4f57;
+  --error: #ff8a80;
+  --success: #81c784;
+}
+
+/* color-scheme above also switches native inputs, selects and buttons. */
+body { background: var(--bg); color: var(--text); }
+th, td { border-color: var(--border); }
+[role="alert"] { color: var(--error); }
+[role="status"] { color: var(--success); }
+
+.header-actions { display: flex; gap: 0.5rem; }

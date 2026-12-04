@@ -5,11 +5,16 @@
     <title>Hotel app - Rooms</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
     <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <script src="/static/theme.js"></script>
   </head>
   <body>
     <header>
       <h1>Rooms</h1>
-      <button type="button" id="logout">Log out</button>
+      <div class="header-actions">
+        <button type="button" id="theme-toggle">Theme: Auto</button>
+        <button type="button" id="logout">Log out</button>
+      </div>
     </header>
 
     <form id="room-form">

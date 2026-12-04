@@ -33,7 +33,7 @@ hotel_app/
 │   ├── rooms.py     # /api/rooms
 │   ├── bookings.py  # /api/bookings
 │   └── pages.py     # HTML pages, favicon, /static files
-└── static/          # login.html, rooms.html, style.css, favicon.svg
+└── static/          # Pages (login.html, rooms.html), style.css, theme.css + theme.js (dark theme), favicon.svg
 ```
 
 To add an endpoint, put it in the matching router (or a new one included in `main.py`);
@@ -61,7 +61,11 @@ Open <http://localhost:8000>. Interactive API docs are at <http://localhost:8000
 | -------------- | -------------------------------------------------------------------------------- |
 | `/`            | Redirects to `/admin/rooms`                                                      |
 | `/login`       | Sign-in form (username, password)                                                |
-| `/admin/rooms` | Rooms table, "Add room" form and logout. Redirects to `/login` if not signed in  |
+| `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
+
+Every page has a header with a theme switcher (`#theme-toggle`) that cycles
+**Auto → Light → Dark**. Auto follows the browser's light/dark setting; the choice is saved
+in `localStorage`.
 
 ## API endpoints
 

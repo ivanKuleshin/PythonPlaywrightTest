@@ -5,9 +5,16 @@
     <title>Hotel app - Sign in</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
     <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <script src="/static/theme.js"></script>
   </head>
   <body>
-    <h1>Hotel app</h1>
+    <header>
+      <h1>Hotel app</h1>
+      <div class="header-actions">
+        <button type="button" id="theme-toggle">Theme: Auto</button>
+      </div>
+    </header>
     <form id="login-form">
       <label>Username <input id="username" name="username" autocomplete="username" /></label>
       <label>
