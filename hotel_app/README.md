@@ -1,0 +1,71 @@
+# Hotel app
+
+The system under test for this framework: a small hotel admin app with a web UI and a REST API.
+It exists so that every test case, including negative ones, can run against a local,
+offline and deterministic target.
+
+## How it works
+
+- An admin signs in and manages rooms (add, list, delete). Guests can book rooms through the API.
+- All data lives in an in-memory store (no database). Each start is clean and data is lost on
+  stop, so tests create and clean up their own data.
+- Signing in returns a token and sets a `token` cookie. Protected endpoints accept either
+  the cookie or an `Authorization: Bearer <token>` header.
+- A lock guards the store, so parallel test workers cannot corrupt shared data.
+
+## Tech stack
+
+- **Python 3.14** and **FastAPI** (served by **Uvicorn**)
+- **Pydantic** models for request validation (invalid data returns 422)
+- Plain HTML, CSS and vanilla JavaScript pages in `static/` that call the API with `fetch`
+- Everything is in one file: `main.py`
+
+## Run
+
+From the repository root:
+
+```sh
+uv run uvicorn hotel_app.main:app --port 8000 --reload
+```
+
+Open <http://localhost:8000>. Interactive API docs are at <http://localhost:8000/docs>.
+
+| Environment variable   | Default      | Purpose                         |
+| ---------------------- | ------------ | ------------------------------- |
+| `HOTEL_ADMIN_USER`     | `admin`      | Admin username                  |
+| `HOTEL_ADMIN_PASSWORD` | `hotel-demo` | Admin password                  |
+| `HOTEL_LATENCY_MS`     | `0`          | Extra delay for every `/api` call |
+
+## Pages
+
+| Path           | Description                                                                      |
+| -------------- | -------------------------------------------------------------------------------- |
+| `/`            | Redirects to `/admin/rooms`                                                      |
+| `/login`       | Sign-in form (username, password)                                                |
+| `/admin/rooms` | Rooms table, "Add room" form and logout. Redirects to `/login` if not signed in  |
+
+## API endpoints
+
+| Method | Path                       | Auth | Description                                          |
+| ------ | -------------------------- | ---- | ---------------------------------------------------- |
+| POST   | `/api/auth/login`          | –    | Sign in; returns a token and sets a cookie           |
+| POST   | `/api/auth/logout`         | –    | Sign out; clears the cookie                          |
+| GET    | `/api/rooms`               | –    | List rooms                                           |
+| GET    | `/api/rooms/{id}`          | –    | Get one room (404 if missing)                        |
+| POST   | `/api/rooms`               | yes  | Create a room (409 on duplicate number)              |
+| PUT    | `/api/rooms/{id}`          | yes  | Update a room                                        |
+| DELETE | `/api/rooms/{id}`          | yes  | Delete a room (409 if it has bookings)               |
+| GET    | `/api/bookings?room_id=`   | yes  | List bookings, optionally filtered by room           |
+| POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap)              |
+| DELETE | `/api/bookings/{id}`       | yes  | Delete a booking                                     |
+| GET    | `/api/health`              | –    | Health check                                         |
+
+Missing or invalid tokens return 401.
+
+## Business rules
+
+- Room number: unique, 1–10 characters (letters, digits, `-`).
+- Room type: one of Single, Double, Twin, Family, Suite.
+- Price: integer from 1 to 10,000.
+- Guest name: 2–60 characters.
+- Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed.

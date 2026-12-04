@@ -16,15 +16,14 @@ deterministically and offline.
 
 ## The Hotel app
 
-A small FastAPI application (UI pages plus a REST API) with an in-memory store and no
-database. Start it from the repository root and open <http://localhost:8000>:
+A small FastAPI app (UI pages plus a REST API) with no database. Start it from the
+repository root and open <http://localhost:8000> (login: `admin` / `hotel-demo`):
 
 ```sh
 uv run uvicorn hotel_app.main:app --port 8000
 ```
 
-Demo login: `admin` / `hotel-demo`. The endpoints and business rules are listed in
-[AGENTS.md](AGENTS.md).
+Pages, endpoints, business rules and settings: [hotel_app/README.md](hotel_app/README.md).
 
 ## Quick start
 

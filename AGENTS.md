@@ -12,9 +12,7 @@
 
 ## Hotel app
 
-- Start it as described in `README.md`; add `--reload` while developing. API docs are at `/docs`. Override the demo login with `HOTEL_ADMIN_USER` and `HOTEL_ADMIN_PASSWORD`; `HOTEL_LATENCY_MS` adds delay to `/api` calls.
-- UI pages: `/login`, `/admin/rooms`. API under `/api`: `auth/login`, `auth/logout`, `rooms` (GET list and by id; POST, PUT, DELETE need auth), `bookings` (GET and DELETE need auth; POST is open), `health`.
-- Business rules: unique room numbers (1–10 characters: letters, digits, `-`); room type is one of Single, Double, Twin, Family, Suite; price is an integer from 1 to 10,000; booking guest name is 2–60 characters; checkout must be after checkin; overlapping bookings of one room return 409 (back-to-back stays are allowed); a room with bookings cannot be deleted (409); a missing or invalid token returns 401; invalid data returns 422.
+- Pages, API endpoints, business rules, settings and the start command are in `hotel_app/README.md`. Read it before writing tests; it is the spec the tests check against.
 - Data lives in memory and is lost when the app stops. Tests must create the data they need and clean it up.
 - Tests must treat the app as an independent oracle: do not import app code into tests; copy spec values (such as room types) instead.
 
@@ -26,7 +24,7 @@
   .
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
   ├── docs/                        # Project guides and command references
-  ├── hotel_app/                   # System under test: main.py (API and pages), static/
+  ├── hotel_app/                   # System under test: main.py (API and pages), static/, README.md
   ├── resources/                   # Runtime-generated resources (reports, browser state)
   │   ├── browserstates/
   │   └── reports/
