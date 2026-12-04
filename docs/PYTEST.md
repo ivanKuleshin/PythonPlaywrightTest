@@ -99,7 +99,7 @@ uv run pytest --browser chromium --browser webkit      # run the same tests on s
 uv run pytest --browser-channel chrome                 # use installed Chrome or Edge
 uv run pytest --device "iPhone 13"                     # emulate a device
 uv run pytest --slowmo 500                             # wait 500 ms after each Playwright action
-uv run pytest --base-url http://localhost:8080         # relative page.goto("/admin") uses this base
+uv run pytest --base-url http://127.0.0.1:8765         # relative page.goto("/admin") uses this base
 ```
 
 - `--browser` can be repeated to run every test once per browser.

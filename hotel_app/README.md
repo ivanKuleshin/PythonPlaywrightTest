@@ -53,12 +53,12 @@ From this folder (`hotel_app/`):
 
 ```sh
 uv sync
-uv run uvicorn hotel_app.main:app --port 8000 --reload
+uv run uvicorn hotel_app.main:app --port 8765 --reload
 ```
 
 From a parent folder, add `--directory hotel_app` to both `uv` commands.
 
-Open <http://localhost:8000>. Interactive API docs are at <http://localhost:8000/docs>.
+Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765/docs>.
 
 | Environment variable   | Default      | Purpose                         |
 | ---------------------- | ------------ | ------------------------------- |

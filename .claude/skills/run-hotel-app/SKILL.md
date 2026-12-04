@@ -30,7 +30,7 @@ uv run python .claude/skills/run-hotel-app/driver.py stop
 Run it in the foreground instead (Ctrl-C to stop):
 
 ```sh
-env -u VIRTUAL_ENV uv run --directory hotel_app uvicorn hotel_app.main:app --port 8000 --reload
+env -u VIRTUAL_ENV uv run --directory hotel_app uvicorn hotel_app.main:app --port 8765 --reload
 ```
 
 ## Gotchas

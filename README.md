@@ -19,12 +19,12 @@ deterministically and offline.
 A small FastAPI app (UI pages plus a REST API) with no database. It is a **standalone
 project** with its own `pyproject.toml`, lock file and `.venv`; it shares nothing with the test
 framework and could be moved to its own repository. The tests treat it as a black box and talk
-to it only over HTTP. Start it and open <http://localhost:8000> (login: `admin` / `hotel-demo`):
+to it only over HTTP. Start it and open <http://127.0.0.1:8765> (login: `admin` / `hotel-demo`):
 
 ```sh
 cd hotel_app
 uv sync
-uv run uvicorn hotel_app.main:app --port 8000
+uv run uvicorn hotel_app.main:app --port 8765
 ```
 
 If the framework's root `.venv` is active, uv warns that `VIRTUAL_ENV` does not match and uses
