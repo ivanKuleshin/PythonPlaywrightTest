@@ -24,7 +24,7 @@
   .
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
   ├── docs/                        # Project guides and command references
-  ├── hotel_app/                   # System under test: main.py (API and pages), static/, README.md
+  ├── hotel_app/                   # System under test: FastAPI app, routers/, static/ (see its README.md)
   ├── resources/                   # Runtime-generated resources (reports, browser state)
   │   ├── browserstates/
   │   └── reports/

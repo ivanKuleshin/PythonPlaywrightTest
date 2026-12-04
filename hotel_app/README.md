@@ -18,7 +18,26 @@ offline and deterministic target.
 - **Python 3.14** and **FastAPI** (served by **Uvicorn**)
 - **Pydantic** models for request validation (invalid data returns 422)
 - Plain HTML, CSS and vanilla JavaScript pages in `static/` that call the API with `fetch`
-- Everything is in one file: `main.py`
+
+## Code layout
+
+```text
+hotel_app/
+├── main.py          # Entry point: creates the app, latency middleware, /api/health, plugs in routers
+├── config.py        # Settings (env variables), static folder path, room types
+├── models.py        # Pydantic request/response models and field validation
+├── store.py         # In-memory store and shared business checks (404/409 errors)
+├── security.py      # Token checks: require_auth for the API, cookie check for pages
+├── routers/
+│   ├── auth.py      # /api/auth/login, /api/auth/logout
+│   ├── rooms.py     # /api/rooms
+│   ├── bookings.py  # /api/bookings
+│   └── pages.py     # HTML pages, favicon, /static files
+└── static/          # login.html, rooms.html, style.css, favicon.svg
+```
+
+To add an endpoint, put it in the matching router (or a new one included in `main.py`);
+put checks that several routes share in `store.py`.
 
 ## Run
 
