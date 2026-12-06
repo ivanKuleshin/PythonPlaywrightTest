@@ -6,5 +6,6 @@ paths:
 # Python code style
 
 - Use explicit type hints on variables, parameters, and return values (for example `rows: list[Locator]`, `-> list[dict[str, str]]`), even when Python could infer the type.
+- Prefix module-level constants and helpers used only in their own file with `_` (`_INVALID_CREDENTIALS_MESSAGE`). Leave names that other files import or use without the prefix.
 - Put comments on their own line above the code they describe, not at the end of the same line.
 - Do not write comments that only restate the code, such as what an obvious line does or what a name means. Comment the reason: a non-obvious choice, a workaround, a gotcha. Short comments that split a long block into labelled groups (for example `# check username input` in a fixture) are fine.
