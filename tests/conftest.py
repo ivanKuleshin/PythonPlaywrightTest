@@ -5,30 +5,41 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import BrowserContext, expect
 
-# Folder name under tests/ -> marker applied to every test in it.
-LAYER_MARKERS: dict[str, str] = {"api": "api", "ui": "ui", "e2e": "e2e"}
+from config import settings
 
 # Short timeouts make a broken page fail fast instead of hanging for Playwright's 30 s default.
+# Max wait for actions such as click() and fill().
 ACTION_TIMEOUT_MS: int = 10_000
+# Max wait for web-first assertions such as expect(locator).to_be_visible().
 EXPECT_TIMEOUT_MS: int = 5_000
 
+# Runs once when pytest loads this file; applies to every expect(...) in the session.
 expect.set_options(timeout=EXPECT_TIMEOUT_MS)
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
     """
-    Add the api/ui/e2e marker from the test's folder, so `-m ui` selects tests/ui/
+    Anchor the HTML report and the failure artifacts to the project root.
+
+    The paths in pyproject.toml are relative to the working directory, and an IDE runs tests
+    from the test's folder. Without this, a run from the IDE writes a stray `tests/resources/`.
     """
 
-    tests_root: Path = Path(__file__).parent
-    for item in items:
-        # Items from other paths (for example `pytest tests .deprecated/tests`) get no marker.
-        if not item.path.is_relative_to(tests_root):
-            continue
-        layer: str = item.path.relative_to(tests_root).parts[0]
-        marker: str | None = LAYER_MARKERS.get(layer)
-        if marker is not None:
-            item.add_marker(marker)
+    resources: Path = config.rootpath / "resources"
+    if config.option.htmlpath:
+        config.option.htmlpath = str(resources / "reports" / "pytest-report.html")
+    if config.option.output:
+        config.option.output = str(resources / "test-results")
+
+
+@pytest.fixture(scope="session")
+def base_url() -> str:
+    """
+    Override pytest-playwright's base_url so page.goto("/login") opens the Hotel app
+    """
+
+    return settings.base_url
 
 
 @pytest.fixture

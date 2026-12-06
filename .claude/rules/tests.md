@@ -21,6 +21,11 @@ paths:
 - Insert a blank line between the docstring and the first line of test code.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
 
+## Parametrized tests
+
+- Give every case a readable `id` with `pytest.param(..., id="wrong-password")`, so a failure names the case instead of showing `username0-password0`.
+- Keep repeated expected values (such as an error message) in a named constant at the top of the file, or in `src/data/` when several files use them.
+
 ## Layering
 
 - Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through factories (`src/data/`).

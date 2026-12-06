@@ -69,7 +69,7 @@ env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's ow
 
 Run the framework tests with `uv run pytest` from the repository root. Pytest is configured to launch browsers in headed mode by default; for the normal headless default, override with `uv run pytest -o addopts=`. For parallel runs use `uv run pytest -n auto` (`--dist=loadfile` is preconfigured, so each test file stays on one worker). Command reference: `docs/PYTEST.md`, `docs/PLAYWRIGHT.md`.
 
-Always run pytest from the repository root, never from inside `tests/`: the `--html` report path is relative to the current directory.
+Run pytest from the repository root when you can. The `--html` and `--output` paths in `pyproject.toml` are relative, so `pytest_configure` in `tests/conftest.py` anchors them to the root `resources/` folder; a run from an IDE (working directory `tests/`) therefore does not create a stray `tests/resources/`.
 
 - Tests must be parallel-safe: all xdist workers share one running Hotel app. The rules are in `.claude/rules/tests.md` (Parallel safety).
 - Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. Select with `-m`, for example `uv run pytest -m "smoke and ui"`.
@@ -85,6 +85,7 @@ Always run pytest from the repository root, never from inside `tests/`: the `--h
 ## Repository conventions
 
 - File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`) and `python-style.md` (all Python files).
-- Keep importable helper code under `src/`.
+- Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.login_page import LoginPage`, not `from src....`.
+- Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; the activation workflow is in the Setup section above.
