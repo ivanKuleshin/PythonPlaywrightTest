@@ -18,7 +18,7 @@ from pages.login_page import LoginPage
     ],
 )
 def test_login_with_invalid_credentials(
-        login_page: LoginPage, page: Page, username: str, password: str
+    login_page: LoginPage, page: Page, username: str, password: str
 ) -> None:
     """
     Test that invalid credentials show an error and keep the user on the login page

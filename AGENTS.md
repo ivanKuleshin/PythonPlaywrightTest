@@ -31,7 +31,7 @@
   │   ├── reports/
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── test-results/            # Traces and screenshots of failed tests
-  ├── src/                         # Framework code (planned: pages/, api/, data/, config)
+  ├── src/                         # Framework code (pages/, assertions/; planned: api/, data/)
   └── tests/                       # Framework tests (planned: api/, ui/, e2e/)
   ```
 
@@ -84,7 +84,7 @@ Run pytest from the repository root when you can. The `--html` and `--output` pa
 
 ## Repository conventions
 
-- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`) and `python-style.md` (all Python files).
+- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`) and `python-style.md` (all Python files).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.login_page import LoginPage`, not `from src....`.
 - Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.

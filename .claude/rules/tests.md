@@ -31,7 +31,7 @@ paths:
 
 - Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through factories (`src/data/`).
 - Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/data/`.
-- Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`).
+- Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`). Checks used in more than one place come from the assertion classes in `src/assertions/` (see `assertions.md`).
 
 ## Waiting
 
