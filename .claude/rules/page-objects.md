@@ -8,10 +8,11 @@ paths:
 ## Structure
 
 - Page objects own all locators. Nothing outside `src/pages/` contains a selector.
-- Expose intent-level methods (`login(username, password)`, `add_room(room)`), not one method per click. Methods that read the page return values (`room_numbers() -> list[str]`).
+- Expose intent-level methods (`login(username, password)`, `add_room(room)`), not one method per click. Methods that retrieve something from the page start with `get_` (`get_row`, `get_all_row_models`) and return values (`get_room_numbers() -> list[str]`).
 - Reusable widgets (the rooms table, the add-room form, the header with the theme switcher and logout) are components in `src/pages/components/`. A component takes a root `Locator` and builds its locators from that root, so it never matches elements outside itself.
 - Expose locators as public attributes (`self.error`, `self.username_input`) so tests can use web-first assertions: `expect(login_page.error).to_have_text(...)` waits until the text appears. A method that reads text returns it once without waiting, so it can return `""` too early. Use read methods only when a test needs the data as a value (such as a list of room numbers), not for checks.
-- Data read from a page (such as a table row) is a frozen dataclass in `src/pages/models/`, named `<Thing>Model` (`RoomRowModel`), with one field per column. Keep the text as the page shows it (`price: str` holds `"$150"`), and turn a column with a fixed set of values into a `StrEnum` in the same file (`Accessible.YES == "Yes"`). Build the model from cell texts with a `from_cells` classmethod. Page methods that return models (`read_row`, `read_rows`) do not wait.
+- Data read from a page (such as a table row) is a frozen dataclass in `src/pages/models/`, named `<Thing>Model` (`RoomRowModel`), with one field per column. Keep the text as the page shows it (`price: str` holds `"$150"`), and turn a column with a fixed set of values into a `StrEnum` in the same file (`Accessible.YES == "Yes"`). Build the model with a `from_dict` classmethod from the cell texts keyed by the column header (header texts are a `StrEnum`, such as `RoomColumn`), so the column order does not matter and a missing column fails with a `KeyError`. Page methods that return models (`get_row_model`, `get_all_row_models`) do not wait.
+- Order a page object's methods in two sections marked by the comments `# actions` (methods that navigate or click, such as `open`, `add_room`, `delete_room`) and `# getters` (methods that return locators, rows or models, plus private helpers). Do not mix them.
 - Take test data as typed models from `src/data/`, not long lists of strings.
 
 ## Locators

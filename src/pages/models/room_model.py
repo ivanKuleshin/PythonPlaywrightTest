@@ -4,6 +4,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
+class RoomColumn(StrEnum):
+    """
+    The header texts of the rooms table
+    """
+
+    NUMBER = "Number"
+    TYPE = "Type"
+    PRICE = "Price"
+    ACCESSIBLE = "Accessible"
+    ACTIONS = "Actions"
+
+
 class Accessible(StrEnum):
     """
     The values of the Accessible column
@@ -28,16 +40,15 @@ class RoomRowModel:
     actions: str
 
     @classmethod
-    def from_cells(cls, cells: list[str]) -> RoomRowModel:
+    def from_dict(cls, row: dict[str, str]) -> RoomRowModel:
         """
-        Build a row from the cell texts, for example ["R-1", "Suite", "$150", "Yes", "Delete"]
+        Build a row from the cell texts keyed by column header, in any column order
         """
 
-        number, room_type, price, accessible, actions = cells
         return cls(
-            number=number,
-            type=room_type,
-            price=price,
-            accessible=Accessible(accessible),
-            actions=actions,
+            number=row[RoomColumn.NUMBER],
+            type=row[RoomColumn.TYPE],
+            price=row[RoomColumn.PRICE],
+            accessible=Accessible(row[RoomColumn.ACCESSIBLE]),
+            actions=row[RoomColumn.ACTIONS],
         )

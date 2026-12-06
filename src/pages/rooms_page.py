@@ -32,6 +32,8 @@ class RoomsPage:
         # reservation table
         self.table: Locator = page.get_by_role("table")
 
+    # actions
+
     def open(self) -> None:
         """
         Open the rooms page
@@ -52,41 +54,6 @@ class RoomsPage:
         self.accessible_checkbox.set_checked(accessible)
         self.add_button.click()
 
-    def get_row(self, number: str) -> Locator:
-        """
-        Return the table row of the room with this number (matches nothing if absent)
-        """
-
-        return self.table.get_by_role("row").filter(
-            has=self.page.get_by_role("cell", name=number, exact=True)
-        )
-
-    def read_row(self, number: str) -> RoomRowModel:
-        """
-        Return the room with this number as shown in the table (does not wait for the row)
-        """
-
-        cells: list[str] = self.get_row(number).get_by_role("cell").all_inner_texts()
-        return RoomRowModel.from_cells(cells)
-
-    def read_rows(self) -> list[RoomRowModel]:
-        """
-        Return all rows of the table as shown now (does not wait)
-        """
-
-        data_rows: Locator = self.table.get_by_role("row").filter(has=self.page.get_by_role("cell"))
-        return [
-            RoomRowModel.from_cells(row.get_by_role("cell").all_inner_texts())
-            for row in data_rows.all()
-        ]
-
-    def get_delete_button(self, number: str) -> Locator:
-        """
-        Return the "Delete" button in the row of the room with this number
-        """
-
-        return self.get_row(number).get_by_role("button", name="Delete")
-
     def delete_room(self, number: str) -> None:
         """
         Click "Delete" in the row of the room with this number
@@ -100,3 +67,46 @@ class RoomsPage:
         """
 
         self.logout_button.click()
+
+    # getters
+
+    def get_row(self, number: str) -> Locator:
+        """
+        Return the table row of the room with this number (matches nothing if absent)
+        """
+
+        return self.table.get_by_role("row").filter(
+            has=self.page.get_by_role("cell", name=number, exact=True)
+        )
+
+    def get_delete_button(self, number: str) -> Locator:
+        """
+        Return the "Delete" button in the row of the room with this number
+        """
+
+        return self.get_row(number).get_by_role("button", name="Delete")
+
+    def get_row_model(self, number: str) -> RoomRowModel:
+        """
+        Return the room with this number as shown in the table (does not wait for the row)
+        """
+
+        return self._to_model(self._get_table_headers(), self.get_row(number))
+
+    def get_all_row_models(self) -> list[RoomRowModel]:
+        """
+        Return all rows of the table as shown now (does not wait)
+        """
+
+        headers: list[str] = self._get_table_headers()
+        data_rows: Locator = self.table.get_by_role("row").filter(has=self.page.get_by_role("cell"))
+        return [self._to_model(headers, row) for row in data_rows.all()]
+
+    def _get_table_headers(self) -> list[str]:
+        return self.table.get_by_role("columnheader").all_inner_texts()
+
+    @staticmethod
+    def _to_model(headers: list[str], row: Locator) -> RoomRowModel:
+        # map cells to columns by header text, so the column order does not matter
+        cells: list[str] = row.get_by_role("cell").all_inner_texts()
+        return RoomRowModel.from_dict(dict(zip(headers, cells, strict=True)))

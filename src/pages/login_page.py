@@ -33,7 +33,7 @@ class LoginPage:
         self.password_input.fill(password)
         self.sign_in_button.click()
 
-    def error_message(self) -> str:
+    def get_error_message(self) -> str:
         """
         Return the current error text ("" when there is none)
         """
