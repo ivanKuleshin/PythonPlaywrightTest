@@ -41,6 +41,7 @@ hotel_app/
     ├── routers/
     │   ├── auth.py          # /api/auth/login, /api/auth/logout, /api/auth/me
     │   ├── rooms.py         # /api/rooms
+    │   ├── public.py        # /api/availability, /api/public/bookings/{reference}
     │   ├── bookings.py      # /api/bookings
     │   ├── users.py         # /api/users
     │   ├── contact.py       # /api/contact (own models and in-memory list)
@@ -80,11 +81,13 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 
 | Path           | Description                                                                      |
 | -------------- | -------------------------------------------------------------------------------- |
-| `/`            | Redirects to `/admin/rooms`                                                      |
+| `/`            | Public home page: welcome text and the "Find a room" availability search. See "Public guest site" |
 | `/login`       | Sign-in form (username, password)                                                |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in. See "Rooms page" |
 | `/admin/bookings` | Bookings table, "Add booking" form, room filter, Edit dialog. Staff only |
 | `/admin/users` | Users table and "Add user" form. Admin only |
+| `/rooms/{number}` | Public. Room details and the booking form; HTTP 404 "Room not found" page for an unknown number |
+| `/booking/{reference}` | Public. Booking confirmation; HTTP 404 "Booking not found" page for an unknown reference |
 | `/about`       | Public. Hotel description, image, Facilities cards, FAQ accordion, link "Contact us" |
 | `/contact`     | Public. Address, phone, email and the "Send a message" form |
 
@@ -126,6 +129,29 @@ in `localStorage`.
 - "Edit" opens a dialog "Edit booking" with the same fields, "Save" and "Cancel"; API errors are
   shown inside the dialog. Escape or "Cancel" closes it without saving.
 - "Cancel booking" asks a browser confirm dialog ("Cancel booking for <guest>?"); dismissing it does nothing.
+
+### Public guest site
+
+- Home (`/`): `<h1>Hotel Demo</h1>`, a welcome paragraph and `<form aria-label="Find a room">`:
+  Check-in and Check-out (date inputs, default today and tomorrow in local time), Room type
+  (select: "Any type" + the five types), Guests (number 1-6, default 2), "Search" button. One
+  search runs on load. Results are `.cards` in `<section aria-label="Available rooms">`; each
+  `<article data-number>` has `<h3>Room <number></h3>`, type, "$<price> / night", "Up to <n>
+  guests", amenities list, an "Accessible" badge when accessible, links "Details"
+  (`/rooms/<number>`) and "Book" (`/rooms/<number>?checkin=..&checkout=..#book`).
+  `<p role="status">`: "<n> rooms available" ("1 room available") or "No rooms available for these
+  dates"; while the request runs it shows "Searching…" and "Search" is disabled. Errors:
+  `<p role="alert">`.
+- Room page (`/rooms/{number}`): `<h1>Room <number></h1>`, type, price per night, max guests,
+  accessible (yes/no), description, `<ul aria-label="Amenities">`. Section `id="book"`
+  (`<h2>Book this room</h2>`): Guest name, Check-in, Check-out (prefilled from the query string),
+  "Book now". On success it opens `/booking/<reference>`; 409/422 errors show in `role="alert"`.
+  "Back to search" links to `/`. Unknown number: `<h1>Room not found</h1>`, the link, no form.
+- Confirmation (`/booking/{reference}`): `<h1>Booking confirmed</h1>`, reference in
+  `<strong id="reference">`, a `<dl>` with guest, room (number and type), check-in, check-out,
+  nights and total "$<total>". "Copy reference" copies the reference to the clipboard and shows
+  "Copied!" in a `role="status"`. "Book another room" links to `/`. Unknown reference:
+  `<h1>Booking not found</h1>`.
 
 ### Users page
 
@@ -179,11 +205,14 @@ in `localStorage`.
 | GET    | `/api/auth/me`             | any  | The signed-in user (id, username, role, active)      |
 | GET    | `/api/rooms`               | –    | List rooms                                           |
 | GET    | `/api/rooms/{id}`          | –    | Get one room (404 if missing)                        |
+| GET    | `/api/rooms/by-number/{number}` | – | Get one room by its number (404 "room not found") |
+| GET    | `/api/availability?checkin=&checkout=&type=&guests=` | – | Rooms free for [checkin, checkout), optional type and guests filters, sorted by price then number (422 on bad input) |
+| GET    | `/api/public/bookings/{reference}` | – | Booking summary: reference, guest_name, room_number, room_type, checkin, checkout, nights, total_price (404 "booking not found") |
 | POST   | `/api/rooms`               | admin | Create a room (409 on duplicate number)              |
 | PUT    | `/api/rooms/{id}`          | admin | Update a room                                        |
 | DELETE | `/api/rooms/{id}`          | admin | Delete a room (409 if it has bookings)               |
 | GET    | `/api/bookings?room_id=`   | staff | List bookings, optionally filtered by room           |
-| POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap)              |
+| POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap); the response has a `reference` |
 | GET    | `/api/bookings/{id}`       | staff | Get one booking (404 if missing)                    |
 | PUT    | `/api/bookings/{id}`       | staff | Replace a booking (404 booking/room, 409 if dates overlap another booking) |
 | DELETE | `/api/bookings/{id}`       | staff | Delete a booking                                     |
@@ -207,6 +236,10 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 - Room amenities: optional list (default empty) of Wi-Fi, TV, Balcony, Minibar, Sea view; unknown or repeated values return 422. Returned in that fixed order.
 - Price: integer from 1 to 10,000.
 - Guest name: 2–60 characters.
+- Booking reference: `HD-` + 6 uppercase letters or digits, generated on create, unique, kept when
+  the booking is edited. Total price = nights × room price.
+- Availability: a room is free when no booking overlaps [checkin, checkout); `guests` keeps rooms
+  with `max_guests >= guests` (1-6); `type` must be a room type; checkout must be after checkin.
 - Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed. Editing a booking ignores its own old dates when checking overlaps.
 - Username: unique, 3–30 characters (letters, digits, `.`, `_`, `-`). Password: 8–64 characters. Role: `admin` or `receptionist`.
 - Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".

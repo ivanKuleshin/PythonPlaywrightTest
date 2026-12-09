@@ -1,6 +1,6 @@
 """Room catalogue: /api/rooms. Reads are open; changes need the admin role."""
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from hotel_app.models import Room, RoomIn
 from hotel_app.security import require_role
@@ -13,6 +13,15 @@ router: APIRouter = APIRouter(prefix="/api/rooms")
 @router.get("")
 def list_rooms() -> list[Room]:
     return sorted(store.rooms.values(), key=lambda room: room.id)
+
+
+# Declared before "/{room_id}" so "by-number" is never parsed as a room id.
+@router.get("/by-number/{number}")
+def get_room_by_number(number: str) -> Room:
+    room: Room | None = store.find_room_by_number(number)
+    if room is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "room not found")
+    return room
 
 
 @router.get("/{room_id}")

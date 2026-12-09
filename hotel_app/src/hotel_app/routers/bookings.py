@@ -28,7 +28,11 @@ def create_booking(data: BookingIn) -> Booking:
     with store.lock:
         store.get_room_or_404(data.room_id)
         store.ensure_dates_free(data)
-        booking: Booking = Booking(id=store.next_booking_id(), **data.model_dump())
+        booking: Booking = Booking(
+            id=store.next_booking_id(),
+            reference=store.new_reference(),
+            **data.model_dump(),
+        )
         store.bookings[booking.id] = booking
     return booking
 
@@ -40,7 +44,11 @@ def update_booking(booking_id: int, data: BookingIn) -> Booking:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
         store.get_room_or_404(data.room_id)
         store.ensure_dates_free(data, exclude_id=booking_id)
-        booking: Booking = Booking(id=booking_id, **data.model_dump())
+        booking: Booking = Booking(
+            id=booking_id,
+            reference=store.bookings[booking_id].reference,
+            **data.model_dump(),
+        )
         store.bookings[booking_id] = booking
     return booking
 

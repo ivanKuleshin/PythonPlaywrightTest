@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from hotel_app.config import STATIC_DIR
 from hotel_app.models import User
 from hotel_app.security import cookie_user
+from hotel_app.store import store
 
 router: APIRouter = APIRouter()
 
@@ -26,6 +27,7 @@ class PageSpec:
 # Every page of the app, planned ones included: a page whose file is not written yet
 # answers 404. To add a page, create its file in static/ (and add a row here if it is new).
 PAGES: dict[str, PageSpec] = {
+    "/": PageSpec("home.html", "public"),
     "/login": PageSpec("login.html", "public"),
     "/about": PageSpec("about.html", "public"),
     "/contact": PageSpec("contact.html", "public"),
@@ -35,9 +37,21 @@ PAGES: dict[str, PageSpec] = {
 }
 
 
-@router.get("/")
-def home() -> RedirectResponse:
-    return RedirectResponse("/admin/rooms")
+@router.get("/rooms/{number}")
+def room_page(number: str) -> FileResponse:
+    code: int = 200 if store.find_room_by_number(number) else status.HTTP_404_NOT_FOUND
+    return FileResponse(
+        STATIC_DIR / "room.html", status_code=code, headers={"Cache-Control": "no-store"}
+    )
+
+
+@router.get("/booking/{reference}")
+def confirmation_page(reference: str) -> FileResponse:
+    known: bool = any(b.reference == reference for b in store.bookings.values())
+    code: int = 200 if known else status.HTTP_404_NOT_FOUND
+    return FileResponse(
+        STATIC_DIR / "confirmation.html", status_code=code, headers={"Cache-Control": "no-store"}
+    )
 
 
 def _page_handler(path: str, spec: PageSpec) -> Callable[[Request], Response]:

@@ -1,5 +1,7 @@
 """In-memory data store and the business checks shared by several routes."""
 
+import secrets
+import string
 from itertools import count
 from threading import Lock
 
@@ -28,6 +30,15 @@ class Store:
 
     def next_booking_id(self) -> int:
         return next(self._booking_ids)
+
+    def new_reference(self) -> str:
+        """Call under the lock: returns an unused "HD-XXXXXX" booking reference."""
+
+        alphabet: str = string.ascii_uppercase + string.digits
+        while True:
+            reference: str = "HD-" + "".join(secrets.choice(alphabet) for _ in range(6))
+            if all(booking.reference != reference for booking in self.bookings.values()):
+                return reference
 
     def next_user_id(self) -> int:
         return next(self._user_ids)
@@ -64,6 +75,12 @@ class Store:
         if room_id not in self.rooms:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "room not found")
         return self.rooms[room_id]
+
+    def find_room_by_number(self, number: str) -> Room | None:
+        for room in self.rooms.values():
+            if room.number == number:
+                return room
+        return None
 
     def ensure_unique_number(self, number: str, exclude_id: int | None = None) -> None:
         for room in self.rooms.values():

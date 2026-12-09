@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hotel app - Room</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/guest.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="public">
+      <h1 id="title">Room</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+    <main>
+      <p><a href="/">Back to search</a></p>
+      <div id="details" hidden>
+        <dl class="summary">
+          <dt>Type</dt><dd id="type"></dd>
+          <dt>Price</dt><dd id="price"></dd>
+          <dt>Max guests</dt><dd id="max-guests"></dd>
+          <dt>Accessible</dt><dd id="accessible"></dd>
+          <dt>Description</dt><dd id="description"></dd>
+        </dl>
+        <ul aria-label="Amenities" id="amenities"></ul>
+
+        <section id="book">
+          <h2>Book this room</h2>
+          <form id="book-form">
+            <label>Guest name <input id="guest" name="guest_name" /></label>
+            <label>Check-in <input id="checkin" name="checkin" type="date" /></label>
+            <label>Check-out <input id="checkout" name="checkout" type="date" /></label>
+            <button type="submit">Book now</button>
+          </form>
+          <p role="alert" id="error"></p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const error = document.getElementById("error");
+      const number = decodeURIComponent(location.pathname.split("/").pop());
+      let room = null;
+
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      async function load() {
+        const response = await fetch(`/api/rooms/by-number/${encodeURIComponent(number)}`);
+        if (!response.ok) {
+          document.getElementById("title").textContent = "Room not found";
+          return;
+        }
+        room = await response.json();
+        document.getElementById("title").textContent = `Room ${room.number}`;
+        document.getElementById("type").textContent = room.type;
+        document.getElementById("price").textContent = `$${room.price} / night`;
+        document.getElementById("max-guests").textContent = room.max_guests;
+        document.getElementById("accessible").textContent = room.accessible ? "Yes" : "No";
+        document.getElementById("description").textContent = room.description || "—";
+        const list = document.getElementById("amenities");
+        for (const name of room.amenities) {
+          const item = document.createElement("li");
+          item.textContent = name;
+          list.append(item);
+        }
+        const params = new URLSearchParams(location.search);
+        document.getElementById("checkin").value = params.get("checkin") ?? "";
+        document.getElementById("checkout").value = params.get("checkout") ?? "";
+        document.getElementById("details").hidden = false;
+        // The browser could not scroll to #book while the section was hidden.
+        if (location.hash === "#book") document.getElementById("book").scrollIntoView();
+      }
+
+      document.getElementById("book-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        const form = event.target;
+        const response = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            room_id: room.id,
+            guest_name: form.guest_name.value,
+            checkin: form.checkin.value,
+            checkout: form.checkout.value,
+          }),
+        });
+        if (response.status === 201) {
+          const booking = await response.json();
+          location.href = `/booking/${booking.reference}`;
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      });
+
+      load();
+    </script>
+  </body>
+</html>

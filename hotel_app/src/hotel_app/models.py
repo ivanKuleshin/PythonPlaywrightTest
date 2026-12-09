@@ -55,6 +55,20 @@ class BookingIn(BaseModel):
 
 class Booking(BookingIn):
     id: int
+    reference: str
+
+
+class PublicBooking(BaseModel):
+    """What a guest sees when looking a booking up by its reference."""
+
+    reference: str
+    guest_name: str
+    room_number: str
+    room_type: str
+    checkin: date
+    checkout: date
+    nights: int
+    total_price: int
 
 
 class Credentials(BaseModel):

@@ -42,15 +42,15 @@ then the page objects and tests.
 
 - [x] New room fields: description, max guests, amenities (multi-checkbox: Wi-Fi, TV, Balcony, ...).
 - [x] Shown in admin forms.
-- [ ] Shown on the public pages (with F7).
+- [x] Shown on the public pages (with F7).
 
 ## F7 · Public guest site (no login)
 
-- [ ] `/` becomes a public home page (it now redirects to `/admin/rooms`; check tests that rely on that).
-- [ ] Availability search: dates + room type, results as cards with "Details" and "Book".
-- [ ] Room details page `/rooms/{number}`.
-- [ ] Booking form, then a confirmation page with a booking reference.
-- [ ] "Staff sign in" link to `/login`.
+- [x] `/` becomes a public home page (it now redirects to `/admin/rooms`; check tests that rely on that).
+- [x] Availability search: dates + room type, results as cards with "Details" and "Book".
+- [x] Room details page `/rooms/{number}`.
+- [x] Booking form, then a confirmation page with a booking reference.
+- [x] "Staff sign in" link to `/login`.
 
 ## F8 · About and Contact pages (public)
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hotel app - Confirmation</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/guest.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="public">
+      <h1 id="title">Booking confirmed</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+    <main>
+      <div id="details" hidden>
+        <dl class="summary">
+          <dt>Reference</dt><dd><strong id="reference"></strong></dd>
+          <dt>Guest</dt><dd id="guest"></dd>
+          <dt>Room</dt><dd id="room"></dd>
+          <dt>Check-in</dt><dd id="checkin"></dd>
+          <dt>Check-out</dt><dd id="checkout"></dd>
+          <dt>Nights</dt><dd id="nights"></dd>
+          <dt>Total</dt><dd id="total"></dd>
+        </dl>
+        <p><button type="button" id="copy">Copy reference</button></p>
+        <p role="status" id="status"></p>
+      </div>
+      <p><a href="/">Book another room</a></p>
+    </main>
+
+    <script>
+      const reference = decodeURIComponent(location.pathname.split("/").pop());
+
+      async function load() {
+        const response = await fetch(`/api/public/bookings/${encodeURIComponent(reference)}`);
+        if (!response.ok) {
+          document.getElementById("title").textContent = "Booking not found";
+          return;
+        }
+        const booking = await response.json();
+        const text = {
+          reference: booking.reference,
+          guest: booking.guest_name,
+          room: `${booking.room_number} (${booking.room_type})`,
+          checkin: booking.checkin,
+          checkout: booking.checkout,
+          nights: booking.nights,
+          total: `$${booking.total_price}`,
+        };
+        for (const [id, value] of Object.entries(text)) {
+          document.getElementById(id).textContent = value;
+        }
+        document.getElementById("details").hidden = false;
+      }
+
+      document.getElementById("copy").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(reference);
+        document.getElementById("status").textContent = "Copied!";
+      });
+
+      load();
+    </script>
+  </body>
+</html>

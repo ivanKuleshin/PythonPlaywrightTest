@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hotel app - Home</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/guest.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="public">
+      <h1>Hotel Demo</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+    <main>
+      <p>Welcome to Hotel Demo. Pick your dates and find a room for your stay.</p>
+
+      <form id="search-form" aria-label="Find a room">
+        <label>Check-in <input id="checkin" name="checkin" type="date" /></label>
+        <label>Check-out <input id="checkout" name="checkout" type="date" /></label>
+        <label>
+          Room type
+          <select id="type" name="type">
+            <option value="">Any type</option>
+            <option>Single</option>
+            <option>Double</option>
+            <option>Twin</option>
+            <option>Family</option>
+            <option>Suite</option>
+          </select>
+        </label>
+        <label>Guests <input id="guests" name="guests" type="number" min="1" max="6" value="2" /></label>
+        <button type="submit" id="search">Search</button>
+      </form>
+
+      <p role="alert" id="error"></p>
+      <p role="status" id="status"></p>
+      <section aria-label="Available rooms" class="cards" id="results"></section>
+    </main>
+
+    <script>
+      const form = document.getElementById("search-form");
+      const button = document.getElementById("search");
+      const error = document.getElementById("error");
+      const message = document.getElementById("status");
+      const results = document.getElementById("results");
+
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      // Local calendar date as YYYY-MM-DD (toISOString would use UTC and may be off by a day).
+      function localDate(offsetDays) {
+        const date = new Date();
+        date.setDate(date.getDate() + offsetDays);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      }
+
+      function card(room, checkin, checkout) {
+        const article = document.createElement("article");
+        article.className = "card";
+        article.dataset.number = room.number;
+        const path = `/rooms/${encodeURIComponent(room.number)}`;
+        article.innerHTML = `
+          <h3></h3>
+          <p class="type"></p>
+          <p class="price"></p>
+          <p class="guests"></p>
+          <ul></ul>
+          <p class="badge-row"></p>
+          <p><a class="details">Details</a> <a class="book">Book</a></p>`;
+        article.querySelector("h3").textContent = `Room ${room.number}`;
+        article.querySelector(".type").textContent = room.type;
+        article.querySelector(".price").textContent = `$${room.price} / night`;
+        article.querySelector(".guests").textContent = `Up to ${room.max_guests} guests`;
+        const list = article.querySelector("ul");
+        if (room.amenities.length === 0) list.remove();
+        for (const name of room.amenities) {
+          const item = document.createElement("li");
+          item.textContent = name;
+          list.append(item);
+        }
+        const badges = article.querySelector(".badge-row");
+        if (room.accessible) {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = "Accessible";
+          badges.append(badge);
+        } else {
+          badges.remove();
+        }
+        article.querySelector(".details").href = path;
+        article.querySelector(".book").href = `${path}?checkin=${checkin}&checkout=${checkout}#book`;
+        return article;
+      }
+
+      async function search() {
+        error.textContent = "";
+        message.textContent = "Searching…";
+        results.replaceChildren();
+        button.disabled = true;
+        const checkin = form.checkin.value;
+        const checkout = form.checkout.value;
+        const params = new URLSearchParams({ checkin, checkout });
+        if (form.type.value) params.set("type", form.type.value);
+        if (form.guests.value) params.set("guests", form.guests.value);
+        try {
+          const response = await fetch(`/api/availability?${params}`);
+          if (response.ok) {
+            const rooms = await response.json();
+            results.append(...rooms.map((room) => card(room, checkin, checkout)));
+            message.textContent =
+              rooms.length === 0
+                ? "No rooms available for these dates"
+                : rooms.length === 1
+                  ? "1 room available"
+                  : `${rooms.length} rooms available`;
+          } else {
+            message.textContent = "";
+            error.textContent = describe((await response.json()).detail);
+          }
+        } catch {
+          message.textContent = "";
+          error.textContent = "Network error";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      form.checkin.value = localDate(0);
+      form.checkout.value = localDate(1);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        search();
+      });
+      search();
+    </script>
+  </body>
+</html>
