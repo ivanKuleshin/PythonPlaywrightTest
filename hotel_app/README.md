@@ -46,8 +46,11 @@ hotel_app/
     │   ├── users.py         # /api/users
     │   ├── contact.py       # /api/contact (own models and in-memory list)
     │   └── pages.py         # PAGES table (path → HTML file + access), favicon, /static files
-    └── static/              # Pages (login.html, rooms.html, users.html, forbidden.html), layout.js (shared header), style.css,
-                             # theme.css + theme.js (dark theme), favicon.svg
+    └── static/              # Staff pages: login, rooms, bookings, users, forbidden (.html)
+                             # Public pages: home, room, confirmation, about, contact (.html)
+                             # Per-page CSS: rooms, bookings, about, contact, guest (public site)
+                             # Shared: layout.js (header), style.css, theme.css + theme.js (dark theme)
+                             # Images: favicon.svg, hotel.svg
 ```
 
 To add an endpoint, put it in the matching router (or a new one included in `main.py`);
@@ -103,6 +106,9 @@ in `localStorage`.
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.
 - On staff pages the Users link is hidden until `/api/auth/me` confirms an admin, and
   `#current-user` ("Signed in as <username> (Admin|Receptionist)") is added to the header.
+- Pages are sent with `Cache-Control: no-store`, so after logout the browser never shows a
+  staff page from its cache. Files under `/static/` are sent with `Cache-Control: no-cache`:
+  the browser checks with the server on every load, so CSS and JS changes show at once.
 
 ### Rooms page
 
