@@ -13,12 +13,6 @@ def cookie_token(request: Request) -> str:
     return request.cookies.get("token", "")
 
 
-def has_valid_cookie(request: Request) -> bool:
-    """Pages only trust the cookie, since a browser never sends a Bearer header."""
-
-    return cookie_token(request) in store.tokens
-
-
 def cookie_user(request: Request) -> User | None:
     """The user of the cookie's token, or None; used by pages."""
 
