@@ -1,0 +1,20 @@
+#booking-form,
+#edit-form {
+  display: grid;
+  gap: 0.75rem;
+}
+#bookings td.empty {
+  text-align: center;
+  font-style: italic;
+}
+#bookings td.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.dialog-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+.filter {
+  margin: 1rem 0;
+}
