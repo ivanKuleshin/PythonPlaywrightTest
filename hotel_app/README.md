@@ -82,7 +82,7 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | -------------- | -------------------------------------------------------------------------------- |
 | `/`            | Redirects to `/admin/rooms`                                                      |
 | `/login`       | Sign-in form (username, password)                                                |
-| `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
+| `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in. See "Rooms page" |
 | `/admin/bookings` | Bookings table, "Add booking" form, room filter, Edit dialog. Staff only |
 | `/admin/users` | Users table and "Add user" form. Admin only |
 | `/about`       | Public. Hotel description, image, Facilities cards, FAQ accordion, link "Contact us" |
@@ -100,6 +100,20 @@ in `localStorage`.
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.
 - On staff pages the Users link is hidden until `/api/auth/me` confirms an admin, and
   `#current-user` ("Signed in as <username> (Admin|Receptionist)") is added to the header.
+
+### Rooms page
+
+- "Add room" form: Number, Type, Price, Accessible, Description (textarea), Max guests (number,
+  default 2), Amenities (fieldset with one checkbox per amenity), "Add room" button. Messages:
+  page-level `role="status"` ("Room 101 added", "Room 101 deleted", "Room 101 updated") and
+  `role="alert"`, both outside any dialog.
+- Table columns: Number, Type, Price, Accessible, Max guests, Amenities (comma-separated, "—" when
+  none), Actions. Actions: "Edit", then "Delete".
+- "Edit" opens a modal `<dialog>` ("Edit room") prefilled with all fields, with "Save" and
+  "Cancel". It is created on open and removed on close, so its labels never clash with the add
+  form while it is closed. Errors show in a `role="alert"` inside the dialog. Escape or "Cancel"
+  closes without saving. Save sends `PUT /api/rooms/{id}`.
+- Receptionists see the table only: the add form and the Actions column are not rendered.
 
 ### Bookings page
 
@@ -189,6 +203,8 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 
 - Room number: unique, 1–10 characters (letters, digits, `-`).
 - Room type: one of Single, Double, Twin, Family, Suite.
+- Room description: optional, up to 500 characters (default empty). Max guests: integer 1-6 (default 2).
+- Room amenities: optional list (default empty) of Wi-Fi, TV, Balcony, Minibar, Sea view; unknown or repeated values return 422. Returned in that fixed order.
 - Price: integer from 1 to 10,000.
 - Guest name: 2–60 characters.
 - Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed. Editing a booking ignores its own old dates when checking overlaps.

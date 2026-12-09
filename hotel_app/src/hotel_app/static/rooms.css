@@ -1,0 +1,8 @@
+/* Rooms page: description field, amenities group and the edit dialog. */
+textarea { padding: 0.4rem; font: inherit; resize: vertical; }
+fieldset.amenities { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+td.actions { white-space: nowrap; }
+td.actions button + button { margin-left: 0.4rem; }
+dialog form { margin-bottom: 0; }
+dialog .buttons { display: flex; gap: 0.5rem; }
+form[hidden] { display: none; }

@@ -4,7 +4,15 @@ from playwright.sync_api import expect
 
 from pages.rooms_page import RoomsPage
 
-TABLE_HEADERS: list[str] = ["Number", "Type", "Price", "Accessible", "Actions"]
+TABLE_HEADERS: list[str] = [
+    "Number",
+    "Type",
+    "Price",
+    "Accessible",
+    "Max guests",
+    "Amenities",
+    "Actions",
+]
 
 
 class RoomsPageAssertions:
