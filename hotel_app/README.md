@@ -97,7 +97,7 @@ current page's link has `aria-current="page"`) and a theme switcher (`#theme-tog
 in `localStorage`.
 
 - Staff pages (`/admin/...`) show the links Rooms · Bookings · Users and a "Log out" button.
-- Public pages show the links Home · About · Contact · Staff sign in.
+- Public pages show the links Home · About · Contact · Staff sign-in.
 - Staff pages redirect to `/login?next=<path>` when not signed in.
 - Admin-only pages (`/admin/users`) answer a signed-in receptionist with HTTP 403 and an
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.

@@ -50,7 +50,7 @@ then the page objects and tests.
 - [x] Availability search: dates + room type, results as cards with "Details" and "Book".
 - [x] Room details page `/rooms/{number}`.
 - [x] Booking form, then a confirmation page with a booking reference.
-- [x] "Staff sign in" link to `/login`.
+- [x] "Staff sign-in" link to `/login`.
 
 ## F8 · About and Contact pages (public)
 

@@ -14,7 +14,7 @@
       { href: "/", label: "Home" },
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
-      { href: "/login", label: "Staff sign in" },
+      { href: "/login", label: "Staff sign-in" },
     ],
   };
 

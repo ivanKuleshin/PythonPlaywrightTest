@@ -90,4 +90,5 @@ def static_file(name: str) -> FileResponse:
     path: Path = (STATIC_DIR / name).resolve()
     if path.parent != STATIC_DIR.resolve() or not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    return FileResponse(path)
+    # no-cache: the browser revalidates (ETag) on every load, so CSS/JS changes show at once.
+    return FileResponse(path, headers={"Cache-Control": "no-cache"})
