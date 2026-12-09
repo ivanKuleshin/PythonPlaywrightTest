@@ -9,7 +9,8 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, RedirectResponse
 
 from hotel_app.config import STATIC_DIR
-from hotel_app.security import has_valid_cookie
+from hotel_app.models import User
+from hotel_app.security import cookie_user
 
 router: APIRouter = APIRouter()
 
@@ -44,8 +45,16 @@ def _page_handler(path: str, spec: PageSpec) -> Callable[[Request], Response]:
         file: Path = STATIC_DIR / spec.file
         if not file.is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND)
-        if spec.access != "public" and not has_valid_cookie(request):
-            return RedirectResponse(f"/login?next={path}")
+        if spec.access != "public":
+            user: User | None = cookie_user(request)
+            if user is None:
+                return RedirectResponse(f"/login?next={path}")
+            if spec.access == "admin" and user.role != "admin":
+                return FileResponse(
+                    STATIC_DIR / "forbidden.html",
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    headers={"Cache-Control": "no-store"},
+                )
         # no-store: after logout the browser must not show a staff page from its cache.
         return FileResponse(file, headers={"Cache-Control": "no-store"})
 

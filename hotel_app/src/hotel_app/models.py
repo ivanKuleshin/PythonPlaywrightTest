@@ -1,7 +1,7 @@
 """Request and response models; Pydantic validation turns invalid data into 422."""
 
 from datetime import date
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -46,3 +46,31 @@ class Booking(BookingIn):
 class Credentials(BaseModel):
     username: str
     password: str
+
+
+type Role = Literal["admin", "receptionist"]
+
+
+class UserIn(BaseModel):
+    username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9._-]+$")
+    password: str = Field(min_length=8, max_length=64)
+    role: Role
+
+
+class User(UserIn):
+    id: int
+    active: bool = True
+
+
+class UserOut(BaseModel):
+    """Public view of a user: the password is never returned."""
+
+    id: int
+    username: str
+    role: Role
+    active: bool
+
+
+class UserUpdate(BaseModel):
+    role: Role | None = None
+    active: bool | None = None

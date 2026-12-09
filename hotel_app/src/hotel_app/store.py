@@ -5,7 +5,8 @@ from threading import Lock
 
 from fastapi import HTTPException, status
 
-from hotel_app.models import Booking, BookingIn, Room
+from hotel_app.config import ADMIN_PASSWORD, ADMIN_USER
+from hotel_app.models import Booking, BookingIn, Room, User
 
 
 class Store:
@@ -15,7 +16,10 @@ class Store:
         self.lock: Lock = Lock()
         self.rooms: dict[int, Room] = {}
         self.bookings: dict[int, Booking] = {}
-        self.tokens: set[str] = set()
+        self.users: dict[int, User] = {}
+        # token -> id of the user it belongs to
+        self.tokens: dict[str, int] = {}
+        self._user_ids = count(1)
         self._room_ids = count(1)
         self._booking_ids = count(1)
 
@@ -24,6 +28,37 @@ class Store:
 
     def next_booking_id(self) -> int:
         return next(self._booking_ids)
+
+    def next_user_id(self) -> int:
+        return next(self._user_ids)
+
+    def get_user_or_404(self, user_id: int) -> User:
+        if user_id not in self.users:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "user not found")
+        return self.users[user_id]
+
+    def find_user(self, username: str) -> User | None:
+        for user in self.users.values():
+            if user.username == username:
+                return user
+        return None
+
+    def ensure_unique_username(self, username: str) -> None:
+        if self.find_user(username) is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"user {username} already exists")
+
+    def active_admin_count(self) -> int:
+        return sum(1 for user in self.users.values() if user.role == "admin" and user.active)
+
+    def ensure_last_admin_stays(self, user: User) -> None:
+        """Call before a change that removes `user` from the active admins."""
+
+        if user.role == "admin" and user.active and self.active_admin_count() <= 1:
+            raise HTTPException(status.HTTP_409_CONFLICT, "at least one active admin is required")
+
+    def revoke_tokens(self, user_id: int) -> None:
+        for token in [t for t, owner in self.tokens.items() if owner == user_id]:
+            del self.tokens[token]
 
     def get_room_or_404(self, room_id: int) -> Room:
         if room_id not in self.rooms:
@@ -50,3 +85,9 @@ class Store:
 
 # The single shared instance; every router imports this object.
 store: Store = Store()
+
+# The admin from the environment is user 1.
+_admin: User = User(
+    id=store.next_user_id(), username=ADMIN_USER, password=ADMIN_PASSWORD, role="admin"
+)
+store.users[_admin.id] = _admin

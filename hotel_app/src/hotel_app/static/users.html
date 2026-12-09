@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hotel app - Users</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="admin">
+      <h1>Users</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+
+    <form id="user-form">
+      <label>Username <input id="username" name="username" /></label>
+      <label>Password <input id="password" name="password" type="password" /></label>
+      <fieldset>
+        <legend>Role</legend>
+        <label class="inline"><input type="radio" name="role" value="admin" /> Admin</label>
+        <label class="inline"><input type="radio" name="role" value="receptionist" checked /> Receptionist</label>
+      </fieldset>
+      <button type="submit">Add user</button>
+      <p role="alert" id="error"></p>
+      <p role="status" id="status"></p>
+    </form>
+
+    <table id="users">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Active</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <script>
+      const form = document.getElementById("user-form");
+      const error = document.getElementById("error");
+      const message = document.getElementById("status");
+      const body = document.querySelector("#users tbody");
+      const ROLE_LABELS = { admin: "Admin", receptionist: "Receptionist" };
+      let me = null;
+
+      // Error details are plain strings (409, 401) or a list of validation problems (422).
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      function clearMessages() {
+        error.textContent = "";
+        message.textContent = "";
+      }
+
+      async function load() {
+        if (!me) me = await (await fetch("/api/auth/me")).json();
+        const users = await (await fetch("/api/users")).json();
+        body.replaceChildren(
+          ...users.map((user) => {
+            const own = user.id === me.id;
+            const row = document.createElement("tr");
+            row.dataset.username = user.username;
+            for (const value of [user.username, ROLE_LABELS[user.role]]) {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              row.append(cell);
+            }
+
+            const activeCell = document.createElement("td");
+            const toggle = document.createElement("input");
+            toggle.type = "checkbox";
+            toggle.setAttribute("role", "switch");
+            toggle.setAttribute("aria-label", "Active");
+            toggle.checked = user.active;
+            toggle.disabled = own;
+            toggle.addEventListener("change", () => setActive(user, toggle));
+            activeCell.append(toggle);
+
+            const actions = document.createElement("td");
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Delete";
+            remove.disabled = own;
+            remove.addEventListener("click", () => deleteUser(user));
+            actions.append(remove);
+
+            row.append(activeCell, actions);
+            return row;
+          }),
+        );
+      }
+
+      async function setActive(user, toggle) {
+        clearMessages();
+        const response = await fetch(`/api/users/${user.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: toggle.checked }),
+        });
+        if (!response.ok) error.textContent = describe((await response.json()).detail);
+        await load();
+      }
+
+      async function deleteUser(user) {
+        if (!confirm(`Delete user ${user.username}?`)) return;
+        clearMessages();
+        const response = await fetch(`/api/users/${user.id}`, { method: "DELETE" });
+        if (response.ok) {
+          message.textContent = `User ${user.username} deleted`;
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearMessages();
+        const response = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: form.username.value,
+            password: form.password.value,
+            role: form.role.value,
+          }),
+        });
+        if (response.ok) {
+          message.textContent = `User ${form.username.value} added`;
+          form.reset();
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      });
+
+      load();
+    </script>
+  </body>
+</html>

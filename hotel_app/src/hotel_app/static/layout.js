@@ -8,7 +8,7 @@
     admin: [
       { href: "/admin/rooms", label: "Rooms" },
       { href: "/admin/bookings", label: "Bookings" },
-      { href: "/admin/users", label: "Users" },
+      { href: "/admin/users", label: "Users", roles: ["admin"] },
     ],
     public: [
       { href: "/", label: "Home" },
@@ -37,6 +37,11 @@
     link.href = item.href;
     link.textContent = item.label;
     if (item.href === location.pathname) link.setAttribute("aria-current", "page");
+    // Hidden until /api/auth/me confirms the role, so a receptionist never sees the link.
+    if (item.roles) {
+      link.hidden = true;
+      link.dataset.roles = item.roles.join(",");
+    }
     nav.append(link);
   }
 
@@ -53,4 +58,20 @@
   }
 
   header.append(nav, actions);
+
+  if (area === "admin") {
+    const ROLE_LABELS = { admin: "Admin", receptionist: "Receptionist" };
+    fetch("/api/auth/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((me) => {
+        if (!me) return;
+        for (const link of nav.querySelectorAll("a[data-roles]")) {
+          if (link.dataset.roles.split(",").includes(me.role)) link.hidden = false;
+        }
+        const current = document.createElement("span");
+        current.id = "current-user";
+        current.textContent = `Signed in as ${me.username} (${ROLE_LABELS[me.role] ?? me.role})`;
+        actions.prepend(current);
+      });
+  }
 })();

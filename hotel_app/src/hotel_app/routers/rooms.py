@@ -1,9 +1,9 @@
-"""Room catalogue: /api/rooms. Reads are open; changes need auth."""
+"""Room catalogue: /api/rooms. Reads are open; changes need the admin role."""
 
 from fastapi import APIRouter, Depends, Response
 
 from hotel_app.models import Room, RoomIn
-from hotel_app.security import require_auth
+from hotel_app.security import require_role
 from hotel_app.store import store
 
 router: APIRouter = APIRouter(prefix="/api/rooms")
@@ -20,7 +20,7 @@ def get_room(room_id: int) -> Room:
     return store.get_room_or_404(room_id)
 
 
-@router.post("", status_code=201, dependencies=[Depends(require_auth)])
+@router.post("", status_code=201, dependencies=[Depends(require_role("admin"))])
 def create_room(data: RoomIn) -> Room:
     with store.lock:
         store.ensure_unique_number(data.number)
@@ -29,7 +29,7 @@ def create_room(data: RoomIn) -> Room:
     return room
 
 
-@router.put("/{room_id}", dependencies=[Depends(require_auth)])
+@router.put("/{room_id}", dependencies=[Depends(require_role("admin"))])
 def update_room(room_id: int, data: RoomIn) -> Room:
     with store.lock:
         store.get_room_or_404(room_id)
@@ -39,7 +39,7 @@ def update_room(room_id: int, data: RoomIn) -> Room:
     return room
 
 
-@router.delete("/{room_id}", status_code=204, dependencies=[Depends(require_auth)])
+@router.delete("/{room_id}", status_code=204, dependencies=[Depends(require_role("admin"))])
 def delete_room(room_id: int) -> Response:
     with store.lock:
         store.get_room_or_404(room_id)

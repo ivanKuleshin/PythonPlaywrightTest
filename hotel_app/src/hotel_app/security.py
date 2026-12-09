@@ -1,7 +1,11 @@
 """Token checks used by protected API routes and pages."""
 
-from fastapi import HTTPException, Request, status
+from collections.abc import Callable
+from typing import Annotated
 
+from fastapi import Depends, HTTPException, Request, status
+
+from hotel_app.models import Role, User
 from hotel_app.store import store
 
 
@@ -15,10 +19,31 @@ def has_valid_cookie(request: Request) -> bool:
     return cookie_token(request) in store.tokens
 
 
-def require_auth(request: Request) -> None:
+def cookie_user(request: Request) -> User | None:
+    """The user of the cookie's token, or None; used by pages."""
+
+    user_id: int | None = store.tokens.get(cookie_token(request))
+    return store.users.get(user_id) if user_id is not None else None
+
+
+def current_user(request: Request) -> User:
     """API dependency: accept a Bearer header or the cookie, otherwise answer 401."""
 
     header: str = request.headers.get("authorization", "")
     token: str = header.removeprefix("Bearer ").strip() or cookie_token(request)
-    if token not in store.tokens:
+    user_id: int | None = store.tokens.get(token)
+    user: User | None = store.users.get(user_id) if user_id is not None else None
+    if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "authentication required")
+    return user
+
+
+def require_role(*roles: Role) -> Callable[[User], User]:
+    """API dependency factory: 401 when not signed in, 403 when the role is not allowed."""
+
+    def check(user: Annotated[User, Depends(current_user)]) -> User:
+        if user.role not in roles:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "insufficient permissions")
+        return user
+
+    return check

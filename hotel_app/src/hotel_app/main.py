@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 
 from hotel_app.config import latency_ms
-from hotel_app.routers import auth, bookings, pages, rooms
+from hotel_app.routers import auth, bookings, pages, rooms, users
 
 app: FastAPI = FastAPI(title="Hotel app (system under test)")
 
@@ -32,6 +32,7 @@ async def injected_latency(
 app.include_router(auth.router)
 app.include_router(rooms.router)
 app.include_router(bookings.router)
+app.include_router(users.router)
 
 
 @app.get("/api/health")

@@ -6,9 +6,11 @@ offline and deterministic target.
 
 ## How it works
 
-- An admin signs in and manages rooms (add, list, delete). Guests can book rooms through the API.
+- Staff sign in with a role (`admin` or `receptionist`). Admins manage rooms and users;
+  receptionists can view and delete bookings. Guests can book rooms through the API.
 - All data lives in an in-memory store (no database). Each start is clean and data is lost on
   stop, so tests create and clean up their own data.
+- The admin from the environment variables is seeded as user 1 (role admin) at startup.
 - Signing in returns a token and sets a `token` cookie. Protected endpoints accept either
   the cookie or an `Authorization: Bearer <token>` header.
 - A lock guards the store, so parallel test workers cannot corrupt shared data.
@@ -35,13 +37,14 @@ hotel_app/
     ├── config.py            # Settings (env variables), static folder path, room types
     ├── models.py            # Pydantic request/response models and field validation
     ├── store.py             # In-memory store and shared business checks (404/409 errors)
-    ├── security.py          # Token checks: require_auth for the API, cookie check for pages
+    ├── security.py          # current_user and require_role for the API, cookie checks for pages
     ├── routers/
-    │   ├── auth.py          # /api/auth/login, /api/auth/logout
+    │   ├── auth.py          # /api/auth/login, /api/auth/logout, /api/auth/me
     │   ├── rooms.py         # /api/rooms
     │   ├── bookings.py      # /api/bookings
+    │   ├── users.py         # /api/users
     │   └── pages.py         # PAGES table (path → HTML file + access), favicon, /static files
-    └── static/              # Pages (login.html, rooms.html), layout.js (shared header), style.css,
+    └── static/              # Pages (login.html, rooms.html, users.html, forbidden.html), layout.js (shared header), style.css,
                              # theme.css + theme.js (dark theme), favicon.svg
 ```
 
@@ -79,6 +82,7 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | `/`            | Redirects to `/admin/rooms`                                                      |
 | `/login`       | Sign-in form (username, password)                                                |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
+| `/admin/users` | Users table and "Add user" form. Admin only |
 
 Every page has a header with the page title, a main navigation (`<nav aria-label="Main">`, the
 current page's link has `aria-current="page"`) and a theme switcher (`#theme-toggle`) that cycles
@@ -88,6 +92,32 @@ in `localStorage`.
 - Staff pages (`/admin/...`) show the links Rooms · Bookings · Users and a "Log out" button.
 - Public pages show the links Home · About · Contact · Staff sign in.
 - Staff pages redirect to `/login?next=<path>` when not signed in.
+- Admin-only pages (`/admin/users`) answer a signed-in receptionist with HTTP 403 and an
+  "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.
+- On staff pages the Users link is hidden until `/api/auth/me` confirms an admin, and
+  `#current-user` ("Signed in as <username> (Admin|Receptionist)") is added to the header.
+
+### Users page
+
+- "Add user" form: Username, Password, Role (radio group Admin / Receptionist, Receptionist
+  by default), "Add user" button. Messages: `role="status"` ("User bob added", "User bob deleted"),
+  errors: `role="alert"`.
+- Table columns: Username, Role, Active, Actions. Active is a switch (checkbox, `role="switch"`,
+  label "Active") that saves at once. "Delete" asks a browser confirm dialog first.
+- On the signed-in admin's own row the switch and Delete are disabled.
+
+## Roles and permissions
+
+| Area                          | Not signed in | receptionist | admin |
+| ----------------------------- | ------------- | ------------ | ----- |
+| Rooms: GET                    | yes           | yes          | yes   |
+| Rooms: POST, PUT, DELETE      | 401           | 403          | yes   |
+| Bookings: POST                | yes           | yes          | yes   |
+| Bookings: GET list, DELETE    | 401           | yes          | yes   |
+| Users: all `/api/users`       | 401           | 403          | yes   |
+
+401 "authentication required": no token or an unknown/revoked token.
+403 "insufficient permissions": signed in, but the role is not allowed.
 
 ## API endpoints
 
@@ -95,17 +125,23 @@ in `localStorage`.
 | ------ | -------------------------- | ---- | ---------------------------------------------------- |
 | POST   | `/api/auth/login`          | –    | Sign in; returns a token and sets a cookie           |
 | POST   | `/api/auth/logout`         | –    | Sign out; clears the cookie                          |
+| GET    | `/api/auth/me`             | any  | The signed-in user (id, username, role, active)      |
 | GET    | `/api/rooms`               | –    | List rooms                                           |
 | GET    | `/api/rooms/{id}`          | –    | Get one room (404 if missing)                        |
-| POST   | `/api/rooms`               | yes  | Create a room (409 on duplicate number)              |
-| PUT    | `/api/rooms/{id}`          | yes  | Update a room                                        |
-| DELETE | `/api/rooms/{id}`          | yes  | Delete a room (409 if it has bookings)               |
-| GET    | `/api/bookings?room_id=`   | yes  | List bookings, optionally filtered by room           |
+| POST   | `/api/rooms`               | admin | Create a room (409 on duplicate number)              |
+| PUT    | `/api/rooms/{id}`          | admin | Update a room                                        |
+| DELETE | `/api/rooms/{id}`          | admin | Delete a room (409 if it has bookings)               |
+| GET    | `/api/bookings?room_id=`   | staff | List bookings, optionally filtered by room           |
 | POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap)              |
-| DELETE | `/api/bookings/{id}`       | yes  | Delete a booking                                     |
+| DELETE | `/api/bookings/{id}`       | staff | Delete a booking                                     |
+| GET    | `/api/users`               | admin | List users (never includes passwords)               |
+| POST   | `/api/users`               | admin | Create a user (201; 409 on duplicate username)      |
+| GET    | `/api/users/{id}`          | admin | Get one user (404 if missing)                       |
+| PATCH  | `/api/users/{id}`          | admin | Change `role` and/or `active`                       |
+| DELETE | `/api/users/{id}`          | admin | Delete a user (204)                                 |
 | GET    | `/api/health`              | –    | Health check                                         |
 
-Missing or invalid tokens return 401.
+Auth column: `staff` means admin or receptionist, `any` means any signed-in user. Missing or invalid tokens return 401; a valid token with the wrong role returns 403.
 
 ## Business rules
 
@@ -114,3 +150,8 @@ Missing or invalid tokens return 401.
 - Price: integer from 1 to 10,000.
 - Guest name: 2–60 characters.
 - Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed.
+- Username: unique, 3–30 characters (letters, digits, `.`, `_`, `-`). Password: 8–64 characters. Role: `admin` or `receptionist`.
+- Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".
+- An admin cannot delete, deactivate or change the role of their own account (409 "you cannot change your own account").
+- The last active admin cannot be deleted, deactivated or demoted (409 "at least one active admin is required").
+- Deactivating or deleting a user revokes all of that user's tokens (later calls return 401).
