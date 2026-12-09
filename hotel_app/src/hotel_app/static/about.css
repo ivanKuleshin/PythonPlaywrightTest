@@ -1,0 +1,3 @@
+main img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+.faq details { border: 1px solid; border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+.faq summary { cursor: pointer; font-weight: 600; }

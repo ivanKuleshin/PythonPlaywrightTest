@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hotel app - Contact</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/contact.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="public">
+      <h1>Contact us</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+    <main>
+      <address>
+        <span>Hotel Demo, 1 Example Street, Sampletown</span>
+        <span>Phone: <a href="tel:+10000000000">+1 000 000 0000</a></span>
+        <span>Email: <a href="mailto:info@hotel-demo.example">info@hotel-demo.example</a></span>
+      </address>
+
+      <h2>Send a message</h2>
+      <form id="contact-form" novalidate>
+        <label>
+          Name
+          <input id="name" name="name" autocomplete="name" aria-describedby="name-error" />
+          <span class="field-error" id="name-error"></span>
+        </label>
+        <label>
+          Email
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            aria-describedby="email-error"
+          />
+          <span class="field-error" id="email-error"></span>
+        </label>
+        <label>
+          Topic
+          <select id="topic" name="topic" aria-describedby="topic-error">
+            <option value="">Choose a topic</option>
+            <option>Booking</option>
+            <option>Billing</option>
+            <option>Feedback</option>
+            <option>Other</option>
+          </select>
+          <span class="field-error" id="topic-error"></span>
+        </label>
+        <label>
+          Message
+          <textarea id="message" name="message" aria-describedby="message-error"></textarea>
+          <span class="field-error" id="message-error"></span>
+        </label>
+        <button type="submit">Send message</button>
+        <p role="alert" id="error"></p>
+        <p role="status" id="status"></p>
+      </form>
+    </main>
+    <script>
+      const form = document.getElementById("contact-form");
+      const error = document.getElementById("error");
+      const statusMessage = document.getElementById("status");
+      const FIELDS = ["name", "email", "topic", "message"];
+
+      // Error details are plain strings (404) or a list of validation problems (422).
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      function validate(values) {
+        const errors = {};
+        if (values.name.length < 2) errors.name = "Name is required";
+        else if (values.name.length > 60) errors.name = "Name must be at most 60 characters";
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(values.email)) {
+          errors.email = "Enter a valid email address";
+        }
+        if (!values.topic) errors.topic = "Choose a topic";
+        if (values.message.length < 10) errors.message = "Message must be at least 10 characters";
+        else if (values.message.length > 1000) {
+          errors.message = "Message must be at most 1000 characters";
+        }
+        return errors;
+      }
+
+      function showErrors(errors) {
+        for (const field of FIELDS) {
+          // form.elements avoids the clash between form.name and the input named "name".
+          const input = form.elements[field];
+          document.getElementById(`${field}-error`).textContent = errors[field] ?? "";
+          if (errors[field]) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        statusMessage.textContent = "";
+        const values = {};
+        for (const field of FIELDS) values[field] = form.elements[field].value.trim();
+        const errors = validate(values);
+        showErrors(errors);
+        if (Object.keys(errors).length > 0) return;
+
+        const response = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values),
+        });
+        if (response.ok) {
+          statusMessage.textContent = `Thank you, ${values.name}! We will reply within 24 hours.`;
+          form.reset();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -43,6 +43,7 @@ hotel_app/
     │   ├── rooms.py         # /api/rooms
     │   ├── bookings.py      # /api/bookings
     │   ├── users.py         # /api/users
+    │   ├── contact.py       # /api/contact (own models and in-memory list)
     │   └── pages.py         # PAGES table (path → HTML file + access), favicon, /static files
     └── static/              # Pages (login.html, rooms.html, users.html, forbidden.html), layout.js (shared header), style.css,
                              # theme.css + theme.js (dark theme), favicon.svg
@@ -83,6 +84,8 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | `/login`       | Sign-in form (username, password)                                                |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
 | `/admin/users` | Users table and "Add user" form. Admin only |
+| `/about`       | Public. Hotel description, image, Facilities cards, FAQ accordion, link "Contact us" |
+| `/contact`     | Public. Address, phone, email and the "Send a message" form |
 
 Every page has a header with the page title, a main navigation (`<nav aria-label="Main">`, the
 current page's link has `aria-current="page"`) and a theme switcher (`#theme-toggle`) that cycles
@@ -106,6 +109,25 @@ in `localStorage`.
   label "Active") that saves at once. "Delete" asks a browser confirm dialog first.
 - On the signed-in admin's own row the switch and Delete are disabled.
 
+### About page
+
+- `<h1>About us</h1>`, a short hotel description (fictional "Hotel Demo"), an image with `alt`
+  text, "Facilities" (`<h2>`) as four `.card` blocks with an `<h3>` each, and `<h2>FAQ</h2>`:
+  five `<details><summary>` items, all closed by default. A "Contact us" link goes to `/contact`.
+
+### Contact page
+
+- `<h1>Contact us</h1>`, an `<address>` with the fictional address, phone and email.
+- Form "Send a message" (`novalidate`, validated in JavaScript): Name, Email (`type="email"`),
+  Topic (select: placeholder "Choose a topic" with an empty value, Booking, Billing, Feedback,
+  Other), Message (textarea), "Send message" button.
+- Inline errors under each field (linked by `aria-describedby`, the field gets
+  `aria-invalid="true"`): "Name is required", "Enter a valid email address", "Choose a topic",
+  "Message must be at least 10 characters". No request is sent while any error is shown.
+- Server errors appear in `<p role="alert" id="error">`. On success `<p role="status"
+  id="status">` shows "Thank you, <name>! We will reply within 24 hours." and the form is reset.
+- Values are trimmed before validation and sending.
+
 ## Roles and permissions
 
 | Area                          | Not signed in | receptionist | admin |
@@ -115,6 +137,8 @@ in `localStorage`.
 | Bookings: POST                | yes           | yes          | yes   |
 | Bookings: GET list, DELETE    | 401           | yes          | yes   |
 | Users: all `/api/users`       | 401           | 403          | yes   |
+| Contact: POST                 | yes           | yes          | yes   |
+| Contact: GET list, DELETE     | 401           | 403          | yes   |
 
 401 "authentication required": no token or an unknown/revoked token.
 403 "insufficient permissions": signed in, but the role is not allowed.
@@ -139,6 +163,9 @@ in `localStorage`.
 | GET    | `/api/users/{id}`          | admin | Get one user (404 if missing)                       |
 | PATCH  | `/api/users/{id}`          | admin | Change `role` and/or `active`                       |
 | DELETE | `/api/users/{id}`          | admin | Delete a user (204)                                 |
+| POST   | `/api/contact`             | –    | Send a contact message (201)                         |
+| GET    | `/api/contact`             | admin | List contact messages sorted by id                  |
+| DELETE | `/api/contact/{id}`        | admin | Delete a message (204; 404 "message not found")     |
 | GET    | `/api/health`              | –    | Health check                                         |
 
 Auth column: `staff` means admin or receptionist, `any` means any signed-in user. Missing or invalid tokens return 401; a valid token with the wrong role returns 403.
@@ -154,4 +181,8 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 - Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".
 - An admin cannot delete, deactivate or change the role of their own account (409 "you cannot change your own account").
 - The last active admin cannot be deleted, deactivated or demoted (409 "at least one active admin is required").
+- Contact message: name 2–60 characters, email matching `x@y.z` (no spaces), topic one of
+  Booking, Billing, Feedback, Other, message 10–1000 characters. The response has `id`, `name`,
+  `email`, `topic`, `message` and `created_at` (UTC ISO timestamp). Messages live in the
+  contact router's own in-memory list.
 - Deactivating or deleting a user revokes all of that user's tokens (later calls return 401).
