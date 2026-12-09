@@ -74,10 +74,11 @@ class Store:
         if any(booking.room_id == room_id for booking in self.bookings.values()):
             raise HTTPException(status.HTTP_409_CONFLICT, "room has bookings")
 
-    def ensure_dates_free(self, data: BookingIn) -> None:
+    def ensure_dates_free(self, data: BookingIn, exclude_id: int | None = None) -> None:
         for existing in self.bookings.values():
             overlaps: bool = data.checkin < existing.checkout and existing.checkin < data.checkout
-            if existing.room_id == data.room_id and overlaps:
+            same_room: bool = existing.room_id == data.room_id
+            if same_room and existing.id != exclude_id and overlaps:
                 raise HTTPException(
                     status.HTTP_409_CONFLICT, "room is already booked for these dates"
                 )

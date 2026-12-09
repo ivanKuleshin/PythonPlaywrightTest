@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hotel app - Bookings</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/theme.css" />
+    <link rel="stylesheet" href="/static/bookings.css" />
+    <script src="/static/theme.js"></script>
+  </head>
+  <body>
+    <header data-area="admin">
+      <h1>Bookings</h1>
+    </header>
+    <script src="/static/layout.js"></script>
+
+    <form id="booking-form">
+      <label>
+        Room
+        <select id="room" name="room">
+          <option value="">Select a room</option>
+        </select>
+      </label>
+      <label>Guest name <input id="guest" name="guest" /></label>
+      <label>Check-in <input id="checkin" name="checkin" type="date" /></label>
+      <label>Check-out <input id="checkout" name="checkout" type="date" /></label>
+      <button type="submit">Add booking</button>
+      <p role="alert" id="error"></p>
+      <p role="status" id="status"></p>
+    </form>
+
+    <div class="filter">
+      <label>
+        Filter by room
+        <select id="filter">
+          <option value="">All rooms</option>
+        </select>
+      </label>
+    </div>
+
+    <table id="bookings">
+      <thead>
+        <tr>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Nights</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <dialog id="edit-dialog" aria-labelledby="edit-title">
+      <form id="edit-form" method="dialog">
+        <h2 id="edit-title">Edit booking</h2>
+        <label>
+          Room
+          <select id="edit-room" name="room"></select>
+        </label>
+        <label>Guest name <input id="edit-guest" name="guest" /></label>
+        <label>Check-in <input id="edit-checkin" name="checkin" type="date" /></label>
+        <label>Check-out <input id="edit-checkout" name="checkout" type="date" /></label>
+        <p role="alert" id="edit-error"></p>
+        <div class="dialog-buttons">
+          <button type="submit">Save</button>
+          <button type="button" id="edit-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const form = document.getElementById("booking-form");
+      const error = document.getElementById("error");
+      const message = document.getElementById("status");
+      const body = document.querySelector("#bookings tbody");
+      const filter = document.getElementById("filter");
+      const dialog = document.getElementById("edit-dialog");
+      const editForm = document.getElementById("edit-form");
+      const editError = document.getElementById("edit-error");
+      let rooms = [];
+      let editing = null;
+
+      // Error details are plain strings (409, 401) or a list of validation problems (422).
+      function describe(detail) {
+        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
+      }
+
+      function clearMessages() {
+        error.textContent = "";
+        message.textContent = "";
+      }
+
+      function fillRoomSelect(select, placeholder) {
+        const current = select.value;
+        const options = rooms.map(
+          (room) => new Option(`Room ${room.number} (${room.type})`, room.id),
+        );
+        if (placeholder) options.unshift(new Option(placeholder, ""));
+        select.replaceChildren(...options);
+        select.value = current;
+      }
+
+      function nights(booking) {
+        const days = (new Date(booking.checkout) - new Date(booking.checkin)) / 86_400_000;
+        return Math.round(days);
+      }
+
+      async function loadRooms() {
+        rooms = await (await fetch("/api/rooms")).json();
+        fillRoomSelect(document.getElementById("room"), "Select a room");
+        fillRoomSelect(filter, "All rooms");
+        fillRoomSelect(document.getElementById("edit-room"), null);
+      }
+
+      async function load() {
+        const query = filter.value ? `?room_id=${filter.value}` : "";
+        const response = await fetch(`/api/bookings${query}`);
+        if (!response.ok) {
+          error.textContent = describe((await response.json()).detail);
+          return;
+        }
+        const bookings = await response.json();
+        if (bookings.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 6;
+          cell.className = "empty";
+          cell.textContent = "No bookings yet";
+          row.append(cell);
+          body.replaceChildren(row);
+          return;
+        }
+        body.replaceChildren(
+          ...bookings.map((booking) => {
+            const room = rooms.find((r) => r.id === booking.room_id);
+            const row = document.createElement("tr");
+            row.dataset.bookingId = booking.id;
+            for (const value of [
+              booking.guest_name,
+              room ? room.number : booking.room_id,
+              booking.checkin,
+              booking.checkout,
+              nights(booking),
+            ]) {
+              const cell = document.createElement("td");
+              cell.textContent = value;
+              row.append(cell);
+            }
+            const actions = document.createElement("td");
+            actions.className = "actions";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.textContent = "Edit";
+            edit.addEventListener("click", () => openEdit(booking));
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.textContent = "Cancel booking";
+            cancel.addEventListener("click", () => cancelBooking(booking));
+            actions.append(edit, cancel);
+            row.append(actions);
+            return row;
+          }),
+        );
+      }
+
+      function payload(f) {
+        return {
+          room_id: Number(f.room.value),
+          guest_name: f.guest.value,
+          checkin: f.checkin.value,
+          checkout: f.checkout.value,
+        };
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearMessages();
+        const response = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload(form)),
+        });
+        if (response.ok) {
+          message.textContent = `Booking for ${form.guest.value} added`;
+          form.reset();
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      });
+
+      filter.addEventListener("change", () => {
+        clearMessages();
+        load();
+      });
+
+      function openEdit(booking) {
+        clearMessages();
+        editing = booking;
+        editError.textContent = "";
+        editForm.room.value = booking.room_id;
+        editForm.guest.value = booking.guest_name;
+        editForm.checkin.value = booking.checkin;
+        editForm.checkout.value = booking.checkout;
+        dialog.showModal();
+      }
+
+      document.getElementById("edit-cancel").addEventListener("click", () => dialog.close());
+
+      editForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        editError.textContent = "";
+        const response = await fetch(`/api/bookings/${editing.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload(editForm)),
+        });
+        if (response.ok) {
+          message.textContent = `Booking for ${editForm.guest.value} updated`;
+          dialog.close();
+          await load();
+        } else {
+          editError.textContent = describe((await response.json()).detail);
+        }
+      });
+
+      async function cancelBooking(booking) {
+        clearMessages();
+        if (!confirm(`Cancel booking for ${booking.guest_name}?`)) return;
+        const response = await fetch(`/api/bookings/${booking.id}`, { method: "DELETE" });
+        if (response.ok) {
+          message.textContent = `Booking for ${booking.guest_name} cancelled`;
+          await load();
+        } else {
+          error.textContent = describe((await response.json()).detail);
+        }
+      }
+
+      loadRooms().then(load);
+    </script>
+  </body>
+</html>

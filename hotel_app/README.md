@@ -82,6 +82,7 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | `/`            | Redirects to `/admin/rooms`                                                      |
 | `/login`       | Sign-in form (username, password)                                                |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
+| `/admin/bookings` | Bookings table, "Add booking" form, room filter, Edit dialog. Staff only |
 | `/admin/users` | Users table and "Add user" form. Admin only |
 
 Every page has a header with the page title, a main navigation (`<nav aria-label="Main">`, the
@@ -96,6 +97,18 @@ in `localStorage`.
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.
 - On staff pages the Users link is hidden until `/api/auth/me` confirms an admin, and
   `#current-user` ("Signed in as <username> (Admin|Receptionist)") is added to the header.
+
+### Bookings page
+
+- "Add booking" form: Room (select, placeholder "Select a room", options "Room <number> (<type>)"),
+  Guest name, Check-in, Check-out (date inputs), "Add booking" button. Messages: `role="status"`
+  ("Booking for Ann added", "... updated", "... cancelled"), errors: `role="alert"`.
+- "Filter by room" select ("All rooms" by default) reloads the table for one room.
+- Table columns: Guest, Room (number), Check-in, Check-out, Nights, Actions. With no bookings the
+  table shows one row "No bookings yet".
+- "Edit" opens a dialog "Edit booking" with the same fields, "Save" and "Cancel"; API errors are
+  shown inside the dialog. Escape or "Cancel" closes it without saving.
+- "Cancel booking" asks a browser confirm dialog ("Cancel booking for <guest>?"); dismissing it does nothing.
 
 ### Users page
 
@@ -113,7 +126,7 @@ in `localStorage`.
 | Rooms: GET                    | yes           | yes          | yes   |
 | Rooms: POST, PUT, DELETE      | 401           | 403          | yes   |
 | Bookings: POST                | yes           | yes          | yes   |
-| Bookings: GET list, DELETE    | 401           | yes          | yes   |
+| Bookings: GET, PUT, DELETE    | 401           | yes          | yes   |
 | Users: all `/api/users`       | 401           | 403          | yes   |
 
 401 "authentication required": no token or an unknown/revoked token.
@@ -133,6 +146,8 @@ in `localStorage`.
 | DELETE | `/api/rooms/{id}`          | admin | Delete a room (409 if it has bookings)               |
 | GET    | `/api/bookings?room_id=`   | staff | List bookings, optionally filtered by room           |
 | POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap)              |
+| GET    | `/api/bookings/{id}`       | staff | Get one booking (404 if missing)                    |
+| PUT    | `/api/bookings/{id}`       | staff | Replace a booking (404 booking/room, 409 if dates overlap another booking) |
 | DELETE | `/api/bookings/{id}`       | staff | Delete a booking                                     |
 | GET    | `/api/users`               | admin | List users (never includes passwords)               |
 | POST   | `/api/users`               | admin | Create a user (201; 409 on duplicate username)      |
@@ -149,7 +164,7 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 - Room type: one of Single, Double, Twin, Family, Suite.
 - Price: integer from 1 to 10,000.
 - Guest name: 2–60 characters.
-- Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed.
+- Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed. Editing a booking ignores its own old dates when checking overlaps.
 - Username: unique, 3–30 characters (letters, digits, `.`, `_`, `-`). Password: 8–64 characters. Role: `admin` or `receptionist`.
 - Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".
 - An admin cannot delete, deactivate or change the role of their own account (409 "you cannot change your own account").

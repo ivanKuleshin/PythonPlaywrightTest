@@ -15,6 +15,14 @@ def list_bookings(room_id: int | None = None) -> list[Booking]:
     return [booking for booking in bookings if room_id is None or booking.room_id == room_id]
 
 
+@router.get("/{booking_id}", dependencies=[Depends(require_role("admin", "receptionist"))])
+def get_booking(booking_id: int) -> Booking:
+    booking: Booking | None = store.bookings.get(booking_id)
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
+    return booking
+
+
 @router.post("", status_code=201)
 def create_booking(data: BookingIn) -> Booking:
     with store.lock:
@@ -22,6 +30,18 @@ def create_booking(data: BookingIn) -> Booking:
         store.ensure_dates_free(data)
         booking: Booking = Booking(id=store.next_booking_id(), **data.model_dump())
         store.bookings[booking.id] = booking
+    return booking
+
+
+@router.put("/{booking_id}", dependencies=[Depends(require_role("admin", "receptionist"))])
+def update_booking(booking_id: int, data: BookingIn) -> Booking:
+    with store.lock:
+        if booking_id not in store.bookings:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
+        store.get_room_or_404(data.room_id)
+        store.ensure_dates_free(data, exclude_id=booking_id)
+        booking: Booking = Booking(id=booking_id, **data.model_dump())
+        store.bookings[booking_id] = booking
     return booking
 
 
