@@ -10,6 +10,7 @@ ADMIN_USER: str = os.environ.get("HOTEL_ADMIN_USER", "admin")
 ADMIN_PASSWORD: str = os.environ.get("HOTEL_ADMIN_PASSWORD", "hotel-demo")
 
 ROOM_TYPES: tuple[str, ...] = ("Single", "Double", "Twin", "Family", "Suite")
+AMENITIES: tuple[str, ...] = ("Wi-Fi", "TV", "Balcony", "Minibar", "Sea view")
 
 
 def latency_ms() -> int:

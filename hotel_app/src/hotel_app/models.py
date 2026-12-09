@@ -5,7 +5,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from hotel_app.config import ROOM_TYPES
+from hotel_app.config import AMENITIES, ROOM_TYPES
 
 
 class RoomIn(BaseModel):
@@ -13,6 +13,20 @@ class RoomIn(BaseModel):
     type: str
     price: int = Field(gt=0, le=10_000)
     accessible: bool = False
+    description: str = Field(default="", max_length=500)
+    max_guests: int = Field(default=2, ge=1, le=6)
+    amenities: list[str] = []
+
+    @field_validator("amenities")
+    @classmethod
+    def known_unique_amenities(cls, value: list[str]) -> list[str]:
+        unknown: list[str] = [item for item in value if item not in AMENITIES]
+        if unknown:
+            raise ValueError(f"amenities must be from {', '.join(AMENITIES)}")
+        if len(set(value)) != len(value):
+            raise ValueError("amenities must not repeat")
+        # Always answer in the fixed AMENITIES order.
+        return [item for item in AMENITIES if item in value]
 
     @field_validator("type")
     @classmethod
