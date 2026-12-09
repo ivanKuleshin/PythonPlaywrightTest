@@ -40,3 +40,5 @@ th, td { border-color: var(--border); }
 [role="status"] { color: var(--success); }
 
 .header-actions { display: flex; gap: 0.5rem; }
+dialog, .card { border-color: var(--border); background: var(--bg); color: var(--text); }
+nav a { color: inherit; }

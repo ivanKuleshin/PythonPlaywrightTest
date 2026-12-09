@@ -10,3 +10,17 @@ th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
 [role="alert"] { color: #b00020; min-height: 1.2rem; }
 [role="status"] { color: #1b5e20; min-height: 1.2rem; }
 header { display: flex; justify-content: space-between; align-items: center; }
+
+/* Shared header (built by layout.js): title, main nav, then the action buttons. */
+header { flex-wrap: wrap; gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
+header h1 { margin: 0; }
+nav { display: flex; flex: 1; flex-wrap: wrap; gap: 1rem; }
+nav a { text-decoration: none; }
+nav a[aria-current="page"] { font-weight: 600; text-decoration: underline; }
+
+/* Shared components for the feature pages. */
+dialog { border: 1px solid; border-radius: 0.5rem; padding: 1.25rem; max-width: 26rem; }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.card { border: 1px solid; border-radius: 0.5rem; padding: 1rem; }
+.forbidden { text-align: center; padding: 3rem 1rem; }

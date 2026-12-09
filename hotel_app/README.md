@@ -40,12 +40,18 @@ hotel_app/
     │   ├── auth.py          # /api/auth/login, /api/auth/logout
     │   ├── rooms.py         # /api/rooms
     │   ├── bookings.py      # /api/bookings
-    │   └── pages.py         # HTML pages, favicon, /static files
-    └── static/              # Pages (login.html, rooms.html), style.css, theme.css + theme.js (dark theme), favicon.svg
+    │   └── pages.py         # PAGES table (path → HTML file + access), favicon, /static files
+    └── static/              # Pages (login.html, rooms.html), layout.js (shared header), style.css,
+                             # theme.css + theme.js (dark theme), favicon.svg
 ```
 
 To add an endpoint, put it in the matching router (or a new one included in `main.py`);
 put checks that several routes share in `store.py`.
+
+To add a page, create its HTML file in `static/` and give it a row in `PAGES` (`routers/pages.py`)
+and a nav link in `layout.js`. Planned pages are already listed in both; until their file
+exists they answer 404. A page starts with `<header data-area="admin|public"><h1>…</h1></header>`
+followed by `<script src="/static/layout.js"></script>`, which adds the nav and header buttons.
 
 ## Run
 
@@ -74,9 +80,14 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | `/login`       | Sign-in form (username, password)                                                |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in |
 
-Every page has a header with a theme switcher (`#theme-toggle`) that cycles
+Every page has a header with the page title, a main navigation (`<nav aria-label="Main">`, the
+current page's link has `aria-current="page"`) and a theme switcher (`#theme-toggle`) that cycles
 **Auto → Light → Dark**. Auto follows the browser's light/dark setting; the choice is saved
 in `localStorage`.
+
+- Staff pages (`/admin/...`) show the links Rooms · Bookings · Users and a "Log out" button.
+- Public pages show the links Home · About · Contact · Staff sign in.
+- Staff pages redirect to `/login?next=<path>` when not signed in.
 
 ## API endpoints
 
