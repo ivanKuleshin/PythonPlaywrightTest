@@ -2,6 +2,37 @@
 // A page has <header data-area="admin|public"><h1>...</h1></header> and loads this script
 // right after it. The script runs at once, so the buttons exist before theme.js wires up
 // #theme-toggle on DOMContentLoaded.
+// Error details are plain strings (409, 401) or a list of validation problems (422).
+// A validation problem becomes "<Field>: <message>"; problems are joined with "; ".
+// Staff pages use this; it is a global function so each page script can call it.
+const FIELD_LABELS = {
+  number: "Number",
+  type: "Type",
+  price: "Price",
+  accessible: "Accessible",
+  description: "Description",
+  max_guests: "Max guests",
+  amenities: "Amenities",
+  room_id: "Room",
+  guest_name: "Guest name",
+  checkin: "Check-in",
+  checkout: "Check-out",
+  username: "Username",
+  password: "Password",
+  role: "Role",
+};
+
+function describe(detail) {
+  if (!Array.isArray(detail)) return detail;
+  return detail
+    .map((problem) => {
+      const key = String(problem.loc?.[problem.loc.length - 1] ?? "");
+      const label = FIELD_LABELS[key] ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+      return label ? `${label}: ${problem.msg}` : problem.msg;
+    })
+    .join("; ");
+}
+
 (() => {
   // Every page of the app, planned ones included, so new pages never edit this file.
   const NAV = {

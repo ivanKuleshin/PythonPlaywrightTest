@@ -78,13 +78,13 @@ class Store:
 
     def find_room_by_number(self, number: str) -> Room | None:
         for room in self.rooms.values():
-            if room.number == number:
+            if room.number.lower() == number.lower():
                 return room
         return None
 
     def ensure_unique_number(self, number: str, exclude_id: int | None = None) -> None:
         for room in self.rooms.values():
-            if room.number == number and room.id != exclude_id:
+            if room.number.lower() == number.lower() and room.id != exclude_id:
                 raise HTTPException(status.HTTP_409_CONFLICT, f"room {number} already exists")
 
     def ensure_room_has_no_bookings(self, room_id: int) -> None:

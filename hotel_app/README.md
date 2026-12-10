@@ -117,8 +117,13 @@ in `localStorage`.
   page-level `role="status"` ("Room 101 added", "Room 101 deleted", "Room 101 updated") and
   `role="alert"`, both outside any dialog.
 - Table columns: Number, Type, Price, Accessible, Max guests, Amenities (comma-separated, "—" when
-  none), Actions. Actions: "Edit", then "Delete".
-- "Edit" opens a modal `<dialog>` ("Edit room") prefilled with all fields, with "Save" and
+  none), Actions. Actions: "Edit", then "Delete". With no rooms the table shows one row "No rooms yet".
+- "Delete" asks a browser confirm dialog ("Delete room <number>?"); dismissing it does nothing. After
+  a delete, focus moves to the Number field of the add form; after a saved edit, to the Edit button of that row.
+- "Add room" and "Save" are disabled while their request runs, so a double click sends one request.
+- Validation errors read "<Field>: <message>" (for example "Price: Input should be greater than 0"), joined
+  with "; ". The same format is used on the Bookings and Users pages.
+- "Edit" opens a modal `<dialog>` named "Edit room" (`aria-labelledby`) prefilled with all fields, with "Save" and
   "Cancel". It is created on open and removed on close, so its labels never clash with the add
   form while it is closed. Errors show in a `role="alert"` inside the dialog. Escape or "Cancel"
   closes without saving. Save sends `PUT /api/rooms/{id}`.
@@ -211,7 +216,7 @@ in `localStorage`.
 | GET    | `/api/auth/me`             | any  | The signed-in user (id, username, role, active)      |
 | GET    | `/api/rooms`               | –    | List rooms                                           |
 | GET    | `/api/rooms/{id}`          | –    | Get one room (404 if missing)                        |
-| GET    | `/api/rooms/by-number/{number}` | – | Get one room by its number (404 "room not found") |
+| GET    | `/api/rooms/by-number/{number}` | – | Get one room by its number, ignoring letter case (404 "room not found") |
 | GET    | `/api/availability?checkin=&checkout=&type=&guests=` | – | Rooms free for [checkin, checkout), optional type and guests filters, sorted by price then number (422 on bad input) |
 | GET    | `/api/public/bookings/{reference}` | – | Booking summary: reference, guest_name, room_number, room_type, checkin, checkout, nights, total_price (404 "booking not found") |
 | POST   | `/api/rooms`               | admin | Create a room (409 on duplicate number)              |
@@ -236,7 +241,7 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 
 ## Business rules
 
-- Room number: unique, 1–10 characters (letters, digits, `-`).
+- Room number: unique ignoring letter case (`M-101` and `m-101` clash, 409 "room m-101 already exists"), 1–10 characters (letters, digits, `-`). It is stored as typed; a room does not clash with itself, so a case-only rename is allowed. The public page `/rooms/{number}` also ignores case.
 - Room type: one of Single, Double, Twin, Family, Suite.
 - Room description: optional, up to 500 characters (default empty). Max guests: integer 1-6 (default 2).
 - Room amenities: optional list (default empty) of Wi-Fi, TV, Balcony, Minibar, Sea view; unknown or repeated values return 422. Returned in that fixed order.

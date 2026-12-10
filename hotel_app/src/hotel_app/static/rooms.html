@@ -58,12 +58,10 @@
       const error = document.getElementById("error");
       const message = document.getElementById("status");
       const body = document.querySelector("#rooms tbody");
+      const addButton = form.querySelector("button[type=submit]");
       let isAdmin = false;
 
-      // Error details are plain strings (409, 401) or a list of validation problems (422).
-      function describe(detail) {
-        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
-      }
+      // describe(detail) comes from layout.js.
 
       function clearMessages() {
         error.textContent = "";
@@ -89,10 +87,21 @@
 
       async function load() {
         const rooms = await (await fetch("/api/rooms")).json();
+        if (rooms.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = isAdmin ? 7 : 6;
+          cell.className = "empty";
+          cell.textContent = "No rooms yet";
+          row.append(cell);
+          body.replaceChildren(row);
+          return;
+        }
         body.replaceChildren(
           ...rooms.map((room) => {
             const row = document.createElement("tr");
             row.dataset.number = room.number;
+            row.dataset.id = room.id;
             for (const value of [
               room.number,
               room.type,
@@ -125,11 +134,14 @@
       }
 
       async function deleteRoom(room) {
+        if (!confirm(`Delete room ${room.number}?`)) return;
         clearMessages();
         const response = await fetch(`/api/rooms/${room.id}`, { method: "DELETE" });
         if (response.ok) {
           message.textContent = `Room ${room.number} deleted`;
           await load();
+          // The row with the Delete button is gone, so focus would fall back to the page.
+          form.number.focus();
         } else {
           error.textContent = describe((await response.json()).detail);
         }
@@ -140,9 +152,10 @@
       function openEditor(room) {
         clearMessages();
         const dialog = document.createElement("dialog");
+        dialog.setAttribute("aria-labelledby", "edit-room-title");
         const editForm = document.createElement("form");
         editForm.innerHTML = `
-          <h2>Edit room</h2>
+          <h2 id="edit-room-title">Edit room</h2>
           <label>Number <input name="number" /></label>
           <label>Type <select name="type">${TYPES.map((t) => `<option>${t}</option>`).join("")}</select></label>
           <label>Price <input name="price" type="number" /></label>
@@ -166,28 +179,36 @@
         const dialogError = editForm.querySelector(".dialog-error");
         editForm.querySelector(".cancel").addEventListener("click", () => dialog.close());
         dialog.addEventListener("close", () => dialog.remove());
+        const save = editForm.querySelector("button[type=submit]");
         editForm.addEventListener("submit", async (event) => {
           event.preventDefault();
-          dialogError.textContent = "";
-          const response = await fetch(`/api/rooms/${room.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              number: editForm.elements.number.value,
-              type: editForm.elements.type.value,
-              price: Number(editForm.elements.price.value),
-              accessible: editForm.elements.accessible.checked,
-              description: editForm.elements.description.value,
-              max_guests: Number(editForm.elements.max_guests.value),
-              amenities: checkedAmenities(fieldset),
-            }),
-          });
-          if (response.ok) {
-            message.textContent = `Room ${editForm.elements.number.value} updated`;
-            dialog.close();
-            await load();
-          } else {
-            dialogError.textContent = describe((await response.json()).detail);
+          if (save.disabled) return;
+          save.disabled = true;
+          try {
+            dialogError.textContent = "";
+            const response = await fetch(`/api/rooms/${room.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                number: editForm.elements.number.value,
+                type: editForm.elements.type.value,
+                price: Number(editForm.elements.price.value),
+                accessible: editForm.elements.accessible.checked,
+                description: editForm.elements.description.value,
+                max_guests: Number(editForm.elements.max_guests.value),
+                amenities: checkedAmenities(fieldset),
+              }),
+            });
+            if (response.ok) {
+              message.textContent = `Room ${editForm.elements.number.value} updated`;
+              dialog.close();
+              await load();
+              body.querySelector(`tr[data-id="${room.id}"] button`)?.focus();
+            } else {
+              dialogError.textContent = describe((await response.json()).detail);
+            }
+          } finally {
+            save.disabled = false;
           }
         });
         dialog.append(editForm);
@@ -197,26 +218,32 @@
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        clearMessages();
-        const response = await fetch("/api/rooms", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            number: form.number.value,
-            type: form.type.value,
-            price: Number(form.price.value),
-            accessible: form.accessible.checked,
-            description: form.description.value,
-            max_guests: Number(form.max_guests.value),
-            amenities: checkedAmenities(document.getElementById("amenities")),
-          }),
-        });
-        if (response.ok) {
-          message.textContent = `Room ${form.number.value} added`;
-          form.reset();
-          await load();
-        } else {
-          error.textContent = describe((await response.json()).detail);
+        if (addButton.disabled) return;
+        addButton.disabled = true;
+        try {
+          clearMessages();
+          const response = await fetch("/api/rooms", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              number: form.number.value,
+              type: form.type.value,
+              price: Number(form.price.value),
+              accessible: form.accessible.checked,
+              description: form.description.value,
+              max_guests: Number(form.max_guests.value),
+              amenities: checkedAmenities(document.getElementById("amenities")),
+            }),
+          });
+          if (response.ok) {
+            message.textContent = `Room ${form.number.value} added`;
+            form.reset();
+            await load();
+          } else {
+            error.textContent = describe((await response.json()).detail);
+          }
+        } finally {
+          addButton.disabled = false;
         }
       });
 

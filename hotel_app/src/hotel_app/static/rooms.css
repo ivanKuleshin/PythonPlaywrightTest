@@ -6,3 +6,4 @@ td.actions button + button { margin-left: 0.4rem; }
 dialog form { margin-bottom: 0; }
 dialog .buttons { display: flex; gap: 0.5rem; }
 form[hidden] { display: none; }
+#rooms td.empty { text-align: center; font-style: italic; }

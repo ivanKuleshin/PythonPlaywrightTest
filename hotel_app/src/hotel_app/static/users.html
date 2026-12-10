@@ -47,10 +47,7 @@
       const ROLE_LABELS = { admin: "Admin", receptionist: "Receptionist" };
       let me = null;
 
-      // Error details are plain strings (409, 401) or a list of validation problems (422).
-      function describe(detail) {
-        return Array.isArray(detail) ? detail.map((d) => d.msg).join("; ") : detail;
-      }
+      // describe(detail) comes from layout.js.
 
       function clearMessages() {
         error.textContent = "";
