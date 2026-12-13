@@ -15,7 +15,7 @@ then the page objects and tests.
 
 ## F2 · Navigation and layout
 
-- [x] Header nav: Rooms · Bookings · Users, active link marked with `aria-current`.
+- [x] Header nav: Home · Rooms · Bookings · Users, active link marked with `aria-current`. "Home" opens the public home page, from where the other public pages are linked.
 - [x] "Signed in as *name* (Role)" next to the theme toggle and logout.
 - [x] Links filtered by role; opening a forbidden page directly shows a 403 page.
 
@@ -50,7 +50,8 @@ then the page objects and tests.
 - [x] Availability search: dates + room type, results as cards with "Details" and "Book".
 - [x] Room details page `/rooms/{number}`.
 - [x] Booking form, then a confirmation page with a booking reference.
-- [x] "Staff sign-in" link to `/login`; signed in, it becomes a "Rooms" link and `/login` redirects to `/admin/rooms`.
+- [x] "Sign-in" link to `/login`; signed in, it becomes a "Rooms" link and `/login` redirects to `/admin/rooms`.
+- [x] On a public page "Log out" keeps the page: the header returns to "Sign-in" without a reload (on staff pages it opens `/login`).
 
 ## F8 · About and Contact pages (public)
 

@@ -1,6 +1,7 @@
 // Shared page header: nav links, the theme switcher and "Log out" (on staff pages, and on
-// public pages when /api/auth/me shows the visitor is signed in; there "Staff sign-in" becomes
-// the "Rooms" link).
+// public pages when /api/auth/me shows the visitor is signed in; there "Sign-in" becomes
+// the "Rooms" link). On public pages "Log out" keeps the page and restores the signed-out header;
+// on staff pages it opens /login.
 // A page has <header data-area="admin|public"><h1>...</h1></header> and loads this script
 // right after it. The script runs at once, so the buttons exist before theme.js wires up
 // #theme-toggle on DOMContentLoaded.
@@ -39,6 +40,7 @@ function describe(detail) {
   // Every page of the app, planned ones included, so new pages never edit this file.
   const NAV = {
     admin: [
+      { href: "/", label: "Home" },
       { href: "/admin/rooms", label: "Rooms" },
       { href: "/admin/bookings", label: "Bookings" },
       { href: "/admin/users", label: "Users", roles: ["admin"] },
@@ -47,7 +49,7 @@ function describe(detail) {
       { href: "/", label: "Home" },
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
-      { href: "/login", label: "Staff sign-in" },
+      { href: "/login", label: "Sign-in" },
     ],
   };
 
@@ -83,11 +85,36 @@ function describe(detail) {
     if (item === staffSignIn) staffSignInLink = link;
   }
 
-  function logoutButton() {
+  // POST /api/auth/logout; true only when the server confirmed it.
+  async function requestLogout() {
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // Staff pages: sign out, then open the sign-in page (also when the request failed, as before).
+  function staffLogoutButton() {
     const logout = button("logout", "Log out");
     logout.addEventListener("click", async () => {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await requestLogout();
       location.href = "/login";
+    });
+    return logout;
+  }
+
+  // Public pages: sign out and stay on the page; the header goes back to the signed-out one.
+  function publicLogoutButton() {
+    const logout = button("logout", "Log out");
+    logout.addEventListener("click", async () => {
+      if (!(await requestLogout())) return;
+      logout.remove();
+      if (staffSignInLink) {
+        staffSignInLink.href = staffSignIn.href;
+        staffSignInLink.textContent = staffSignIn.label;
+      }
     });
     return logout;
   }
@@ -95,7 +122,7 @@ function describe(detail) {
   const actions = document.createElement("div");
   actions.className = "header-actions";
   actions.append(button("theme-toggle", "Theme: Auto"));
-  if (area === "admin") actions.append(logoutButton());
+  if (area === "admin") actions.append(staffLogoutButton());
 
   header.append(nav, actions);
 
@@ -115,11 +142,11 @@ function describe(detail) {
       });
   } else {
     // The token cookie is HttpOnly, so ask the server. Signed out (401) or a failed request
-    // leaves the header as it is. Signed in: "Staff sign-in" becomes the link to Rooms.
+    // leaves the header as it is. Signed in: "Sign-in" becomes the link to Rooms.
     fetch("/api/auth/me")
       .then((response) => {
         if (!response.ok) return;
-        actions.append(logoutButton());
+        actions.append(publicLogoutButton());
         if (staffSignInLink) {
           staffSignInLink.href = staffRooms.href;
           staffSignInLink.textContent = staffRooms.label;

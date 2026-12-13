@@ -99,12 +99,14 @@ current page's link has `aria-current="page"`) and a theme switcher (`#theme-tog
 **Auto → Light → Dark**. Auto follows the browser's light/dark setting; the choice is saved
 in `localStorage`.
 
-- Staff pages (`/admin/...`) show the links Rooms · Bookings · Users and a "Log out" button.
-- Public pages show the links Home · About · Contact · Staff sign-in. When the visitor is signed in
+- Staff pages (`/admin/...`) show the links Home · Rooms · Bookings · Users and a "Log out" button; it signs out and opens `/login`.
+- Public pages show the links Home · About · Contact · Sign-in. When the visitor is signed in
   (`/api/auth/me` answers 200; the `token` cookie is HttpOnly, so the script cannot read it), they also
-  show a "Log out" button in the header actions after the theme switcher; it works as on staff pages, and the
-  "Staff sign-in" link becomes a "Rooms" link to `/admin/rooms`. Signed out, or when the check fails, the
-  header stays as it is ("Staff sign-in", no "Log out").
+  show a "Log out" button in the header actions after the theme switcher, and the
+  "Sign-in" link becomes a "Rooms" link to `/admin/rooms`. Unlike on staff pages, "Log out" here does not
+  leave the page: once `POST /api/auth/logout` succeeds, the header changes in place without a reload ("Log out"
+  disappears, "Rooms" turns back into "Sign-in" to `/login`). If the request fails, the header stays as it is.
+  Signed out, or when the check fails, the header is the signed-out one ("Sign-in", no "Log out").
 - Staff pages redirect to `/login?next=<path>` when not signed in.
 - Admin-only pages (`/admin/users`) answer a signed-in receptionist with HTTP 403 and an
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.
