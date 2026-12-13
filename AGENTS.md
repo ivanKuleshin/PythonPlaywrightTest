@@ -86,7 +86,7 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 
-The UI job uploads `ui-test-results` with the HTML report, app log and failure traces or screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
+The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
 
 ## Locators
 
