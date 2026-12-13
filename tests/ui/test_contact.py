@@ -12,7 +12,7 @@ from pages.private.rooms_page import RoomsPage
 from pages.public.contact_page import ContactPage
 from pages.public.login_page import LoginPage
 
-_HEADING: str = "Contact us"
+_CONTACT_US_HEADING: str = "Contact us"
 
 
 @pytest.mark.smoke
@@ -27,7 +27,7 @@ def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> Non
     contact.open()
 
     # Then
-    expect(contact.heading).to_have_text(_HEADING)
+    expect(contact.heading).to_have_text(_CONTACT_US_HEADING)
     PublicPageAssertions(contact).has_signed_in_header()
 
 
@@ -83,5 +83,5 @@ def test_signed_out_visitor_sees_sign_in_on_contact_page(page: Page) -> None:
     contact.open()
 
     # Then
-    expect(contact.heading).to_have_text(_HEADING)
+    expect(contact.heading).to_have_text(_CONTACT_US_HEADING)
     PublicPageAssertions(contact).has_signed_out_header()

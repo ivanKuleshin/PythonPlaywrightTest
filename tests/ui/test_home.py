@@ -12,7 +12,7 @@ from pages.private.rooms_page import RoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
 
-_HEADING: str = "Hotel Demo"
+_HOME_HEADING: str = "Hotel Demo"
 
 
 @pytest.mark.smoke
@@ -27,7 +27,7 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
     home.open()
 
     # Then
-    expect(home.heading).to_have_text(_HEADING)
+    expect(home.heading).to_have_text(_HOME_HEADING)
     PublicPageAssertions(home).has_signed_in_header()
 
 
@@ -81,7 +81,7 @@ def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
     home.open()
 
     # Then
-    expect(home.heading).to_have_text(_HEADING)
+    expect(home.heading).to_have_text(_HOME_HEADING)
     PublicPageAssertions(home).has_signed_out_header()
 
 
