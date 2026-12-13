@@ -5,14 +5,13 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import Page, expect
 
+from assertions.home_page_assertions import HomePageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from config import settings
 from pages.private.rooms_page import RoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
-
-_HOME_HEADING: str = "Hotel Demo"
 
 
 @pytest.mark.smoke
@@ -27,7 +26,7 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
     home.open()
 
     # Then
-    expect(home.heading).to_have_text(_HOME_HEADING)
+    HomePageAssertions(home).is_ready()
     PublicPageAssertions(home).has_signed_in_header()
 
 
@@ -81,7 +80,7 @@ def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
     home.open()
 
     # Then
-    expect(home.heading).to_have_text(_HOME_HEADING)
+    HomePageAssertions(home).is_ready()
     PublicPageAssertions(home).has_signed_out_header()
 
 
@@ -95,5 +94,24 @@ def test_staff_home_link_opens_the_public_home_page(rooms_page: RoomsPage, page:
     rooms_page.header.open_home()
 
     # Then
+    home: HomePage = HomePage(page)
     expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
-    PublicPageAssertions(HomePage(page)).has_signed_in_header()
+    HomePageAssertions(home).is_ready()
+    PublicPageAssertions(home).has_signed_in_header()
+
+
+@pytest.mark.smoke
+def test_search_on_home_page_shows_the_number_of_available_rooms(page: Page) -> None:
+    """
+    Test that "Search" on the home page shows how many rooms are available
+    """
+
+    # Given
+    home: HomePage = HomePage(page)
+    home.open()
+
+    # When
+    home.search()
+
+    # Then
+    HomePageAssertions(home).has_search_result()
