@@ -12,13 +12,24 @@ LOGIN_PATH: str = "/login"
 
 class Header:
     """
-    What both headers have: the theme toggle and the "Log out" button
+    What both headers have: the "Home" and "Rooms" links, the theme toggle and "Log out"
     """
 
     def __init__(self, root: Locator) -> None:
         self.root: Locator = root
+        self.home_link: Locator = root.get_by_role("link", name="Home")
+        self.rooms_link: Locator = root.get_by_role("link", name="Rooms")
         self.theme_toggle: Locator = root.get_by_role("button", name="Theme")
         self.logout_button: Locator = root.get_by_role("button", name="Log out")
+
+    # actions
+
+    def open_home(self) -> None:
+        """
+        Click the "Home" link
+        """
+
+        self.home_link.click()
 
 
 class PublicHeader(Header):
@@ -29,7 +40,6 @@ class PublicHeader(Header):
     def __init__(self, root: Locator) -> None:
         super().__init__(root)
         self.sign_in_link: Locator = root.get_by_role("link", name="Sign-in")
-        self.rooms_link: Locator = root.get_by_role("link", name="Rooms")
 
     # actions
 
@@ -46,21 +56,10 @@ class PublicHeader(Header):
 
 class PrivateHeader(Header):
     """
-    The header of the staff pages: the "Home" link and "Log out"
+    The header of the staff pages: the staff links and "Log out"
     """
 
-    def __init__(self, root: Locator) -> None:
-        super().__init__(root)
-        self.home_link: Locator = root.get_by_role("link", name="Home")
-
     # actions
-
-    def open_home(self) -> None:
-        """
-        Click the "Home" link
-        """
-
-        self.home_link.click()
 
     def logout(self) -> None:
         """
