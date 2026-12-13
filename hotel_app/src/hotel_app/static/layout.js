@@ -1,4 +1,5 @@
-// Shared page header: nav links, the theme switcher and (on staff pages) "Log out".
+// Shared page header: nav links, the theme switcher and "Log out" (on staff pages, and on
+// public pages when /api/auth/me shows the visitor is signed in).
 // A page has <header data-area="admin|public"><h1>...</h1></header> and loads this script
 // right after it. The script runs at once, so the buttons exist before theme.js wires up
 // #theme-toggle on DOMContentLoaded.
@@ -76,17 +77,19 @@ function describe(detail) {
     nav.append(link);
   }
 
-  const actions = document.createElement("div");
-  actions.className = "header-actions";
-  actions.append(button("theme-toggle", "Theme: Auto"));
-  if (area === "admin") {
+  function logoutButton() {
     const logout = button("logout", "Log out");
     logout.addEventListener("click", async () => {
       await fetch("/api/auth/logout", { method: "POST" });
       location.href = "/login";
     });
-    actions.append(logout);
+    return logout;
   }
+
+  const actions = document.createElement("div");
+  actions.className = "header-actions";
+  actions.append(button("theme-toggle", "Theme: Auto"));
+  if (area === "admin") actions.append(logoutButton());
 
   header.append(nav, actions);
 
@@ -104,5 +107,13 @@ function describe(detail) {
         current.textContent = `Signed in as ${me.username} (${ROLE_LABELS[me.role] ?? me.role})`;
         actions.prepend(current);
       });
+  } else {
+    // The token cookie is HttpOnly, so ask the server. Signed out (401) or a failed request
+    // leaves the header as it is.
+    fetch("/api/auth/me")
+      .then((response) => {
+        if (response.ok) actions.append(logoutButton());
+      })
+      .catch(() => {});
   }
 })();

@@ -1,43 +1,29 @@
 """Fixtures for the browser UI tests."""
 
 from collections.abc import Iterator
-from http.cookies import SimpleCookie
-from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright, Response
+from playwright.sync_api import APIRequestContext, Page, Playwright
 
-from api.constants.endpoints import Endpoints
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from pages.login_page import LoginPage
+from pages.public_page import HOME_PATH, PublicPage
 from pages.rooms_page import RoomsPage
-
-_TOKEN_COOKIE: str = "token"
 
 
 @pytest.fixture
-def login_page(page: Page, context: BrowserContext, playwright: Playwright) -> Iterator[LoginPage]:
+def login_page(page: Page) -> Iterator[LoginPage]:
     """
     Open the login page and check that it is ready
 
-    After the test, revoke the tokens this browser got by signing in through the form, so the app
-    keeps no unused logins. Only tokens from this context's own login responses are revoked, so
-    the shared `auth_token` stays valid even when it is also in the context as a cookie.
+    After the test, sign out through the "Log out" button of a public page when the browser is
+    still signed in, so the app keeps no unused logins. A test that logged out, or never signed
+    in, finds no button and nothing happens.
     """
-
-    tokens: list[str] = []
-
-    # the token is read from Set-Cookie: the browser drops the body once the page navigates
-    def remember_token(response: Response) -> None:
-        if response.url == urljoin(settings.base_url, Endpoints.LOGIN) and response.ok:
-            cookie: SimpleCookie = SimpleCookie(response.header_value("set-cookie") or "")
-            tokens.append(cookie[_TOKEN_COOKIE].value)
-
-    context.on("response", remember_token)
 
     login: LoginPage = LoginPage(page)
     login.open()
@@ -45,13 +31,7 @@ def login_page(page: Page, context: BrowserContext, playwright: Playwright) -> I
 
     yield login
 
-    for token in tokens:
-        # a fresh context sends no browser cookies, so only this token is revoked
-        request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
-        try:
-            LogoutApi(request).logout(token)
-        finally:
-            request.dispose()
+    PublicPage(page, HOME_PATH).logout_if_signed_in()
 
 
 @pytest.fixture(scope="session")

@@ -53,6 +53,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | TC-LOGIN-012 | Old login cookie is rejected after logout         | Medium   | regression | Yes |
 | TC-LOGIN-013 | Login cookie is hidden from page scripts          | Low      | regression | No |
 | TC-LOGIN-014 | Sign in page layout and error readability         | Low      | regression | No |
+| TC-LOGIN-015 | Public pages offer "Log out" to a signed-in user  | High     | smoke      | Yes |
 
 ---
 
@@ -493,6 +494,39 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 ---
 
+## TC-LOGIN-015: Public pages offer "Log out" to a signed-in user
+
+| Field      | Value            |
+|------------|------------------|
+| Priority   | High             |
+| Suite      | smoke            |
+| Source     | README (public header); decision after the former suspected defect |
+| Technique  | State transition |
+| Automation | Automated (`tests/ui/test_public_pages.py`, step 1 by `test_signed_in_user_sees_logout_on_public_pages`, step 2 by `test_logout_on_public_page_opens_the_login_page`, step 3 by `test_rooms_page_redirects_after_logout_on_public_page`, step 4 by `test_signed_out_visitor_sees_no_logout_on_public_pages`) |
+
+### Preconditions
+
+- Step 1-3: signed in through the Sign in page. Step 4: signed out.
+
+### Test data
+
+- Public page: `/`, `/about`, `/contact`, `/login`
+
+### Steps
+
+| # | Action                                  | Expected result                                                |
+|---|-----------------------------------------|----------------------------------------------------------------|
+| 1 | Open the public page (signed in)        | The header shows a "Log out" button                            |
+| 2 | Press "Log out"                         | The Sign in page opens, without a "Log out" button             |
+| 3 | Open `/admin/rooms`                     | Redirected to `/login?next=/admin/rooms`                       |
+| 4 | Signed out: open the public page        | No "Log out" button; the "Staff sign-in" link is shown         |
+
+### Postconditions / cleanup
+
+- Log out (steps 1 only).
+
+---
+
 ## Automation checks (fault injection)
 
 An automated test that passes proves little until it is seen to fail. For each case marked "Fault
@@ -567,19 +601,9 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 - **Evidence:** URL stays `/admin/rooms`, cookie still present.
 - **Related case:** TC-LOGIN-011
 
-### Public pages do not show that the user is signed in
+### Public pages do not show that the user is signed in (fixed)
 
-- **Severity:** Low
-- **Steps to reproduce:** 1. Sign in through `/login`. 2. Open `/`, `/about`, `/contact` and `/login`.
-  3. Open `/admin/rooms` again.
-- **Expected:** Either the public pages show a "Log out" button and the signed-in state, or the visit
-  ends the login (judgment: a signed-in admin should not be left with no sign of it and no way to log out
-  from these pages).
-- **Actual:** No "Log out" button on any public page, and the header still shows "Staff sign-in". The login
-  is not ended: `/admin/rooms` opens without signing in again, and "Log out" there revokes the token.
-- **Evidence:** Button count 0 on the four public pages; `/admin/rooms` answered 200 with the same token
-  afterwards (checked through the Playwright MCP).
-- **Related case:** TC-LOGIN-010, TC-LOGIN-011
+- Fixed: the public header now shows "Log out" when the user is signed in (TC-LOGIN-015).
 
 ### Lost login is not followed by a redirect
 
