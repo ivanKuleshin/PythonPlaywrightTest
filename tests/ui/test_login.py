@@ -1,5 +1,7 @@
 """UI tests for the sign-in page."""
 
+from urllib.parse import urljoin
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -23,6 +25,7 @@ def test_login_with_invalid_credentials(
     """
     Test that invalid credentials show an error and keep the user on the login page
     """
+
     # Given
     _INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
 
@@ -31,4 +34,4 @@ def test_login_with_invalid_credentials(
 
     # Then
     expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
-    expect(page).to_have_url(f"{settings.base_url}{LoginPage.PATH}")
+    expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))

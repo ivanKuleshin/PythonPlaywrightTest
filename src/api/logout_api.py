@@ -1,0 +1,21 @@
+"""Client for POST /api/auth/logout."""
+
+from api.base_api import BaseApi
+from api.endpoints import Endpoints
+from api.models import LogoutResponse
+
+
+class LogoutApi(BaseApi):
+    """
+    Revoke a token through the logout endpoint
+    """
+
+    def logout(self, token: str) -> LogoutResponse:
+        """
+        Send the token as a cookie and return the validated response
+        """
+
+        response = self._check(
+            self._request.post(Endpoints.LOGOUT, headers={"Cookie": f"token={token}"})
+        )
+        return LogoutResponse.model_validate(response.json())

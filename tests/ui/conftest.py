@@ -1,9 +1,12 @@
 """Fixtures for the browser UI tests."""
 
+from collections.abc import Iterator
+
 import pytest
 from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright
 
 from api.login_api import LoginApi
+from api.logout_api import LogoutApi
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
@@ -24,17 +27,28 @@ def login_page(page: Page) -> LoginPage:
 
 
 @pytest.fixture(scope="session")
-def auth_token(playwright: Playwright) -> str:
+def auth_token(playwright: Playwright) -> Iterator[str]:
     """
-    Sign in through the API once per worker and return the token
+    Sign in once per worker and revoke the token after the session
     """
 
     # dispose right away: the context would keep the login cookie
     request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
-        return LoginApi(request).login(settings.admin_username, settings.admin_password).token
+        token: str = LoginApi(request).login(settings.admin_username, settings.admin_password).token
     finally:
         request.dispose()
+
+    try:
+        yield token
+    finally:
+        logout_request: APIRequestContext = playwright.request.new_context(
+            base_url=settings.base_url
+        )
+        try:
+            LogoutApi(logout_request).logout(token)
+        finally:
+            logout_request.dispose()
 
 
 @pytest.fixture
