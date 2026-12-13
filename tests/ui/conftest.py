@@ -39,16 +39,13 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
     finally:
         request.dispose()
 
+    yield token
+
+    logout_request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
-        yield token
+        LogoutApi(logout_request).logout(token)
     finally:
-        logout_request: APIRequestContext = playwright.request.new_context(
-            base_url=settings.base_url
-        )
-        try:
-            LogoutApi(logout_request).logout(token)
-        finally:
-            logout_request.dispose()
+        logout_request.dispose()
 
 
 @pytest.fixture
