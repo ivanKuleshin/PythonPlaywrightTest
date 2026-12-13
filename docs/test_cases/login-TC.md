@@ -42,15 +42,15 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | TC-LOGIN-001 | Sign in with valid credentials                    | High     | smoke      | Yes |
 | TC-LOGIN-002 | Wrong password is rejected                        | High     | smoke      | Yes |
 | TC-LOGIN-003 | Other invalid credentials are rejected            | Medium   | regression | Yes |
-| TC-LOGIN-004 | Sign in works after a failed attempt              | Medium   | regression | No |
-| TC-LOGIN-005 | Sign in with the keyboard only                    | Medium   | regression | No |
-| TC-LOGIN-006 | Password is masked                                | Medium   | regression | No |
+| TC-LOGIN-004 | Sign in works after a failed attempt              | Medium   | regression | Yes |
+| TC-LOGIN-005 | Sign in with the keyboard only                    | Medium   | regression | Yes |
+| TC-LOGIN-006 | Password is masked                                | Medium   | regression | Yes |
 | TC-LOGIN-007 | Signed-out visitor is sent to Sign in, then back  | High     | smoke      | Yes |
-| TC-LOGIN-008 | Invalid login cookie is not accepted              | Medium   | regression | No |
+| TC-LOGIN-008 | Invalid login cookie is not accepted              | Medium   | regression | Yes |
 | TC-LOGIN-009 | External `next` address is ignored                | High     | regression | Yes |
-| TC-LOGIN-010 | Login survives reload and a new tab               | Medium   | regression | No |
+| TC-LOGIN-010 | Login survives reload and a new tab               | Medium   | regression | Yes |
 | TC-LOGIN-011 | Log out ends the access                           | High     | smoke      | Yes |
-| TC-LOGIN-012 | Old login cookie is rejected after logout         | Medium   | regression | No |
+| TC-LOGIN-012 | Old login cookie is rejected after logout         | Medium   | regression | Yes |
 | TC-LOGIN-013 | Login cookie is hidden from page scripts          | Low      | regression | No |
 | TC-LOGIN-014 | Sign in page layout and error readability         | Low      | regression | No |
 
@@ -63,8 +63,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README        |
-| Automation | Automated (`tests/ui/test_login.py`, `test_login_with_valid_credentials`) |
-| Fault injection | Checked: password type changed to `text`; wrong landing URL expected. Both failed the test. |
+| Automation | Automated: step 2 by `test_login_with_valid_credentials`; step 1 (masked password) by `test_password_stays_masked` (`tests/ui/test_login.py`) |
+| Fault injection | Checked: `test_login_with_valid_credentials` (wrong password; click skipped; login URL expected) and `test_password_stays_masked` (`text` expected; valid credentials, no error). All failed. |
 
 ### Preconditions
 
@@ -91,7 +91,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | smoke                                                                           |
 | Source     | README (no access); Observed (message)                                          |
 | Automation | Automated: step 1 by row `wrong-password` (`tests/ui/test_login.py`, marked `regression`); step 2 by `test_failed_login_does_not_grant_access` |
-| Fault injection | Checked (step 2): wrong `next` expected; valid password used. Both failed the test. |
+| Fault injection | Checked: row `wrong-password` (message changed; valid credentials used) and `test_failed_login_does_not_grant_access` (valid password; wrong `next` expected). All failed. |
 
 ### Preconditions
 
@@ -119,7 +119,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Source     | Observed                                                                                     |
 | Technique  | Equivalence partitioning                                                                     |
 | Automation | Automated, all rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`) |
-| Fault injection | Checked: a padded row given valid credentials; wrong error message expected. Both failed the test. |
+| Fault injection | Checked: all rows of `test_login_with_invalid_credentials` (message changed; valid credentials used; rooms URL expected). All failed. |
 
 ### Preconditions
 
@@ -164,7 +164,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, `test_login_works_after_failed_attempt`) |
+| Fault injection | Checked: 2nd login with a wrong password; login URL expected. Both failed. |
 
 ### Preconditions
 
@@ -190,7 +191,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_tab_moves_through_the_login_form_in_order`, step 3 by `test_login_with_keyboard_only`) |
+| Fault injection | Checked: `test_login_with_keyboard_only` (Tab pressed instead of the submit key; wrong password; login URL expected) and `test_tab_moves_through_the_login_form_in_order` (extra Tab; wrong field expected). All failed. |
 
 ### Preconditions
 
@@ -209,13 +211,17 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 | # | Action                               | Expected result                                            |
 |---|--------------------------------------|------------------------------------------------------------|
-| 1 | Press Tab four times                 | Focus moves: theme button, Username, Password, "Sign in"   |
+| 1 | Put focus on the theme button, press Tab three times | Focus moves: Username, Password, "Sign in"  |
 | 2 | Fill both fields with valid values   | The values are in the fields                               |
 | 3 | Move focus as the row says, submit   | The Rooms page opens                                       |
 
 ### Postconditions / cleanup
 
 - Log out.
+
+### Notes
+
+- Four navigation links (Home, About, Contact, Staff sign-in) come before the theme button in the Tab order.
 
 ---
 
@@ -226,7 +232,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, `test_password_stays_masked`; step 1 is the same check on the unchanged field type) |
+| Fault injection | Checked: `text` expected instead of `password`; valid credentials used (no error). Both failed. |
 
 ### Preconditions
 
@@ -252,8 +259,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README (redirect); Observed (`next` and return) |
-| Automation | Automated (`tests/ui/test_login.py`, `test_signed_out_visitor_is_sent_to_login_and_back`) |
-| Fault injection | Checked: wrong `next` value expected; sign in with a bad password. Both failed the test. |
+| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_signed_out_visitor_is_sent_to_login`, step 2 by `test_login_returns_to_the_requested_page`) |
+| Fault injection | Checked: `test_signed_out_visitor_is_sent_to_login` (login page opened instead; wrong `next`; table count 1) and `test_login_returns_to_the_requested_page` (wrong password; login URL expected). All failed. |
 
 ### Preconditions
 
@@ -288,7 +295,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | README        |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, `test_invalid_login_cookie_is_not_accepted`) |
+| Fault injection | Checked: a valid token set instead of `garbage`; wrong `next` expected. Both failed. |
 
 ### Preconditions
 
@@ -314,7 +322,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | regression                |
 | Source     | Observed                  |
 | Automation | Automated (`tests/ui/test_login.py`, `test_login_ignores_external_next_address`) |
-| Fault injection | Checked: external URL expected after sign in; wrong password. Both failed the test. |
+| Fault injection | Checked: wrong password; external URL expected after sign in. Both failed. |
 
 ### Preconditions
 
@@ -349,7 +357,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, `test_login_survives_reload`, `test_login_is_shared_with_a_new_tab`) |
+| Fault injection | Checked: cookies cleared before the reload and before the new tab; login page opened instead of reload; login URL expected in the new tab. All failed. |
 
 ### Preconditions
 
@@ -376,8 +385,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | smoke            |
 | Source     | README           |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_login.py`, `test_logout_ends_the_access`) |
-| Fault injection | Checked: "Log out" made a no-op; Back replaced by Forward. Both failed the test. |
+| Automation | Automated (`tests/ui/test_login.py`, `test_logout_opens_the_login_page`, `test_back_after_logout_shows_the_login_page`, `test_rooms_page_redirects_after_logout`) |
+| Fault injection | Checked: logout skipped in all three tests; rooms URL expected after logout; Back replaced by Forward; wrong `next` expected. All failed. |
 
 ### Preconditions
 
@@ -404,7 +413,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_logout_removes_the_token_cookie`, step 2 by `test_old_login_cookie_is_rejected_after_logout`) |
+| Fault injection | Checked: logout skipped in both tests; cookie check inverted; old cookie not put back; wrong `next` expected. All failed. |
 
 ### Preconditions
 
@@ -486,11 +496,18 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 ## Automation checks (fault injection)
 
 An automated test that passes proves little until it is seen to fail. For each case marked "Fault
-injection" above, the test was run on a temporary copy with one deliberate fault (a changed expected value, a
-skipped action or a wrong password). Each fault had to fail the test; the unchanged copy passed. The
-copy was deleted afterwards. The faults were put in the tests, not in the app, so the checks that need an
-app change (for example a missing redirect) are not covered. The logout cleanup was also checked: a token
-from a test's own sign in returns 401 after the test.
+injection" above, every test was run on a temporary copy with at least two deliberate faults (a changed
+expected value, a skipped action, a wrong password). Each fault had to fail the test; the unchanged copy
+passed. The copy was deleted afterwards. The faults were put in the tests, not in the app, so checks that
+need an app change (for example a missing redirect) are not covered.
+
+A fault that left a test passing was fixed in the test. Expecting the sign-in URL after a successful sign in
+passed at once, because the page was still `/login` when the check ran. `test_login_with_valid_credentials`,
+`test_login_works_after_failed_attempt` and `test_login_with_keyboard_only` now check the rooms header first and
+the URL after it.
+
+The logout cleanup was checked by hand: a token from a test's own sign in is revoked after the test, and a
+revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 
 ## Suspected defects
 

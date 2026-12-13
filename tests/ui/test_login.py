@@ -3,13 +3,19 @@
 from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import BrowserContext, Cookie, Locator, Page, expect
 
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from pages.login_page import LoginPage
 from pages.rooms_page import RoomsPage
+
+_INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
+
+# swapcase changes every letter, so the variant differs whenever the value has a letter
+_USERNAME_CASE_VARIANT: str = settings.admin_username.swapcase()
+_PASSWORD_CASE_VARIANT: str = settings.admin_password.swapcase()
 
 
 @pytest.mark.regression
@@ -22,8 +28,24 @@ from pages.rooms_page import RoomsPage
         pytest.param("   ", "   ", id="blank-fields"),
         pytest.param(settings.admin_username, "", id="no-password"),
         pytest.param("", settings.admin_password, id="no-username"),
-        pytest.param(settings.admin_username.upper(), settings.admin_password, id="username-case"),
-        pytest.param(settings.admin_username, settings.admin_password.upper(), id="password-case"),
+        pytest.param(
+            _USERNAME_CASE_VARIANT,
+            settings.admin_password,
+            id="username-case",
+            marks=pytest.mark.skipif(
+                settings.admin_username == _USERNAME_CASE_VARIANT,
+                reason="the configured username has no letters",
+            ),
+        ),
+        pytest.param(
+            settings.admin_username,
+            _PASSWORD_CASE_VARIANT,
+            id="password-case",
+            marks=pytest.mark.skipif(
+                settings.admin_password == _PASSWORD_CASE_VARIANT,
+                reason="the configured password has no letters",
+            ),
+        ),
         pytest.param(f" {settings.admin_username} ", settings.admin_password, id="padded-username"),
         pytest.param(settings.admin_username, f" {settings.admin_password} ", id="padded-password"),
         pytest.param("a" * 5000, "b" * 5000, id="very-long-values"),
@@ -36,9 +58,6 @@ def test_login_with_invalid_credentials(
     """
     Test that invalid credentials show an error and keep the user on the login page
     """
-
-    # Given
-    _INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
 
     # When
     login_page.login(username, password)
@@ -53,22 +72,20 @@ def test_login_with_valid_credentials(
     login_page: LoginPage, page: Page, revoke_own_login: None
 ) -> None:
     """
-    Test that valid credentials open the rooms page with a masked password
+    Test that valid credentials open the rooms page
     """
 
-    # When
+    # Given
     login_page.username_input.fill(settings.admin_username)
     login_page.password_input.fill(settings.admin_password)
-
-    # Then
-    expect(login_page.password_input).to_have_attribute("type", "password")
 
     # When
     login_page.sign_in_button.click()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    # the header goes first: the URL check alone passes at once while the page is still /login
     RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
 
 
 @pytest.mark.smoke
@@ -79,30 +96,47 @@ def test_login_with_valid_credentials(
         pytest.param("x=1", id="address-with-query"),
     ],
 )
-def test_signed_out_visitor_is_sent_to_login_and_back(
-    page: Page, revoke_own_login: None, query: str
-) -> None:
+def test_signed_out_visitor_is_sent_to_login(page: Page, query: str) -> None:
     """
-    Test that a signed-out visitor is sent to sign in and then back to the rooms page
+    Test that the rooms page redirects a signed-out visitor to the sign-in page
     """
 
     # Given
     rooms: RoomsPage = RoomsPage(page)
-    login: LoginPage = LoginPage(page)
 
     # When
     rooms.open(query)
 
     # Then
-    LoginPageAssertions(login).is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
     expect(rooms.table).to_have_count(0)
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "query",
+    [
+        pytest.param("", id="plain-address"),
+        pytest.param("x=1", id="address-with-query"),
+    ],
+)
+def test_login_returns_to_the_requested_page(
+    login_page: LoginPage, page: Page, query: str, revoke_own_login: None
+) -> None:
+    """
+    Test that signing in after the redirect opens the rooms page
+    """
+
+    # Given
+    RoomsPage(page).open(query)
+    login: LoginPage = LoginPage(page)
 
     # When
     login.login(settings.admin_username, settings.admin_password)
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(rooms).has_header()
+    RoomsPageAssertions(RoomsPage(page)).has_header()
 
 
 @pytest.mark.regression
@@ -116,7 +150,7 @@ def test_signed_out_visitor_is_sent_to_login_and_back(
     ],
 )
 def test_login_ignores_external_next_address(
-    login_page: LoginPage, page: Page, revoke_own_login: None, next_path: str
+    login_page: LoginPage, page: Page, next_path: str, revoke_own_login: None
 ) -> None:
     """
     Test that an external `next` address is ignored and the rooms page opens after login
@@ -134,31 +168,50 @@ def test_login_ignores_external_next_address(
 
 
 @pytest.mark.smoke
-def test_logout_ends_the_access(signed_in_rooms_page: RoomsPage, page: Page) -> None:
+def test_logout_opens_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
     """
-    Test that logging out opens the sign-in page and the rooms page is no longer reachable
+    Test that "Log out" opens the sign-in page
     """
 
     # When
-    signed_in_rooms_page.logout()
+    rooms_page.logout()
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
-    login: LoginPageAssertions = LoginPageAssertions(LoginPage(page))
-    login.is_ready()
+    LoginPageAssertions(LoginPage(page)).has_usable_form()
+
+
+@pytest.mark.smoke
+def test_back_after_logout_shows_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
+    """
+    Test that the browser's Back button after logout does not show the rooms page
+    """
+
+    # Given
+    rooms_page.logout()
 
     # When
     page.go_back()
 
     # Then
-    login.is_shown_for_next(RoomsPage.PATH)
-    expect(signed_in_rooms_page.table).to_have_count(0)
+    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    expect(rooms_page.table).to_have_count(0)
+
+
+@pytest.mark.smoke
+def test_rooms_page_redirects_after_logout(rooms_page: RoomsPage, page: Page) -> None:
+    """
+    Test that the rooms page redirects to sign in after logout
+    """
+
+    # Given
+    rooms_page.logout()
 
     # When
-    signed_in_rooms_page.open()
+    rooms_page.open()
 
     # Then
-    login.is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
 
 
 @pytest.mark.smoke
@@ -169,10 +222,199 @@ def test_failed_login_does_not_grant_access(login_page: LoginPage, page: Page) -
 
     # Given
     login_page.login(settings.admin_username, "wrong-password")
-    expect(login_page.error).to_be_visible()
+    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
 
     # When
     RoomsPage(page).open()
 
     # Then
     LoginPageAssertions(login_page).is_shown_for_next(RoomsPage.PATH)
+
+
+@pytest.mark.regression
+def test_login_works_after_failed_attempt(
+    login_page: LoginPage, page: Page, revoke_own_login: None
+) -> None:
+    """
+    Test that a correct login succeeds right after a failed one
+    """
+
+    # Given
+    login_page.login(settings.admin_username, "wrong-password")
+    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+
+    # When
+    login_page.login(settings.admin_username, settings.admin_password)
+
+    # Then
+    # the header goes first: the URL check alone passes at once while the page is still /login
+    RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize(
+    ("start", "expected_next"),
+    [
+        pytest.param("theme_toggle", "username_input", id="theme-to-username"),
+        pytest.param("username_input", "password_input", id="username-to-password"),
+        pytest.param("password_input", "sign_in_button", id="password-to-sign-in"),
+    ],
+)
+def test_tab_moves_through_the_login_form_in_order(
+    login_page: LoginPage, page: Page, start: str, expected_next: str
+) -> None:
+    """
+    Test that Tab moves the focus from the theme button through the form fields to "Sign in"
+    """
+
+    # Given
+    # the navigation links come before the theme button, so the walk starts there
+    getattr(login_page, start).focus()
+
+    # When
+    page.keyboard.press("Tab")
+
+    # Then
+    expect(getattr(login_page, expected_next)).to_be_focused()
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize(
+    ("submit_key", "focus_target"),
+    [
+        pytest.param("Enter", "username_input", id="enter-in-username"),
+        pytest.param("Enter", "password_input", id="enter-in-password"),
+        pytest.param("Enter", "sign_in_button", id="enter-on-button"),
+        pytest.param("Space", "sign_in_button", id="space-on-button"),
+    ],
+)
+def test_login_with_keyboard_only(
+    login_page: LoginPage, page: Page, submit_key: str, focus_target: str, revoke_own_login: None
+) -> None:
+    """
+    Test that each keyboard way of submitting the filled form signs in
+    """
+
+    # Given
+    login_page.username_input.fill(settings.admin_username)
+    login_page.password_input.fill(settings.admin_password)
+    target: Locator = getattr(login_page, focus_target)
+    target.focus()
+
+    # When
+    page.keyboard.press(submit_key)
+
+    # Then
+    # the header goes first: the URL check alone passes at once while the page is still /login
+    RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+
+
+@pytest.mark.regression
+def test_password_stays_masked(login_page: LoginPage) -> None:
+    """
+    Test that the password field shows dots, also after a failed sign in
+    """
+
+    # Given
+    _MASKED_TYPE: str = "password"
+
+    # When
+    login_page.login("no-such-user", "secret-value")
+
+    # Then
+    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+    expect(login_page.password_input).to_have_attribute("type", _MASKED_TYPE)
+
+
+@pytest.mark.regression
+def test_invalid_login_cookie_is_not_accepted(
+    login_page: LoginPage, context: BrowserContext, page: Page
+) -> None:
+    """
+    Test that a made-up token cookie does not open the rooms page
+    """
+
+    # Given
+    _GARBAGE_TOKEN: str = "garbage"
+    # noinspection PyTypeChecker
+    context.add_cookies([{"name": "token", "value": _GARBAGE_TOKEN, "url": settings.base_url}])
+
+    # When
+    RoomsPage(page).open()
+
+    # Then
+    LoginPageAssertions(login_page).is_shown_for_next(RoomsPage.PATH)
+
+
+@pytest.mark.regression
+def test_login_survives_reload(rooms_page: RoomsPage) -> None:
+    """
+    Test that the rooms page is still shown after a reload
+    """
+
+    # When
+    rooms_page.page.reload()
+
+    # Then
+    RoomsPageAssertions(rooms_page).has_table()
+
+
+@pytest.mark.regression
+def test_login_is_shared_with_a_new_tab(rooms_page: RoomsPage, context: BrowserContext) -> None:
+    """
+    Test that a second tab of the same browser opens the rooms page without signing in
+    """
+
+    # Given
+    new_rooms: RoomsPage = RoomsPage(context.new_page())
+
+    # When
+    new_rooms.open()
+
+    # Then
+    expect(new_rooms.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(new_rooms).has_table()
+
+
+@pytest.mark.regression
+def test_logout_removes_the_token_cookie(rooms_page: RoomsPage, context: BrowserContext) -> None:
+    """
+    Test that "Log out" removes the token cookie from the browser
+    """
+
+    # When
+    rooms_page.logout()
+
+    # Then
+    # Playwright has no web-first assertion for cookies; logout() already waited for the
+    # sign-in page, so the logout response has been handled and a plain check is safe here
+    cookies: list[Cookie] = context.cookies(settings.base_url)
+    assert [cookie for cookie in cookies if cookie["name"] == "token"] == []
+
+
+@pytest.mark.regression
+def test_old_login_cookie_is_rejected_after_logout(
+    rooms_page: RoomsPage, context: BrowserContext, page: Page
+) -> None:
+    """
+    Test that the token of a logged-out session is no longer accepted
+    """
+
+    # Given
+    old_cookies: list[Cookie] = [
+        cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
+    ]
+    rooms_page.logout()
+    context.add_cookies(old_cookies)
+
+    # When
+    rooms_page.open()
+
+    # Then
+    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    # without this check the test would also pass if the old cookie was never put back;
+    # add_cookies() is synchronous and cookies have no web-first assertion, so a plain check
+    restored: list[Cookie] = context.cookies(settings.base_url)
+    assert [c["value"] for c in restored] == [c["value"] for c in old_cookies]

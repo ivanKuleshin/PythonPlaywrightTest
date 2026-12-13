@@ -14,6 +14,7 @@ class LoginPage:
 
     def __init__(self, page: Page) -> None:
         self.page: Page = page
+        self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
         self.username_input: Locator = page.get_by_label("Username")
         self.password_input: Locator = page.get_by_label("Password")
         self.sign_in_button: Locator = page.get_by_role("button", name="Sign in")

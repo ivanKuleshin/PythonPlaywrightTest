@@ -21,9 +21,15 @@ class LoginPageAssertions:
         Check the title, the two inputs and the Sign-in button
         """
 
-        login: LoginPage = self.login_page
-        expect(login.page).to_have_title("Hotel app - Sign in")
+        expect(self.login_page.page).to_have_title("Hotel app - Sign in")
+        self.has_usable_form()
 
+    def has_usable_form(self) -> None:
+        """
+        Check that the two inputs are editable and the Sign-in button is enabled
+        """
+
+        login: LoginPage = self.login_page
         expect(login.username_input).to_be_visible()
         expect(login.username_input).to_be_editable()
 

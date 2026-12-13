@@ -1,10 +1,13 @@
 """Fixtures for the browser UI tests."""
 
 from collections.abc import Iterator
+from http.cookies import SimpleCookie
+from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import APIRequestContext, BrowserContext, Cookie, Page, Playwright
+from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright, Response
 
+from api.constants.endpoints import Endpoints
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
 from assertions.login_page_assertions import LoginPageAssertions
@@ -12,6 +15,8 @@ from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from pages.login_page import LoginPage
 from pages.rooms_page import RoomsPage
+
+_TOKEN_COOKIE: str = "token"
 
 
 @pytest.fixture
@@ -49,33 +54,28 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
 
 
 @pytest.fixture
-def rooms_page(page: Page, context: BrowserContext, auth_token: str) -> RoomsPage:
-    """
-    Open the rooms page as a signed-in admin
-    """
-
-    # the cookie belongs to one exact host, so it uses the same base URL the tests browse
-    # noinspection PyTypeChecker
-    context.add_cookies([{"name": "token", "value": auth_token, "url": settings.base_url}])
-    rooms: RoomsPage = RoomsPage(page)
-    rooms.open()
-    RoomsPageAssertions(rooms).is_ready()
-    return rooms
-
-
-@pytest.fixture
 def revoke_own_login(context: BrowserContext, playwright: Playwright) -> Iterator[None]:
     """
-    Revoke the token that a test got by signing in through the form
+    Revoke the tokens that a test got by signing in through the form
 
-    Only the shared `auth_token` is spared: this one belongs to the test's own login.
+    Only tokens from this context's own login responses are revoked, so the shared `auth_token`
+    stays valid even when it is also in the context as a cookie.
     """
+
+    tokens: list[str] = []
+
+    # the token is read from Set-Cookie: the browser drops the body once the page navigates
+    def remember_token(response: Response) -> None:
+        if response.url == urljoin(settings.base_url, Endpoints.LOGIN) and response.ok:
+            cookie: SimpleCookie = SimpleCookie(response.header_value("set-cookie") or "")
+            tokens.append(cookie[_TOKEN_COOKIE].value)
+
+    context.on("response", remember_token)
 
     yield
 
-    cookies: list[Cookie] = context.cookies(settings.base_url)
-    tokens: list[str] = [cookie["value"] for cookie in cookies if cookie["name"] == "token"]
     for token in tokens:
+        # a fresh context sends no browser cookies, so only this token is revoked
         request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
         try:
             LogoutApi(request).logout(token)
@@ -84,7 +84,7 @@ def revoke_own_login(context: BrowserContext, playwright: Playwright) -> Iterato
 
 
 @pytest.fixture
-def signed_in_rooms_page(login_page: LoginPage, page: Page, revoke_own_login: None) -> RoomsPage:
+def rooms_page(login_page: LoginPage, page: Page, revoke_own_login: None) -> RoomsPage:
     """
     Sign in through the form with a login of the test's own and wait for the rooms page
     """

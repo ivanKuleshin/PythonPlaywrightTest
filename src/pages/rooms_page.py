@@ -2,6 +2,7 @@
 
 from playwright.sync_api import Locator, Page
 
+from pages.login_page import LoginPage
 from pages.models.room_model import RoomRowModel
 
 
@@ -67,10 +68,11 @@ class RoomsPage:
 
     def logout(self) -> None:
         """
-        Click "Log out"
+        Click "Log out" and wait until the sign-in page is open
         """
 
         self.logout_button.click()
+        self.page.wait_for_url(f"**{LoginPage.PATH}")
 
     # getters
 
