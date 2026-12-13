@@ -1,0 +1,22 @@
+"""Client for POST /api/auth/login."""
+
+from api.base_api import BaseApi
+from api.endpoints import Endpoints
+from api.models import LoginRequest, LoginResponse
+
+
+class LoginApi(BaseApi):
+    """
+    Sign in with a username and password
+    """
+
+    def login(self, username: str, password: str) -> LoginResponse:
+        """
+        Call POST /api/auth/login and return the validated response
+
+        Raises Unauthorized for wrong credentials and Forbidden for a disabled account.
+        """
+
+        body: LoginRequest = LoginRequest(username=username, password=password)
+        response = self._check(self._request.post(Endpoints.LOGIN, data=body.model_dump()))
+        return LoginResponse.model_validate(response.json())

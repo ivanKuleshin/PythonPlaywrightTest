@@ -3,6 +3,7 @@
 ## Communication
 
 - Keep responses concise, while explaining basic Python and Playwright concepts when they come up; the user is learning these topics.
+- Use simple language and be clear, do not produce a lot of text at once. If the user asks for more details, provide them in a follow-up.
 
 ## Purpose
 
@@ -31,11 +32,11 @@
   │   ├── reports/
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── test-results/            # Traces and screenshots of failed tests
-  ├── src/                         # Framework code (pages/, assertions/; planned: api/, data/)
+  ├── src/                         # Framework code (api/, pages/, assertions/; planned: data/)
   └── tests/                       # Framework tests (planned: api/, ui/, e2e/)
   ```
 
-- `src/` and `tests/` are the new framework's folders and are still to be built. Target layering: tests call page objects and an API client; tests never contain raw selectors or raw HTTP calls; data comes from factories.
+- `src/` and `tests/` are the new framework's folders and are still to be built. Target layering: tests call page objects and an API client; tests never contain raw selectors or raw HTTP calls; data comes from factories. The API client is one class per endpoint in `src/api/` on Playwright's `APIRequestContext` (no `requests`/`httpx`), and every path is in `src/api/endpoints.py` (see `.claude/rules/api-client.md`).
 - `.deprecated/` is a self-contained legacy framework against public practice sites and GoREST. Do not extend it. Its old instructions are in `.deprecated/AGENTS.md`. Run it with `uv run pytest .deprecated/tests`; `uv run pytest` skips it (`testpaths = ["tests"]` in `pyproject.toml`).
 - `.deprecated/tests/.env` (git-ignored) holds the legacy `MY_TOKEN`. Never commit or print secret values. `login_state.json` (saved browser login state) is git-ignored too.
 - `pyproject.toml` is the project configuration and build source of truth. It requires Python 3.14 and uses `uv_build`; `.python-version` also pins 3.14. It still has a `[project.scripts]` entry (`pythonplaywrighttest:main`) and `uv_build` settings from an old package layout that no longer match the code; ask before changing them.
@@ -86,6 +87,6 @@ Run pytest from the repository root when you can. The `--html` and `--output` pa
 
 - File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`) and `python-style.md` (all Python files).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.login_page import LoginPage`, not `from src....`.
-- Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`.
+- Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`; Pydantic models in `docs/PYDANTIC.md`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.
 - Use `uv` for environment synchronization and project builds; the activation workflow is in the Setup section above.

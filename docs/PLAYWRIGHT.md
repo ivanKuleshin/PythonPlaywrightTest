@@ -9,6 +9,7 @@ argument, as in `../tests/playwright_dev/test_first_example.py`.
 - [Finding elements with locators](#finding-elements-with-locators)
 - [Acting on elements](#acting-on-elements)
 - [Checking results](#checking-results)
+- [API requests](#api-requests)
 - [Traces](#traces)
 - [Timeouts](#timeouts)
 - [Quick reference](#quick-reference)
@@ -85,6 +86,25 @@ from playwright.sync_api import expect
 expect(page).to_have_title(re.compile("Playwright"))
 expect(page.get_by_role("heading", name="Installation")).to_be_visible()
 ```
+
+## API requests
+
+Playwright can also call an HTTP API without a browser, through an `APIRequestContext`.
+It is a small HTTP client with a base URL.
+
+```python
+request: APIRequestContext = playwright.request.new_context(base_url="http://127.0.0.1:8765")
+response: APIResponse = request.post("/api/auth/login", data={"username": "admin", "password": "x"})
+response.ok  # True for status 200-299
+response.status  # 401, for example
+response.json()  # the body as a dict
+request.dispose()  # free the context when done
+```
+
+- `request.get`, `post`, `put`, `patch` and `delete` work the same way. `data=` sends JSON.
+- The context stores cookies from responses, like a browser. A stored cookie is sent on later
+  calls, so dispose the context after a login if you want to be sure it cannot sign you in again.
+- In pytest the `playwright` fixture (session scope) gives you `playwright.request`.
 
 ## Traces
 

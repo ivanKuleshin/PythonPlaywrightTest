@@ -763,7 +763,6 @@ dependencies = [
     { name = "pytest-playwright" },
     { name = "pytest-xdist" },
     { name = "python-dotenv" },
-    { name = "requests" },
 ]
 
 [package.dev-dependencies]
@@ -781,7 +780,6 @@ requires-dist = [
     { name = "pytest-playwright", specifier = ">=0.10.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
-    { name = "requests", specifier = ">=2.34.2" },
 ]
 
 [package.metadata.requires-dev]
