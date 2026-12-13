@@ -59,6 +59,9 @@ def _page_handler(path: str, spec: PageSpec) -> Callable[[Request], Response]:
         file: Path = STATIC_DIR / spec.file
         if not file.is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND)
+        if path == "/login" and cookie_user(request) is not None:
+            # Already signed in: the form would only confuse. A fixed target, never `next`.
+            return RedirectResponse("/admin/rooms", headers={"Cache-Control": "no-store"})
         if spec.access != "public":
             user: User | None = cookie_user(request)
             if user is None:

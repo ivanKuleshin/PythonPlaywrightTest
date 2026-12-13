@@ -85,7 +85,7 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | Path           | Description                                                                      |
 | -------------- | -------------------------------------------------------------------------------- |
 | `/`            | Public home page: welcome text and the "Find a room" availability search. See "Public guest site" |
-| `/login`       | Sign-in form (username, password)                                                |
+| `/login`       | Sign-in form (username, password). When already signed in, redirects (307) to `/admin/rooms` (fixed target, `next` is ignored) |
 | `/admin/rooms` | Rooms table and "Add room" form; logout in the header. Redirects to `/login` if not signed in. See "Rooms page" |
 | `/admin/bookings` | Bookings table, "Add booking" form, room filter, Edit dialog. Staff only |
 | `/admin/users` | Users table and "Add user" form. Admin only |
@@ -102,8 +102,9 @@ in `localStorage`.
 - Staff pages (`/admin/...`) show the links Rooms · Bookings · Users and a "Log out" button.
 - Public pages show the links Home · About · Contact · Staff sign-in. When the visitor is signed in
   (`/api/auth/me` answers 200; the `token` cookie is HttpOnly, so the script cannot read it), they also
-  show a "Log out" button in the header actions after the theme switcher; it works as on staff pages. Signed
-  out, or when the check fails, the header stays as it is. The "Staff sign-in" link stays in both cases.
+  show a "Log out" button in the header actions after the theme switcher; it works as on staff pages, and the
+  "Staff sign-in" link becomes a "Rooms" link to `/admin/rooms`. Signed out, or when the check fails, the
+  header stays as it is ("Staff sign-in", no "Log out").
 - Staff pages redirect to `/login?next=<path>` when not signed in.
 - Admin-only pages (`/admin/users`) answer a signed-in receptionist with HTTP 403 and an
   "Access denied" page (`<main class="forbidden">`) that links back to `/admin/rooms`.

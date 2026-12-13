@@ -1,5 +1,6 @@
 // Shared page header: nav links, the theme switcher and "Log out" (on staff pages, and on
-// public pages when /api/auth/me shows the visitor is signed in).
+// public pages when /api/auth/me shows the visitor is signed in; there "Staff sign-in" becomes
+// the "Rooms" link).
 // A page has <header data-area="admin|public"><h1>...</h1></header> and loads this script
 // right after it. The script runs at once, so the buttons exist before theme.js wires up
 // #theme-toggle on DOMContentLoaded.
@@ -62,6 +63,10 @@ function describe(detail) {
     return element;
   }
 
+  const staffSignIn = NAV.public.find((item) => item.href === "/login");
+  const staffRooms = NAV.admin.find((item) => item.href === "/admin/rooms");
+
+  let staffSignInLink = null;
   const nav = document.createElement("nav");
   nav.setAttribute("aria-label", "Main");
   for (const item of NAV[area] ?? []) {
@@ -75,6 +80,7 @@ function describe(detail) {
       link.dataset.roles = item.roles.join(",");
     }
     nav.append(link);
+    if (item === staffSignIn) staffSignInLink = link;
   }
 
   function logoutButton() {
@@ -109,10 +115,15 @@ function describe(detail) {
       });
   } else {
     // The token cookie is HttpOnly, so ask the server. Signed out (401) or a failed request
-    // leaves the header as it is.
+    // leaves the header as it is. Signed in: "Staff sign-in" becomes the link to Rooms.
     fetch("/api/auth/me")
       .then((response) => {
-        if (response.ok) actions.append(logoutButton());
+        if (!response.ok) return;
+        actions.append(logoutButton());
+        if (staffSignInLink) {
+          staffSignInLink.href = staffRooms.href;
+          staffSignInLink.textContent = staffRooms.label;
+        }
       })
       .catch(() => {});
   }
