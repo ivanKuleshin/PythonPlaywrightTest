@@ -33,7 +33,7 @@ def pytest_configure(config: pytest.Config) -> None:
     if config.option.htmlpath:
         config.option.htmlpath = str(resources / "reports" / "pytest-report.html")
     if config.option.output:
-        config.option.output = str(resources / "test-results")
+        config.option.output = str(resources / "playwright-results")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

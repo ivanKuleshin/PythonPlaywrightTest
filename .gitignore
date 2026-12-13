@@ -22,7 +22,9 @@ __pycache__/
 /resources/reports/pytest-report.html
 /resources/browserstates/
 /resources/run-hotel-app/
+/resources/playwright-results/
 /resources/test-results/
 
 # Git worktrees created by Claude Code agents
 /.claude/worktrees/
+/.codemie/

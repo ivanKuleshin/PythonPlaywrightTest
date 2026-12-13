@@ -1,0 +1,14 @@
+---
+paths:
+  - ".github/workflows/**"
+  - ".github/actions/**"
+---
+
+# CI conventions
+
+- Keep the main CI stages in order: build the standalone Hotel app packages, run static checks, then run UI tests. Start the app only for the UI tests.
+- Run jobs on the same explicitly versioned GitHub-hosted Ubuntu runner. Pin Python and uv versions, install dependencies from the lockfiles, and pin actions to full commit SHAs with version comments.
+- Give the workflow only the permissions it needs. Do not persist checkout credentials, interpolate untrusted GitHub context values into shell scripts, or put secrets in workflow files or logs.
+- Run the existing Python static checks and use both actionlint for workflow correctness and zizmor for workflow security. Pin and checksum their binaries. Do not disable findings without a specific documented reason.
+- Keep the Hotel app independent: install it from its own project and reach it over HTTP. The UI job starts the app, waits for readiness, runs Chromium headlessly, and stops the app even on failure.
+- Keep the HTML report and failure diagnostics as short-lived GitHub Actions artifacts. Never commit generated reports, traces, screenshots, or app logs.

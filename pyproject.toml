@@ -55,7 +55,7 @@ addopts = [
     "--dist=loadfile",
     "--tracing=retain-on-failure",
     "--screenshot=only-on-failure",
-    "--output=resources/test-results",
+    "--output=resources/playwright-results",
     "-v",
     "--html=resources/reports/pytest-report.html",
     "--self-contained-html",

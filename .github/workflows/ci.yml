@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1"
+  UV_PYTHON: "3.14.6"
+
+jobs:
+  build:
+    name: Build Hotel app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          python-version: "3.14.6"
+
+      - name: Build Hotel app packages
+        working-directory: hotel_app
+        run: |
+          printf 'uv_build==0.13.6\n' > "$RUNNER_TEMP/build-constraints.txt"
+          uv build --build-constraints "$RUNNER_TEMP/build-constraints.txt" \
+            --out-dir "$RUNNER_TEMP/hotel-dist"
+
+  static:
+    name: Static checks
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          python-version: "3.14.6"
+
+      - name: Set up framework
+        id: setup_framework
+        run: source activate.sh
+
+      - name: Check Python formatting, lint, and dependencies
+        run: make check
+
+      - name: Check workflow correctness with actionlint
+        if: ${{ !cancelled() && steps.setup_framework.outcome == 'success' }}
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" \
+            | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes=
+
+      - name: Check workflow security with zizmor
+        if: ${{ !cancelled() && steps.setup_framework.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+            --output "$RUNNER_TEMP/zizmor.tar.gz"
+          echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $RUNNER_TEMP/zizmor.tar.gz" \
+            | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
+          "$RUNNER_TEMP/zizmor" --strict-collection --format=github .github
+
+  ui:
+    name: UI tests
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.6"
+          python-version: "3.14.6"
+
+      - name: Set up framework
+        run: |
+          source activate.sh
+          uv run playwright install --with-deps chromium
+
+      - name: Set up Hotel app
+        run: env -u VIRTUAL_ENV uv sync --directory hotel_app --locked
+
+      - name: Start Hotel app
+        id: start_app
+        run: uv run python .claude/skills/run-hotel-app/driver.py start
+
+      - name: Run UI tests headlessly
+        run: |
+          uv run pytest -m ui \
+            -o 'addopts=--strict-markers --dist=loadfile --tracing=retain-on-failure --screenshot=only-on-failure --output=resources/playwright-results -v --html=resources/reports/pytest-report.html --self-contained-html'
+
+      - name: Stop Hotel app
+        if: ${{ always() && steps.start_app.outcome != 'skipped' }}
+        run: uv run python .claude/skills/run-hotel-app/driver.py stop
+
+      - name: Upload test report and diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-test-results
+          path: |
+            resources/reports/pytest-report.html
+            resources/playwright-results/
+            resources/run-hotel-app/*.log
+          if-no-files-found: ignore
+          retention-days: 7

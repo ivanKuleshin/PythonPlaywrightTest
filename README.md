@@ -47,6 +47,6 @@ uv run python .claude/skills/run-hotel-app/driver.py start   # http://127.0.0.1:
 uv run pytest        # framework tests
 ```
 
-Project structure, setup details, static checks, test commands and conventions are in
-[AGENTS.md](AGENTS.md). Command references: [docs/](docs/). The earlier framework is kept,
-runnable, in [.deprecated/](.deprecated/README.md).
+Project structure, setup details, CI, test commands and conventions are in
+[AGENTS.md](AGENTS.md). Learning materials and command references: [docs/](docs/).
+The earlier framework is kept, runnable, in [.deprecated/](.deprecated/README.md).
