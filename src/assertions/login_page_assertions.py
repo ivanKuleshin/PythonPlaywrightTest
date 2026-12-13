@@ -1,7 +1,10 @@
 """Reusable assertions for the login page."""
 
+from urllib.parse import urljoin
+
 from playwright.sync_api import expect
 
+from config import settings
 from pages.login_page import LoginPage
 
 
@@ -29,3 +32,15 @@ class LoginPageAssertions:
 
         expect(login.sign_in_button).to_be_visible()
         expect(login.sign_in_button).to_be_enabled()
+
+    def is_shown_for_next(self, next_path: str) -> None:
+        """
+        Check that the sign-in page is open with `next` set to this path, and not the page behind it
+        """
+
+        login: LoginPage = self.login_page
+        expect(login.page).to_have_url(
+            urljoin(settings.base_url, f"{LoginPage.PATH}?next={next_path}")
+        )
+        expect(login.username_input).to_be_visible()
+        expect(login.sign_in_button).to_be_visible()

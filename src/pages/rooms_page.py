@@ -38,12 +38,12 @@ class RoomsPage:
 
     # actions
 
-    def open(self) -> None:
+    def open(self, query: str = "") -> None:
         """
-        Open the rooms page
+        Open the rooms page, with an optional query string such as "x=1"
         """
 
-        self.page.goto(self.PATH)
+        self.page.goto(f"{self.PATH}?{query}" if query else self.PATH)
 
     def add_room(
         self, number: str, room_type: str, price: int | str, *, accessible: bool = False

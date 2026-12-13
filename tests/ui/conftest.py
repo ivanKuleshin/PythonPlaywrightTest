@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 import pytest
-from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright
+from playwright.sync_api import APIRequestContext, BrowserContext, Cookie, Page, Playwright
 
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
@@ -59,5 +59,37 @@ def rooms_page(page: Page, context: BrowserContext, auth_token: str) -> RoomsPag
     context.add_cookies([{"name": "token", "value": auth_token, "url": settings.base_url}])
     rooms: RoomsPage = RoomsPage(page)
     rooms.open()
+    RoomsPageAssertions(rooms).is_ready()
+    return rooms
+
+
+@pytest.fixture
+def revoke_own_login(context: BrowserContext, playwright: Playwright) -> Iterator[None]:
+    """
+    Revoke the token that a test got by signing in through the form
+
+    Only the shared `auth_token` is spared: this one belongs to the test's own login.
+    """
+
+    yield
+
+    cookies: list[Cookie] = context.cookies(settings.base_url)
+    tokens: list[str] = [cookie["value"] for cookie in cookies if cookie["name"] == "token"]
+    for token in tokens:
+        request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
+        try:
+            LogoutApi(request).logout(token)
+        finally:
+            request.dispose()
+
+
+@pytest.fixture
+def signed_in_rooms_page(login_page: LoginPage, page: Page, revoke_own_login: None) -> RoomsPage:
+    """
+    Sign in through the form with a login of the test's own and wait for the rooms page
+    """
+
+    login_page.login(settings.admin_username, settings.admin_password)
+    rooms: RoomsPage = RoomsPage(page)
     RoomsPageAssertions(rooms).is_ready()
     return rooms

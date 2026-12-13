@@ -1,5 +1,7 @@
 """Page object for the Hotel app sign-in page (/login)."""
 
+from urllib.parse import quote
+
 from playwright.sync_api import Locator, Page
 
 
@@ -17,12 +19,15 @@ class LoginPage:
         self.sign_in_button: Locator = page.get_by_role("button", name="Sign in")
         self.error: Locator = page.get_by_role("alert")
 
-    def open(self) -> None:
+    def open(self, next_path: str | None = None) -> None:
         """
-        Open the login page
+        Open the login page, with a `next` address in the query when one is given ("" means empty)
         """
 
-        self.page.goto(self.PATH)
+        if next_path is None:
+            self.page.goto(self.PATH)
+        else:
+            self.page.goto(f"{self.PATH}?next={quote(next_path, safe='')}")
 
     def login(self, username: str, password: str) -> None:
         """
