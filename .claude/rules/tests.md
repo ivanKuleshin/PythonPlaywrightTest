@@ -21,6 +21,13 @@ paths:
 - Insert a blank line between the docstring and the first line of test code.
 - Mark the parts of every test body with the bare comments `# Given`, `# When` and `# Then`, with no description. Leave out `# Given` when there is no setup in the test body (a fixture did it). `# Then` holds only assertions. Separate the blocks with a blank line.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
+- Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("rooms_page")` instead. Setup and cleanup run the same way in both cases.
+
+  ```python
+  @pytest.mark.smoke
+  @pytest.mark.usefixtures("rooms_page")
+  def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> None:
+  ```
 
 ## Parametrized tests
 
