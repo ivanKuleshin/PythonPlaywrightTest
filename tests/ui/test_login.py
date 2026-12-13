@@ -23,16 +23,16 @@ _PASSWORD_CASE_VARIANT: str = settings.admin_password.swapcase()
 @pytest.mark.parametrize(
     ("username", "password"),
     [
-        pytest.param(settings.admin_username, "wrong-password", id="wrong-password"),
-        pytest.param("no-such-user", settings.admin_password, id="unknown-user"),
-        pytest.param("", "", id="empty-fields"),
-        pytest.param("   ", "   ", id="blank-fields"),
-        pytest.param(settings.admin_username, "", id="no-password"),
-        pytest.param("", settings.admin_password, id="no-username"),
+        pytest.param(settings.admin_username, "wrong-password", id="valid-username-wrong-password"),
+        pytest.param("no-such-user", settings.admin_password, id="unknown-username-valid-password"),
+        pytest.param("", "", id="empty-username-and-password"),
+        pytest.param("   ", "   ", id="spaces-only-username-and-password"),
+        pytest.param(settings.admin_username, "", id="valid-username-empty-password"),
+        pytest.param("", settings.admin_password, id="empty-username-valid-password"),
         pytest.param(
             _USERNAME_CASE_VARIANT,
             settings.admin_password,
-            id="username-case",
+            id="username-with-swapped-letter-case",
             marks=pytest.mark.skipif(
                 settings.admin_username == _USERNAME_CASE_VARIANT,
                 reason="the configured username has no letters",
@@ -41,16 +41,26 @@ _PASSWORD_CASE_VARIANT: str = settings.admin_password.swapcase()
         pytest.param(
             settings.admin_username,
             _PASSWORD_CASE_VARIANT,
-            id="password-case",
+            id="password-with-swapped-letter-case",
             marks=pytest.mark.skipif(
                 settings.admin_password == _PASSWORD_CASE_VARIANT,
                 reason="the configured password has no letters",
             ),
         ),
-        pytest.param(f" {settings.admin_username} ", settings.admin_password, id="padded-username"),
-        pytest.param(settings.admin_username, f" {settings.admin_password} ", id="padded-password"),
-        pytest.param("a" * 5000, "b" * 5000, id="very-long-values"),
-        pytest.param("' OR '1'='1", "<b>x</b>", id="injection-like-text"),
+        pytest.param(
+            f" {settings.admin_username} ",
+            settings.admin_password,
+            id="username-with-surrounding-spaces",
+        ),
+        pytest.param(
+            settings.admin_username,
+            f" {settings.admin_password} ",
+            id="password-with-surrounding-spaces",
+        ),
+        pytest.param("a" * 5000, "b" * 5000, id="5000-character-username-and-password"),
+        pytest.param(
+            "!@#$%^&*()\"'<>", "!@#$%^&*()\"'<>", id="special-characters-in-username-and-password"
+        ),
     ],
 )
 def test_login_with_invalid_credentials(
@@ -126,10 +136,10 @@ def test_login_returns_to_the_requested_page(login_page: LoginPage, page: Page, 
 
     # Given
     RoomsPage(page).open(query)
-    login: LoginPage = LoginPage(page)
+    login_page: LoginPage = LoginPage(page)
 
     # When
-    login.login(settings.admin_username, settings.admin_password)
+    login_page.login(settings.admin_username, settings.admin_password)
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
@@ -411,6 +421,7 @@ def test_old_login_cookie_is_rejected_after_logout(
         cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
     ]
     rooms_page.header.logout()
+    # noinspection PyTypeChecker
     context.add_cookies(old_cookies)
 
     # When

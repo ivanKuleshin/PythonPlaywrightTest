@@ -95,8 +95,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | High                                                                            |
 | Suite      | smoke                                                                           |
 | Source     | README (no access); Observed (message)                                          |
-| Automation | Automated: step 1 by row `wrong-password` (`tests/ui/test_login.py`, marked `regression`); step 2 by `test_failed_login_does_not_grant_access` |
-| Fault injection | Checked: row `wrong-password` (message changed; valid credentials used) and `test_failed_login_does_not_grant_access` (valid password; wrong `next` expected). All failed. |
+| Automation | Automated: step 1 by row `valid-username-wrong-password` (`tests/ui/test_login.py`, marked `regression`); step 2 by `test_failed_login_does_not_grant_access` |
+| Fault injection | Checked: row `valid-username-wrong-password` (message changed; valid credentials used) and `test_failed_login_does_not_grant_access` (valid password; wrong `next` expected). All failed. |
 
 ### Preconditions
 
@@ -144,7 +144,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | ` admin ` (spaces)    | `hotel-demo`              | padded username            | yes       |
 | `admin`               | ` hotel-demo ` (spaces)   | padded password            | yes       |
 | 5000 × `a`            | 5000 × `b`                | very long values           | yes       |
-| `' OR '1'='1`         | `<b>x</b>`                | injection-like text        | yes       |
+| `!@#$%^&*()"'<>`      | `!@#$%^&*()"'<>`        | special characters         | yes       |
 
 ### Steps
 

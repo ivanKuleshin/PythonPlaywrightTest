@@ -18,11 +18,8 @@ from pages.public.login_page import LoginPage
 @pytest.fixture
 def login_page(page: Page) -> Iterator[LoginPage]:
     """
-    Open the login page and check that it is ready
-
-    After the test, sign out through the "Log out" button of a public page when the browser is
-    still signed in, so the app keeps no unused logins. A test that logged out, or never signed
-    in, finds no button and nothing happens.
+    Open the login page and verify it is ready.
+    After the test, log out if the browser is still signed in.
     """
 
     login: LoginPage = LoginPage(page)
