@@ -628,7 +628,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 
 | # | Action                                | Expected result                                                                                              |
 |---|---------------------------------------|--------------------------------------------------------------------------------------------------------------|
-| 1 | Open `/admin/rooms`                   | Header `Signed in as m-recep (Receptionist)`; links Rooms and Bookings only (no Users)                       |
+| 1 | Open `/admin/rooms`                   | Header `Signed in as m-recep (Receptionist)`; links Home, Rooms and Bookings only (no Users)                       |
 | 2 | Look at the page                      | No "Add room" form or button; the table shows `M-601`; columns Number, Type, Price, Accessible, Max guests, Amenities, with no Actions column and no Edit or Delete buttons |
 
 ### Postconditions / cleanup
