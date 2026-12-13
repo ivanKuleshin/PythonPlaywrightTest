@@ -19,6 +19,7 @@ class RoomsPage:
         # header
         self.heading: Locator = page.get_by_role("heading", name="Rooms")
         self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
+        self.home_link: Locator = page.get_by_role("link", name="Home")
         self.logout_button: Locator = page.get_by_role("button", name="Log out")
 
         # add-room form
@@ -65,6 +66,13 @@ class RoomsPage:
         """
 
         self.get_delete_button(number).click()
+
+    def open_home(self) -> None:
+        """
+        Click the "Home" link in the header
+        """
+
+        self.home_link.click()
 
     def logout(self) -> None:
         """

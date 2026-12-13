@@ -29,11 +29,12 @@ class RoomsPageAssertions:
 
     def has_header(self) -> None:
         """
-        Check the heading, the theme toggle and the Log out button
+        Check the heading, the Home link, the theme toggle and the Log out button
         """
 
         rooms: RoomsPage = self.rooms_page
         expect(rooms.heading).to_be_visible()
+        expect(rooms.home_link).to_be_visible()
         expect(rooms.theme_toggle).to_be_visible()
         expect(rooms.theme_toggle).to_be_enabled()
         expect(rooms.logout_button).to_be_visible()

@@ -19,7 +19,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 - The login lasts across reloads and new tabs, until "Log out".
 - Signed in, `/login` redirects to `/admin/rooms` (the `next` address is ignored). On the public pages
   (`/`, `/about`, `/contact`) a signed-in user sees "Log out" and a "Rooms" link instead of "Staff
-  sign-in".
+  sign-in". "Log out" there keeps the page and only restores the signed-out header.
 
 ## Reference values
 
@@ -57,6 +57,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | TC-LOGIN-014 | Sign in page layout and error readability         | Low      | regression | No |
 | TC-LOGIN-015 | Public pages offer "Log out" and "Rooms" to a signed-in user | High | smoke   | Yes |
 | TC-LOGIN-016 | Sign in page redirects a signed-in user to Rooms  | Medium   | regression | Yes |
+| TC-LOGIN-017 | Staff header links to the public home page        | Medium   | smoke      | Yes |
 
 ---
 
@@ -225,7 +226,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 ### Notes
 
-- Four navigation links (Home, About, Contact, Staff sign-in) come before the theme button in the Tab order.
+- Four navigation links (Home, About, Contact, Sign-in) come before the theme button in the Tab order.
 
 ---
 
@@ -505,7 +506,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | smoke            |
 | Source     | README (public header); decision after the former suspected defects |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_public_pages.py`, step 1 by `test_signed_in_user_sees_logout_and_rooms_on_public_pages`, step 2 by `test_logout_on_public_page_opens_the_login_page`, step 3 by `test_rooms_page_redirects_after_logout_on_public_page`, step 4 by `test_signed_out_visitor_sees_staff_sign_in_on_public_pages`) |
+| Automation | Automated (`tests/ui/test_public_pages.py`, step 1 by `test_signed_in_user_sees_logout_and_rooms_on_public_pages`, step 2 by `test_logout_on_public_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_public_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_public_pages`) |
 
 ### Preconditions
 
@@ -519,10 +520,10 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 | # | Action                                  | Expected result                                                                 |
 |---|-----------------------------------------|---------------------------------------------------------------------------------|
-| 1 | Open the public page (signed in)        | The header shows "Log out" and a "Rooms" link; no "Staff sign-in" link          |
-| 2 | Press "Log out"                         | The Sign in page opens, with "Staff sign-in" and without "Log out"              |
+| 1 | Open the public page (signed in)        | The header shows "Log out" and a "Rooms" link; no "Sign-in" link          |
+| 2 | Press "Log out"                         | The page stays open at the same address; the header shows "Sign-in" (to `/login`), no "Log out" and no "Rooms" link, without a reload |
 | 3 | Open `/admin/rooms`                     | Redirected to `/login?next=/admin/rooms`                                        |
-| 4 | Signed out: open the public page        | "Staff sign-in" is shown; no "Log out" button and no "Rooms" link               |
+| 4 | Signed out: open the public page        | "Sign-in" is shown; no "Log out" button and no "Rooms" link               |
 
 ### Postconditions / cleanup
 
@@ -553,6 +554,31 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | # | Action                | Expected result                                        |
 |---|-----------------------|--------------------------------------------------------|
 | 1 | Open `/login`         | `/admin/rooms` opens with the heading "Rooms"; the form is not shown |
+
+### Postconditions / cleanup
+
+- Log out.
+
+---
+
+## TC-LOGIN-017: Staff header links to the public home page
+
+| Field      | Value            |
+|------------|------------------|
+| Priority   | Medium           |
+| Suite      | smoke            |
+| Source     | Decision (a signed-in user needs a way to the public pages without typing an address) |
+| Automation | Automated: `test_staff_home_link_opens_the_public_home_page` (`tests/ui/test_public_pages.py`) |
+
+### Preconditions
+
+- Signed in through the Sign in page, on `/admin/rooms`.
+
+### Steps
+
+| # | Action             | Expected result                                                                 |
+|---|--------------------|---------------------------------------------------------------------------------|
+| 1 | Press "Home"       | `/` opens; the header shows "Log out" and the "Rooms" link; About and Contact are linked |
 
 ### Postconditions / cleanup
 
@@ -636,7 +662,7 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 
 ### Public pages and Sign in page ignore that the user is signed in (fixed)
 
-- Fixed: the public header shows "Log out" and a "Rooms" link instead of "Staff sign-in" when the user is
+- Fixed: the public header shows "Log out" and a "Rooms" link instead of "Sign-in" when the user is
   signed in (TC-LOGIN-015), and `/login` redirects a signed-in user to `/admin/rooms` (TC-LOGIN-016).
 
 ### Lost login is not followed by a redirect

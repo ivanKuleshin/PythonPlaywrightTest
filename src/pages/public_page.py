@@ -14,7 +14,7 @@ CONTACT_PATH: str = "/contact"
 
 class PublicPage:
     """
-    A public page seen through its header: theme toggle, "Staff sign-in" (signed out),
+    A public page seen through its header: theme toggle, "Sign-in" (signed out),
     "Rooms" and "Log out" (signed in)
     """
 
@@ -22,7 +22,7 @@ class PublicPage:
         self.page: Page = page
         self.path: str = path
         self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
-        self.staff_sign_in_link: Locator = page.get_by_role("link", name="Staff sign-in")
+        self.sign_in_link: Locator = page.get_by_role("link", name="Sign-in")
         self.rooms_link: Locator = page.get_by_role("link", name="Rooms")
         self.logout_button: Locator = page.get_by_role("button", name="Log out")
 
@@ -51,6 +51,8 @@ class PublicPage:
     def logout(self) -> None:
         """
         Click "Log out" and wait until the server has answered the logout request
+
+        A public page stays open; only its header changes.
         """
 
         with self.page.expect_response(urljoin(settings.base_url, Endpoints.LOGOUT)):
