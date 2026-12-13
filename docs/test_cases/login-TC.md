@@ -567,6 +567,20 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 - **Evidence:** URL stays `/admin/rooms`, cookie still present.
 - **Related case:** TC-LOGIN-011
 
+### Public pages do not show that the user is signed in
+
+- **Severity:** Low
+- **Steps to reproduce:** 1. Sign in through `/login`. 2. Open `/`, `/about`, `/contact` and `/login`.
+  3. Open `/admin/rooms` again.
+- **Expected:** Either the public pages show a "Log out" button and the signed-in state, or the visit
+  ends the login (judgment: a signed-in admin should not be left with no sign of it and no way to log out
+  from these pages).
+- **Actual:** No "Log out" button on any public page, and the header still shows "Staff sign-in". The login
+  is not ended: `/admin/rooms` opens without signing in again, and "Log out" there revokes the token.
+- **Evidence:** Button count 0 on the four public pages; `/admin/rooms` answered 200 with the same token
+  afterwards (checked through the Playwright MCP).
+- **Related case:** TC-LOGIN-010, TC-LOGIN-011
+
 ### Lost login is not followed by a redirect
 
 - **Severity:** Low

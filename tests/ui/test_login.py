@@ -68,9 +68,7 @@ def test_login_with_invalid_credentials(
 
 
 @pytest.mark.smoke
-def test_login_with_valid_credentials(
-    login_page: LoginPage, page: Page, revoke_own_login: None
-) -> None:
+def test_login_with_valid_credentials(login_page: LoginPage, page: Page) -> None:
     """
     Test that valid credentials open the rooms page
     """
@@ -120,9 +118,7 @@ def test_signed_out_visitor_is_sent_to_login(page: Page, query: str) -> None:
         pytest.param("x=1", id="address-with-query"),
     ],
 )
-def test_login_returns_to_the_requested_page(
-    login_page: LoginPage, page: Page, query: str, revoke_own_login: None
-) -> None:
+def test_login_returns_to_the_requested_page(login_page: LoginPage, page: Page, query: str) -> None:
     """
     Test that signing in after the redirect opens the rooms page
     """
@@ -150,7 +146,7 @@ def test_login_returns_to_the_requested_page(
     ],
 )
 def test_login_ignores_external_next_address(
-    login_page: LoginPage, page: Page, next_path: str, revoke_own_login: None
+    login_page: LoginPage, page: Page, next_path: str
 ) -> None:
     """
     Test that an external `next` address is ignored and the rooms page opens after login
@@ -232,9 +228,7 @@ def test_failed_login_does_not_grant_access(login_page: LoginPage, page: Page) -
 
 
 @pytest.mark.regression
-def test_login_works_after_failed_attempt(
-    login_page: LoginPage, page: Page, revoke_own_login: None
-) -> None:
+def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> None:
     """
     Test that a correct login succeeds right after a failed one
     """
@@ -290,7 +284,7 @@ def test_tab_moves_through_the_login_form_in_order(
     ],
 )
 def test_login_with_keyboard_only(
-    login_page: LoginPage, page: Page, submit_key: str, focus_target: str, revoke_own_login: None
+    login_page: LoginPage, page: Page, submit_key: str, focus_target: str
 ) -> None:
     """
     Test that each keyboard way of submitting the filled form signs in

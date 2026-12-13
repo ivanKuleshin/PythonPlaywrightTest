@@ -20,15 +20,38 @@ _TOKEN_COOKIE: str = "token"
 
 
 @pytest.fixture
-def login_page(page: Page) -> LoginPage:
+def login_page(page: Page, context: BrowserContext, playwright: Playwright) -> Iterator[LoginPage]:
     """
     Open the login page and check that it is ready
+
+    After the test, revoke the tokens this browser got by signing in through the form, so the app
+    keeps no unused logins. Only tokens from this context's own login responses are revoked, so
+    the shared `auth_token` stays valid even when it is also in the context as a cookie.
     """
+
+    tokens: list[str] = []
+
+    # the token is read from Set-Cookie: the browser drops the body once the page navigates
+    def remember_token(response: Response) -> None:
+        if response.url == urljoin(settings.base_url, Endpoints.LOGIN) and response.ok:
+            cookie: SimpleCookie = SimpleCookie(response.header_value("set-cookie") or "")
+            tokens.append(cookie[_TOKEN_COOKIE].value)
+
+    context.on("response", remember_token)
 
     login: LoginPage = LoginPage(page)
     login.open()
     LoginPageAssertions(login).is_ready()
-    return login
+
+    yield login
+
+    for token in tokens:
+        # a fresh context sends no browser cookies, so only this token is revoked
+        request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
+        try:
+            LogoutApi(request).logout(token)
+        finally:
+            request.dispose()
 
 
 @pytest.fixture(scope="session")
@@ -54,37 +77,7 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
 
 
 @pytest.fixture
-def revoke_own_login(context: BrowserContext, playwright: Playwright) -> Iterator[None]:
-    """
-    Revoke the tokens that a test got by signing in through the form
-
-    Only tokens from this context's own login responses are revoked, so the shared `auth_token`
-    stays valid even when it is also in the context as a cookie.
-    """
-
-    tokens: list[str] = []
-
-    # the token is read from Set-Cookie: the browser drops the body once the page navigates
-    def remember_token(response: Response) -> None:
-        if response.url == urljoin(settings.base_url, Endpoints.LOGIN) and response.ok:
-            cookie: SimpleCookie = SimpleCookie(response.header_value("set-cookie") or "")
-            tokens.append(cookie[_TOKEN_COOKIE].value)
-
-    context.on("response", remember_token)
-
-    yield
-
-    for token in tokens:
-        # a fresh context sends no browser cookies, so only this token is revoked
-        request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
-        try:
-            LogoutApi(request).logout(token)
-        finally:
-            request.dispose()
-
-
-@pytest.fixture
-def rooms_page(login_page: LoginPage, page: Page, revoke_own_login: None) -> RoomsPage:
+def rooms_page(login_page: LoginPage, page: Page) -> RoomsPage:
     """
     Sign in through the form with a login of the test's own and wait for the rooms page
     """
