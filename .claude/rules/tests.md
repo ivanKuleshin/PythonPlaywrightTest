@@ -25,7 +25,31 @@ paths:
 ## Parametrized tests
 
 - Give every case a readable `id` with `pytest.param(..., id="wrong-password")`, so a failure names the case instead of showing `username0-password0`.
-- Keep repeated expected values (such as an error message) in a named constant at the top of the file, or in `src/data/` when several files use them.
+- Put an expected value (such as an error message) in a named constant. Where it lives depends on how many places use it:
+  - Used by one test only: a local constant inside that test, in the `# Given` block. Do not move it to the top of the file.
+  - Used by several tests in one file: a constant at the top of the file, with the `_` prefix.
+  - Used by several files: a constant in `src/data/`.
+
+  ```python
+  # one test uses the message: keep it local
+  def test_login_with_invalid_credentials(login_page: LoginPage, ...) -> None:
+      """
+      Test that invalid credentials show an error and keep the user on the login page
+      """
+
+      # Given
+      _INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
+
+      # When
+      login_page.login(username, password)
+
+      # Then
+      expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+
+
+  # two tests in this file use it: move it to the top of the file
+  _INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
+  ```
 
 ## Layering
 

@@ -25,6 +25,10 @@ class RoomsPage:
         self.type_select: Locator = page.get_by_label("Type")
         self.price_input: Locator = page.get_by_label("Price")
         self.accessible_checkbox: Locator = page.get_by_label("Accessible")
+        self.description_input: Locator = page.get_by_label("Description")
+        self.max_guests_input: Locator = page.get_by_label("Max guests")
+        self.amenities_group: Locator = page.get_by_role("group", name="Amenities")
+        self.amenity_checkboxes: Locator = self.amenities_group.get_by_role("checkbox")
         self.add_button: Locator = page.get_by_role("button", name="Add room")
         self.error: Locator = page.get_by_role("alert")
         self.status: Locator = page.get_by_role("status")
@@ -78,6 +82,13 @@ class RoomsPage:
         return self.table.get_by_role("row").filter(
             has=self.page.get_by_role("cell", name=number, exact=True)
         )
+
+    def get_amenity_checkbox(self, amenity: str) -> Locator:
+        """
+        Return the checkbox of this amenity in the add-room form
+        """
+
+        return self.amenities_group.get_by_role("checkbox", name=amenity, exact=True)
 
     def get_delete_button(self, number: str) -> Locator:
         """

@@ -1,6 +1,6 @@
 """Reusable assertions for the rooms page."""
 
-from playwright.sync_api import expect
+from playwright.sync_api import Locator, expect
 
 from pages.rooms_page import RoomsPage
 
@@ -13,6 +13,10 @@ TABLE_HEADERS: list[str] = [
     "Amenities",
     "Actions",
 ]
+
+# the amenities and the Max guests default, copied from hotel_app/README.md
+AMENITIES: list[str] = ["Wi-Fi", "TV", "Balcony", "Minibar", "Sea view"]
+DEFAULT_MAX_GUESTS: str = "2"
 
 
 class RoomsPageAssertions:
@@ -56,6 +60,22 @@ class RoomsPageAssertions:
         expect(rooms.accessible_checkbox).to_be_visible()
         expect(rooms.accessible_checkbox).to_be_enabled()
         expect(rooms.accessible_checkbox).not_to_be_checked()
+
+        expect(rooms.description_input).to_be_visible()
+        expect(rooms.description_input).to_be_editable()
+        expect(rooms.description_input).to_have_value("")
+
+        expect(rooms.max_guests_input).to_be_visible()
+        expect(rooms.max_guests_input).to_be_editable()
+        expect(rooms.max_guests_input).to_have_value(DEFAULT_MAX_GUESTS)
+
+        # exactly these amenities, none of them checked
+        expect(rooms.amenity_checkboxes).to_have_count(len(AMENITIES))
+        for amenity in AMENITIES:
+            checkbox: Locator = rooms.get_amenity_checkbox(amenity)
+            expect(checkbox).to_be_visible()
+            expect(checkbox).to_be_enabled()
+            expect(checkbox).not_to_be_checked()
 
         expect(rooms.add_button).to_be_visible()
         expect(rooms.add_button).to_be_enabled()

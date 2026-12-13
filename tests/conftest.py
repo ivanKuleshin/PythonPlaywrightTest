@@ -13,6 +13,9 @@ ACTION_TIMEOUT_MS: int = 10_000
 # Max wait for web-first assertions such as expect(locator).to_be_visible().
 EXPECT_TIMEOUT_MS: int = 5_000
 
+# Test folders whose name is also a marker registered in pyproject.toml.
+_LAYER_MARKERS: tuple[str, ...] = ("api", "ui", "e2e")
+
 # Runs once when pytest loads this file; applies to every expect(...) in the session.
 expect.set_options(timeout=EXPECT_TIMEOUT_MS)
 
@@ -31,6 +34,21 @@ def pytest_configure(config: pytest.Config) -> None:
         config.option.htmlpath = str(resources / "reports" / "pytest-report.html")
     if config.option.output:
         config.option.output = str(resources / "test-results")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """
+    Mark each test with its layer (`api`, `ui` or `e2e`) from the folder it lives in
+    """
+
+    tests_dir: Path = config.rootpath / "tests"
+    for item in items:
+        if not item.path.is_relative_to(tests_dir):
+            continue
+        # tests/ui/test_login.py -> "ui"
+        layer: str = item.path.relative_to(tests_dir).parts[0]
+        if layer in _LAYER_MARKERS:
+            item.add_marker(layer)
 
 
 @pytest.fixture(scope="session")
