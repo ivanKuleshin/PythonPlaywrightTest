@@ -2,7 +2,7 @@
 
 from urllib.parse import urljoin
 
-from playwright.sync_api import Page
+from playwright.sync_api import Locator, Page
 
 from api.constants.endpoints import Endpoints
 from config import settings
@@ -18,6 +18,7 @@ class PublicPage(BasePage):
     def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.header: PublicHeader = PublicHeader(page.get_by_role("banner"))
+        self.heading: Locator = page.get_by_role("heading", level=1)
 
     # actions
 

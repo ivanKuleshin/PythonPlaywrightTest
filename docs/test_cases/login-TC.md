@@ -503,10 +503,10 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Field      | Value            |
 |------------|------------------|
 | Priority   | High             |
-| Suite      | smoke            |
+| Suite      | smoke (steps 1 and 4), regression (steps 2 and 3) |
 | Source     | README (public header); decision after the former suspected defects |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_public_pages.py`, step 1 by `test_signed_in_user_sees_logout_and_rooms_on_public_pages`, step 2 by `test_logout_on_public_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_public_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_public_pages`) |
+| Automation | Automated for each of the Home, About and Contact pages (`tests/ui/test_home.py`, `test_about.py`, `test_contact.py`): step 1 by `test_signed_in_user_sees_logout_and_rooms_on_<page>_page`, step 2 by `test_logout_on_<page>_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_<page>_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_<page>_page` |
 
 ### Preconditions
 
@@ -539,7 +539,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | regression       |
 | Source     | README (pages); decision after the former suspected defect |
 | Technique  | State transition |
-| Automation | Automated: `test_login_page_redirects_signed_in_user_to_rooms` (`tests/ui/test_public_pages.py`) |
+| Automation | Automated: `test_login_page_redirects_signed_in_user_to_rooms` (`tests/ui/test_login.py`) |
 
 ### Preconditions
 
@@ -568,7 +568,7 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Priority   | Medium           |
 | Suite      | smoke            |
 | Source     | Decision (a signed-in user needs a way to the public pages without typing an address) |
-| Automation | Automated: `test_staff_home_link_opens_the_public_home_page` (`tests/ui/test_public_pages.py`) |
+| Automation | Automated: `test_staff_home_link_opens_the_public_home_page` (`tests/ui/test_home.py`) |
 
 ### Preconditions
 

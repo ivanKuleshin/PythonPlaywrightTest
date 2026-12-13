@@ -433,3 +433,21 @@ def test_old_login_cookie_is_rejected_after_logout(
     # add_cookies() is synchronous and cookies have no web-first assertion, so a plain check
     restored: list[Cookie] = context.cookies(settings.base_url)
     assert [c["value"] for c in restored] == [c["value"] for c in old_cookies]
+
+
+@pytest.mark.regression
+@pytest.mark.usefixtures("rooms_page")
+def test_login_page_redirects_signed_in_user_to_rooms(page: Page) -> None:
+    """
+    Test that a signed-in user who opens the sign-in page lands on the rooms page
+    """
+
+    # When
+    login: LoginPage = LoginPage(page)
+    login.open()
+
+    # Then
+    # the header goes first: the URL check alone passes at once while the page is still /login
+    RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(login.username_input).to_have_count(0)
+    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))

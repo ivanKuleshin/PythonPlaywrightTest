@@ -1,0 +1,85 @@
+"""UI tests for the About page."""
+
+from urllib.parse import urljoin
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from assertions.login_page_assertions import LoginPageAssertions
+from assertions.public_page_assertions import PublicPageAssertions
+from config import settings
+from pages.private.rooms_page import RoomsPage
+from pages.public.about_page import AboutPage
+from pages.public.login_page import LoginPage
+
+_HEADING: str = "About us"
+
+
+@pytest.mark.smoke
+@pytest.mark.usefixtures("rooms_page")
+def test_signed_in_user_sees_logout_and_rooms_on_about_page(page: Page) -> None:
+    """
+    Test that a signed-in user sees "Log out" and "Rooms", not "Sign-in", on the about page
+    """
+
+    # When
+    about: AboutPage = AboutPage(page)
+    about.open()
+
+    # Then
+    expect(about.heading).to_have_text(_HEADING)
+    PublicPageAssertions(about).has_signed_in_header()
+
+
+@pytest.mark.regression
+@pytest.mark.usefixtures("rooms_page")
+def test_logout_on_about_page_keeps_the_page_and_restores_the_signed_out_header(
+    page: Page,
+) -> None:
+    """
+    Test that "Log out" on the about page stays on that page and shows the signed-out header
+    """
+
+    # Given
+    about: AboutPage = AboutPage(page)
+    about.open()
+
+    # When
+    about.header.logout()
+
+    # Then
+    expect(page).to_have_url(urljoin(settings.base_url, AboutPage.PATH))
+    PublicPageAssertions(about).has_signed_out_header()
+
+
+@pytest.mark.regression
+def test_rooms_page_redirects_after_logout_on_about_page(rooms_page: RoomsPage, page: Page) -> None:
+    """
+    Test that after "Log out" on the about page the rooms page redirects to sign in
+    """
+
+    # Given
+    about: AboutPage = AboutPage(page)
+    about.open()
+    about.header.logout()
+
+    # When
+    rooms_page.open()
+
+    # Then
+    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+
+
+@pytest.mark.smoke
+def test_signed_out_visitor_sees_sign_in_on_about_page(page: Page) -> None:
+    """
+    Test that a signed-out visitor sees only "Sign-in" on the about page
+    """
+
+    # When
+    about: AboutPage = AboutPage(page)
+    about.open()
+
+    # Then
+    expect(about.heading).to_have_text(_HEADING)
+    PublicPageAssertions(about).has_signed_out_header()
