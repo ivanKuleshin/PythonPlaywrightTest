@@ -14,7 +14,8 @@ CONTACT_PATH: str = "/contact"
 
 class PublicPage:
     """
-    A public page seen through its header: the theme toggle, "Staff sign-in" and "Log out"
+    A public page seen through its header: theme toggle, "Staff sign-in" (signed out),
+    "Rooms" and "Log out" (signed in)
     """
 
     def __init__(self, page: Page, path: str) -> None:
@@ -22,6 +23,7 @@ class PublicPage:
         self.path: str = path
         self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
         self.staff_sign_in_link: Locator = page.get_by_role("link", name="Staff sign-in")
+        self.rooms_link: Locator = page.get_by_role("link", name="Rooms")
         self.logout_button: Locator = page.get_by_role("button", name="Log out")
 
     # actions

@@ -17,17 +17,16 @@ _PUBLIC_PAGES: list[ParameterSet] = [
     pytest.param(HOME_PATH, id="home"),
     pytest.param(ABOUT_PATH, id="about"),
     pytest.param(CONTACT_PATH, id="contact"),
-    pytest.param(LoginPage.PATH, id="login"),
 ]
 
 
 @pytest.mark.smoke
 @pytest.mark.parametrize("path", _PUBLIC_PAGES)
-def test_signed_in_user_sees_logout_on_public_pages(
+def test_signed_in_user_sees_logout_and_rooms_on_public_pages(
     rooms_page: RoomsPage, page: Page, path: str
 ) -> None:
     """
-    Test that a signed-in user gets the "Log out" button on a public page
+    Test that a signed-in user gets "Log out" and a "Rooms" link instead of "Staff sign-in"
     """
 
     # When
@@ -35,7 +34,7 @@ def test_signed_in_user_sees_logout_on_public_pages(
     public.open()
 
     # Then
-    PublicPageAssertions(public).has_logout_button()
+    PublicPageAssertions(public).has_signed_in_header()
 
 
 @pytest.mark.regression
@@ -57,7 +56,7 @@ def test_logout_on_public_page_opens_the_login_page(
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
     LoginPageAssertions(LoginPage(page)).has_usable_form()
-    PublicPageAssertions(public).has_no_logout_button()
+    PublicPageAssertions(public).has_signed_out_header()
 
 
 @pytest.mark.regression
@@ -83,9 +82,9 @@ def test_rooms_page_redirects_after_logout_on_public_page(
 
 @pytest.mark.smoke
 @pytest.mark.parametrize("path", _PUBLIC_PAGES)
-def test_signed_out_visitor_sees_no_logout_on_public_pages(page: Page, path: str) -> None:
+def test_signed_out_visitor_sees_staff_sign_in_on_public_pages(page: Page, path: str) -> None:
     """
-    Test that a signed-out visitor sees no "Log out" button on a public page
+    Test that a signed-out visitor sees "Staff sign-in", with no "Log out" and no "Rooms" link
     """
 
     # When
@@ -93,4 +92,17 @@ def test_signed_out_visitor_sees_no_logout_on_public_pages(page: Page, path: str
     public.open()
 
     # Then
-    PublicPageAssertions(public).has_no_logout_button()
+    PublicPageAssertions(public).has_signed_out_header()
+
+
+@pytest.mark.regression
+def test_login_page_redirects_signed_in_user_to_rooms(rooms_page: RoomsPage, page: Page) -> None:
+    """
+    Test that a signed-in user who opens the sign-in page lands on the rooms page
+    """
+
+    # When
+    LoginPage(page).open()
+
+    # Then
+    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))

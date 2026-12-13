@@ -13,18 +13,21 @@ class PublicPageAssertions:
     def __init__(self, public_page: PublicPage) -> None:
         self.public_page: PublicPage = public_page
 
-    def has_logout_button(self) -> None:
+    def has_signed_in_header(self) -> None:
         """
-        Check that "Log out" is visible and enabled
+        Check that "Log out" and the "Rooms" link are shown and "Staff sign-in" is not
         """
 
         expect(self.public_page.logout_button).to_be_visible()
         expect(self.public_page.logout_button).to_be_enabled()
+        expect(self.public_page.rooms_link).to_be_visible()
+        expect(self.public_page.staff_sign_in_link).to_have_count(0)
 
-    def has_no_logout_button(self) -> None:
+    def has_signed_out_header(self) -> None:
         """
-        Check that there is no "Log out" button and the "Staff sign-in" link is shown
+        Check that "Staff sign-in" is shown and "Log out" and the "Rooms" link are not
         """
 
-        expect(self.public_page.logout_button).to_have_count(0)
         expect(self.public_page.staff_sign_in_link).to_be_visible()
+        expect(self.public_page.logout_button).to_have_count(0)
+        expect(self.public_page.rooms_link).to_have_count(0)
