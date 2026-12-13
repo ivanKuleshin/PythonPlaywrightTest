@@ -2,25 +2,21 @@
 
 from playwright.sync_api import Locator, Page
 
-from pages.login_page import LoginPage
 from pages.models.room_model import RoomRowModel
+from pages.private.private_page import PrivatePage
 
 
-class RoomsPage:
+class RoomsPage(PrivatePage):
     """
-    The rooms page: header actions, the "Add room" form and the rooms table
+    The rooms page: the heading, the "Add room" form and the rooms table
     """
 
     PATH: str = "/admin/rooms"
 
     def __init__(self, page: Page) -> None:
-        self.page: Page = page
+        super().__init__(page)
 
-        # header
         self.heading: Locator = page.get_by_role("heading", name="Rooms")
-        self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
-        self.home_link: Locator = page.get_by_role("link", name="Home")
-        self.logout_button: Locator = page.get_by_role("button", name="Log out")
 
         # add-room form
         self.number_input: Locator = page.get_by_label("Number")
@@ -66,21 +62,6 @@ class RoomsPage:
         """
 
         self.get_delete_button(number).click()
-
-    def open_home(self) -> None:
-        """
-        Click the "Home" link in the header
-        """
-
-        self.home_link.click()
-
-    def logout(self) -> None:
-        """
-        Click "Log out" and wait until the sign-in page is open
-        """
-
-        self.logout_button.click()
-        self.page.wait_for_url(f"**{LoginPage.PATH}")
 
     # getters
 

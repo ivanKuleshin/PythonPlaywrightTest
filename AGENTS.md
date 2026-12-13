@@ -36,7 +36,7 @@
   │   │   ├── constants/           # Endpoint paths and API exceptions
   │   │   └── models/              # Pydantic request and response models
   │   ├── assertions/
-  │   └── pages/                   # Page objects and page data models
+  │   └── pages/                   # Page objects, header components (components/), page data models
   └── tests/                       # UI tests (planned: api/, e2e/)
   ```
 
@@ -103,7 +103,7 @@ The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwrig
 ## Repository conventions
 
 - File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
-- Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.login_page import LoginPage`, not `from src....`.
+- Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.public.login_page import LoginPage`, not `from src....`.
 - `docs/` is for learning materials, general explanations of tools and concepts, and command references. Describe how this repository works, including its CI and setup, in `AGENTS.md` instead; keep the Hotel app's specification in `hotel_app/README.md`.
 - Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`; Pydantic models in `docs/PYDANTIC.md`.
 - Keep Python-version requirements consistent between `pyproject.toml` and `.python-version`.

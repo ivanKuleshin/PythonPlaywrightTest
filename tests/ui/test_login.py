@@ -1,5 +1,6 @@
 """UI tests for the sign-in page."""
 
+from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
@@ -8,8 +9,8 @@ from playwright.sync_api import BrowserContext, Cookie, Locator, Page, expect
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from pages.login_page import LoginPage
-from pages.rooms_page import RoomsPage
+from pages.private.rooms_page import RoomsPage
+from pages.public.login_page import LoginPage
 
 _INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
 
@@ -170,7 +171,7 @@ def test_logout_opens_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
     """
 
     # When
-    rooms_page.logout()
+    rooms_page.header.logout()
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
@@ -184,7 +185,7 @@ def test_back_after_logout_shows_the_login_page(rooms_page: RoomsPage, page: Pag
     """
 
     # Given
-    rooms_page.logout()
+    rooms_page.header.logout()
 
     # When
     page.go_back()
@@ -201,7 +202,7 @@ def test_rooms_page_redirects_after_logout(rooms_page: RoomsPage, page: Page) ->
     """
 
     # Given
-    rooms_page.logout()
+    rooms_page.header.logout()
 
     # When
     rooms_page.open()
@@ -250,13 +251,22 @@ def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> 
 @pytest.mark.parametrize(
     ("start", "expected_next"),
     [
-        pytest.param("theme_toggle", "username_input", id="theme-to-username"),
-        pytest.param("username_input", "password_input", id="username-to-password"),
-        pytest.param("password_input", "sign_in_button", id="password-to-sign-in"),
+        pytest.param(
+            lambda p: p.header.theme_toggle, lambda p: p.username_input, id="theme-to-username"
+        ),
+        pytest.param(
+            lambda p: p.username_input, lambda p: p.password_input, id="username-to-password"
+        ),
+        pytest.param(
+            lambda p: p.password_input, lambda p: p.sign_in_button, id="password-to-sign-in"
+        ),
     ],
 )
 def test_tab_moves_through_the_login_form_in_order(
-    login_page: LoginPage, page: Page, start: str, expected_next: str
+    login_page: LoginPage,
+    page: Page,
+    start: Callable[[LoginPage], Locator],
+    expected_next: Callable[[LoginPage], Locator],
 ) -> None:
     """
     Test that Tab moves the focus from the theme button through the form fields to "Sign in"
@@ -264,13 +274,13 @@ def test_tab_moves_through_the_login_form_in_order(
 
     # Given
     # the navigation links come before the theme button, so the walk starts there
-    getattr(login_page, start).focus()
+    start(login_page).focus()
 
     # When
     page.keyboard.press("Tab")
 
     # Then
-    expect(getattr(login_page, expected_next)).to_be_focused()
+    expect(expected_next(login_page)).to_be_focused()
 
 
 @pytest.mark.regression
@@ -379,7 +389,7 @@ def test_logout_removes_the_token_cookie(rooms_page: RoomsPage, context: Browser
     """
 
     # When
-    rooms_page.logout()
+    rooms_page.header.logout()
 
     # Then
     # Playwright has no web-first assertion for cookies; logout() already waited for the
@@ -400,7 +410,7 @@ def test_old_login_cookie_is_rejected_after_logout(
     old_cookies: list[Cookie] = [
         cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
     ]
-    rooms_page.logout()
+    rooms_page.header.logout()
     context.add_cookies(old_cookies)
 
     # When

@@ -10,9 +10,9 @@ from api.logout_api import LogoutApi
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from pages.login_page import LoginPage
-from pages.public_page import HOME_PATH, PublicPage
-from pages.rooms_page import RoomsPage
+from pages.private.rooms_page import RoomsPage
+from pages.public.home_page import HomePage
+from pages.public.login_page import LoginPage
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def login_page(page: Page) -> Iterator[LoginPage]:
 
     yield login
 
-    PublicPage(page, HOME_PATH).logout_if_signed_in()
+    HomePage(page).logout_if_signed_in()
 
 
 @pytest.fixture(scope="session")

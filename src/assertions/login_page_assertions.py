@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 from playwright.sync_api import expect
 
 from config import settings
-from pages.login_page import LoginPage
+from pages.public.login_page import LoginPage
 
 
 class LoginPageAssertions:

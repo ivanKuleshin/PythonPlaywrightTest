@@ -2,7 +2,7 @@
 
 from playwright.sync_api import Locator, expect
 
-from pages.rooms_page import RoomsPage
+from pages.private.rooms_page import RoomsPage
 
 TABLE_HEADERS: list[str] = [
     "Number",
@@ -34,11 +34,11 @@ class RoomsPageAssertions:
 
         rooms: RoomsPage = self.rooms_page
         expect(rooms.heading).to_be_visible()
-        expect(rooms.home_link).to_be_visible()
-        expect(rooms.theme_toggle).to_be_visible()
-        expect(rooms.theme_toggle).to_be_enabled()
-        expect(rooms.logout_button).to_be_visible()
-        expect(rooms.logout_button).to_be_enabled()
+        expect(rooms.header.home_link).to_be_visible()
+        expect(rooms.header.theme_toggle).to_be_visible()
+        expect(rooms.header.theme_toggle).to_be_enabled()
+        expect(rooms.header.logout_button).to_be_visible()
+        expect(rooms.header.logout_button).to_be_enabled()
 
     def has_empty_form(self) -> None:
         """

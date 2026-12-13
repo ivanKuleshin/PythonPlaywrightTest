@@ -9,28 +9,31 @@ from playwright.sync_api import Page, expect
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from config import settings
-from pages.login_page import LoginPage
-from pages.public_page import ABOUT_PATH, CONTACT_PATH, HOME_PATH, PublicPage
-from pages.rooms_page import RoomsPage
+from pages.private.rooms_page import RoomsPage
+from pages.public.about_page import AboutPage
+from pages.public.contact_page import ContactPage
+from pages.public.home_page import HomePage
+from pages.public.login_page import LoginPage
+from pages.public.public_page import PublicPage
 
 _PUBLIC_PAGES: list[ParameterSet] = [
-    pytest.param(HOME_PATH, id="home"),
-    pytest.param(ABOUT_PATH, id="about"),
-    pytest.param(CONTACT_PATH, id="contact"),
+    pytest.param(HomePage, id="home"),
+    pytest.param(AboutPage, id="about"),
+    pytest.param(ContactPage, id="contact"),
 ]
 
 
 @pytest.mark.smoke
-@pytest.mark.parametrize("path", _PUBLIC_PAGES)
+@pytest.mark.parametrize("page_cls", _PUBLIC_PAGES)
 def test_signed_in_user_sees_logout_and_rooms_on_public_pages(
-    rooms_page: RoomsPage, page: Page, path: str
+    rooms_page: RoomsPage, page: Page, page_cls: type[PublicPage]
 ) -> None:
     """
     Test that a signed-in user gets "Log out" and a "Rooms" link instead of "Sign-in"
     """
 
     # When
-    public: PublicPage = PublicPage(page, path)
+    public: PublicPage = page_cls(page)
     public.open()
 
     # Then
@@ -38,39 +41,39 @@ def test_signed_in_user_sees_logout_and_rooms_on_public_pages(
 
 
 @pytest.mark.regression
-@pytest.mark.parametrize("path", _PUBLIC_PAGES)
+@pytest.mark.parametrize("page_cls", _PUBLIC_PAGES)
 def test_logout_on_public_page_keeps_the_page_and_restores_the_signed_out_header(
-    rooms_page: RoomsPage, page: Page, path: str
+    rooms_page: RoomsPage, page: Page, page_cls: type[PublicPage]
 ) -> None:
     """
     Test that "Log out" on a public page stays on that page and shows the signed-out header
     """
 
     # Given
-    public: PublicPage = PublicPage(page, path)
+    public: PublicPage = page_cls(page)
     public.open()
 
     # When
-    public.logout()
+    public.header.logout()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, path))
+    expect(page).to_have_url(urljoin(settings.base_url, page_cls.PATH))
     PublicPageAssertions(public).has_signed_out_header()
 
 
 @pytest.mark.regression
-@pytest.mark.parametrize("path", _PUBLIC_PAGES)
+@pytest.mark.parametrize("page_cls", _PUBLIC_PAGES)
 def test_rooms_page_redirects_after_logout_on_public_page(
-    rooms_page: RoomsPage, page: Page, path: str
+    rooms_page: RoomsPage, page: Page, page_cls: type[PublicPage]
 ) -> None:
     """
     Test that after "Log out" on a public page the rooms page redirects to sign in
     """
 
     # Given
-    public: PublicPage = PublicPage(page, path)
+    public: PublicPage = page_cls(page)
     public.open()
-    public.logout()
+    public.header.logout()
 
     # When
     rooms_page.open()
@@ -80,14 +83,16 @@ def test_rooms_page_redirects_after_logout_on_public_page(
 
 
 @pytest.mark.smoke
-@pytest.mark.parametrize("path", _PUBLIC_PAGES)
-def test_signed_out_visitor_sees_sign_in_on_public_pages(page: Page, path: str) -> None:
+@pytest.mark.parametrize("page_cls", _PUBLIC_PAGES)
+def test_signed_out_visitor_sees_sign_in_on_public_pages(
+    page: Page, page_cls: type[PublicPage]
+) -> None:
     """
     Test that a signed-out visitor sees "Sign-in", with no "Log out" and no "Rooms" link
     """
 
     # When
-    public: PublicPage = PublicPage(page, path)
+    public: PublicPage = page_cls(page)
     public.open()
 
     # Then
@@ -114,8 +119,8 @@ def test_staff_home_link_opens_the_public_home_page(rooms_page: RoomsPage, page:
     """
 
     # When
-    rooms_page.open_home()
+    rooms_page.header.open_home()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, HOME_PATH))
-    PublicPageAssertions(PublicPage(page, HOME_PATH)).has_signed_in_header()
+    expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
+    PublicPageAssertions(HomePage(page)).has_signed_in_header()

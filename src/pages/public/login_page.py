@@ -4,21 +4,25 @@ from urllib.parse import quote
 
 from playwright.sync_api import Locator, Page
 
+from pages.components.header import LOGIN_PATH
+from pages.public.public_page import PublicPage
 
-class LoginPage:
+
+class LoginPage(PublicPage):
     """
     The sign-in form: username, password, "Sign in" button and the error message
     """
 
-    PATH: str = "/login"
+    PATH: str = LOGIN_PATH
 
     def __init__(self, page: Page) -> None:
-        self.page: Page = page
-        self.theme_toggle: Locator = page.get_by_role("button", name="Theme")
+        super().__init__(page)
         self.username_input: Locator = page.get_by_label("Username")
         self.password_input: Locator = page.get_by_label("Password")
         self.sign_in_button: Locator = page.get_by_role("button", name="Sign in")
         self.error: Locator = page.get_by_role("alert")
+
+    # actions
 
     def open(self, next_path: str | None = None) -> None:
         """
@@ -38,6 +42,8 @@ class LoginPage:
         self.username_input.fill(username)
         self.password_input.fill(password)
         self.sign_in_button.click()
+
+    # getters
 
     def get_error_message(self) -> str:
         """

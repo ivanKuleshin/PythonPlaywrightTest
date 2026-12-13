@@ -3,7 +3,7 @@
 import pytest
 
 from assertions.rooms_page_assertions import RoomsPageAssertions
-from pages.rooms_page import RoomsPage
+from pages.private.rooms_page import RoomsPage
 
 
 @pytest.mark.smoke
