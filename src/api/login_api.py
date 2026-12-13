@@ -1,8 +1,8 @@
 """Client for POST /api/auth/login."""
 
 from api.base_api import BaseApi
-from api.endpoints import Endpoints
-from api.models import LoginRequest, LoginResponse
+from api.constants.endpoints import Endpoints
+from api.models.models import LoginRequest, LoginResponse
 
 
 class LoginApi(BaseApi):

@@ -1,8 +1,8 @@
 """Client for POST /api/auth/logout."""
 
 from api.base_api import BaseApi
-from api.endpoints import Endpoints
-from api.models import LogoutResponse
+from api.constants.endpoints import Endpoints
+from api.models.models import LogoutResponse
 
 
 class LogoutApi(BaseApi):

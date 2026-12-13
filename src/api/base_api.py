@@ -2,7 +2,14 @@
 
 from playwright.sync_api import APIRequestContext, APIResponse
 
-from api.exceptions import ApiError, Conflict, Forbidden, NotFound, Unauthorized, ValidationFailed
+from api.constants.exceptions import (
+    ApiError,
+    Conflict,
+    Forbidden,
+    NotFound,
+    Unauthorized,
+    ValidationFailed,
+)
 
 _ERRORS: dict[int, type[ApiError]] = {
     401: Unauthorized,

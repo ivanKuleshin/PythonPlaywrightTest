@@ -31,11 +31,17 @@
   │   ├── reports/
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── playwright-results/      # Traces and screenshots of failed tests
-  ├── src/                         # Framework code (api/, pages/, assertions/; planned: data/)
-  └── tests/                       # Framework tests (planned: api/, ui/, e2e/)
+  ├── src/                         # Framework code (planned: data/)
+  │   ├── api/                     # API clients and base client
+  │   │   ├── constants/           # Endpoint paths and API exceptions
+  │   │   └── models/              # Pydantic request and response models
+  │   ├── assertions/
+  │   └── pages/                   # Page objects and page data models
+  └── tests/                       # UI tests (planned: api/, e2e/)
   ```
 
-- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from factories. API clients use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from factories. API clients use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- API exceptions are in `src/api/constants/exceptions.py` and request/response models are in `src/api/models/models.py`; import them as `from api.constants.exceptions import ...` and `from api.models.models import ...`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.
 - `.deprecated/tests/.env` holds the legacy `MY_TOKEN`; `login_state.json` holds browser login state. Both are git-ignored. Never commit or print secrets.
 - `pyproject.toml` is the configuration and build source of truth. Python 3.14 is also pinned in `.python-version`. Its old `[project.scripts]` entry and `uv_build` layout settings no longer match the code; ask before changing them.

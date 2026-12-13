@@ -7,13 +7,13 @@ paths:
 
 - **One client class per endpoint a test uses**, named after the call (`LoginApi`, `CreateRoomApi`, `DeleteRoomApi`), each in its own file with one public method. Add a class only when a test needs the endpoint. All inherit `BaseApi` (`src/api/base_api.py`). Tests call methods such as `CreateRoomApi(request).create_room(room) -> Room`, never `APIRequestContext` directly.
 - **Layers:** test → endpoint class (`LoginApi`) → `BaseApi._check` → Playwright `APIRequestContext`.
-- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add its request/response models to `models.py`, (3) add a class in its own file that inherits `BaseApi`, with one public method.
-- **Paths live only in `src/api/endpoints.py`** (`Endpoints.LOGIN`, `Endpoints.ROOM.format(id=room_id)`). Never write a path string in a client or a test; add a new path there first.
+- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add its request/response models to `src/api/models/models.py`, (3) add a class in its own file that inherits `BaseApi`, with one public method.
+- **Paths live only in `src/api/constants/endpoints.py`** (`Endpoints.LOGIN`, `Endpoints.ROOM.format(id=room_id)`). Never write a path string in a client or a test; add a new path there first.
 - **Playwright only**: requests go through `APIRequestContext` (`playwright.request.new_context(base_url=settings.base_url)`). Do not add `requests` or `httpx`.
 - The caller creates the context and disposes it (`request.dispose()`, in a `finally` or fixture finalizer). Clients never create or dispose it.
-- Describe requests and responses with Pydantic models in `src/api/models.py`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
+- Describe requests and responses with Pydantic models in `src/api/models/models.py`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
 - Validate every successful response against its model (`Room.model_validate(response.json())`). A schema change then fails loudly in the client.
-- Map error statuses to exceptions in `BaseApi._check` (`Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `ValidationFailed` 422; all subclass `ApiError`, `src/api/exceptions.py`). Negative tests check with `pytest.raises(Conflict)`.
+- Map error statuses to exceptions in `BaseApi._check` (`Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `ValidationFailed` 422; all subclass `ApiError`, `src/api/constants/exceptions.py`). Negative tests check with `pytest.raises(Conflict)`.
 - Clients hold no assertions beyond schema validation and status mapping; test outcomes are checked in tests.
 - Pass the auth token in explicitly (constructor or method argument) and send it only as an `Authorization: Bearer` header. Never keep a module-level token: each worker and each logout test needs its own.
 - **The client must not keep cookies.** `POST /api/auth/login` also sets a `token` cookie, and a Playwright `APIRequestContext` stores it. A stored cookie authenticates later calls without the header, so a "no token → 401" test would pass by accident. Dispose the context right after login, and give unauthenticated tests their own fresh context with no token.
