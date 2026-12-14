@@ -2,7 +2,8 @@
 
 from api.base_api import BaseApi
 from api.constants.endpoints import Endpoints
-from api.models.models import LoginRequest, LoginResponse
+from api.models.requests.login_request import LoginRequest
+from api.models.responses.login_response import LoginResponse
 
 
 class LoginApi(BaseApi):

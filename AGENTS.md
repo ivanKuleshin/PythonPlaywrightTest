@@ -34,7 +34,7 @@
   ├── src/                         # Framework code
   │   ├── api/                     # API clients and base client
   │   │   ├── constants/           # Endpoint paths and API exceptions
-  │   │   └── models/              # Pydantic request and response models
+  │   │   └── models/              # Pydantic models: requests/ and responses/, one class per file
   │   ├── assertions/              # Reusable web-first checks, one class per page or component
   │   ├── data_builders/           # Builders that make test data, and spec constants
   │   └── pages/                   # Page objects, components (components/), UI models (models/)
@@ -47,7 +47,7 @@
   - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`build_form()` the UI model). Spec limits and invalid values are named constants there too.
   - Dependency direction: `data_builders/` imports the model folders; `api/`, `pages/` and `assertions/` never import `data_builders/`. Tests and fixtures use the builders. Fixtures create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
-- API exceptions are in `src/api/constants/exceptions.py` and request/response models are in `src/api/models/models.py`; import them as `from api.constants.exceptions import ...` and `from api.models.models import ...`.
+- API exceptions are in `src/api/constants/exceptions.py` and request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`, named `<Thing>Request` and `<Thing>Response`; import them as `from api.constants.exceptions import ...` and `from api.models.requests.room_request import RoomRequest`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.
 - `.deprecated/tests/.env` holds the legacy `MY_TOKEN`; `login_state.json` holds browser login state. Both are git-ignored. Never commit or print secrets.
 - `pyproject.toml` is the configuration and build source of truth. Python 3.14 is also pinned in `.python-version`. Its old `[project.scripts]` entry and `uv_build` layout settings no longer match the code; ask before changing them.

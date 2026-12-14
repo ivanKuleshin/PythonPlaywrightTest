@@ -8,7 +8,7 @@ paths:
 **Approach:** a model describes a shape (no logic); a builder makes instances of it. API models live in `src/api/models/`, UI models in `src/pages/models/`, builders in `src/data_builders/`. Tests and fixtures use builders; models never know about builders.
 
 - One fluent builder class per entity, in `src/data_builders/<entity>_builder.py`: `RoomBuilder`, `BookingBuilder`, `UserBuilder`. A new builder already holds valid defaults; `with_*` methods change one value and return the builder, so calls chain.
-- `build()` returns the API model from `src/api/models/models.py`. `RoomBuilder` also has `build_form()`, which returns the UI model `RoomForm` from `src/pages/models/`, and `RoomBuilder.from_room(room)` to describe a room that already exists.
+- `build()` returns the API request model from `src/api/models/requests/`. `RoomBuilder` also has `build_form()`, which returns the UI model `RoomForm` from `src/pages/models/`, and `RoomBuilder.from_room(room)` to describe a room that already exists.
 
   ```python
   room: RoomRequest = RoomBuilder().with_price(250).build()

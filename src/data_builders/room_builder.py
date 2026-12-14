@@ -3,7 +3,8 @@
 from typing import Self
 from uuid import uuid4
 
-from api.models.models import RoomRequest
+from api.models.requests.room_request import RoomRequest
+from api.models.responses.room_response import RoomResponse
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 
 _NUMBER_PREFIX: str = "R-"
@@ -35,7 +36,7 @@ class RoomBuilder:
         self._amenities: list[Amenity] = []
 
     @classmethod
-    def from_room(cls, room: RoomRequest) -> Self:
+    def from_room(cls, room: RoomRequest | RoomResponse) -> Self:
         """
         Return a builder that holds the values of this room, its number included
         """

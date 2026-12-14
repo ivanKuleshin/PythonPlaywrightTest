@@ -5,14 +5,14 @@ paths:
 
 # API client
 
-- **One client class per endpoint a test uses**, named after the call (`LoginApi`, `CreateRoomApi`, `DeleteRoomApi`), each in its own file with one public method. Add a class only when a test needs the endpoint. All inherit `BaseApi` (`src/api/base_api.py`). Tests call methods such as `CreateRoomApi(request).create_room(room) -> Room`, never `APIRequestContext` directly.
+- **One client class per endpoint a test uses**, named after the call (`LoginApi`, `CreateRoomApi`, `DeleteRoomApi`), each in its own file with one public method. Add a class only when a test needs the endpoint. All inherit `BaseApi` (`src/api/base_api.py`). Tests call methods such as `CreateRoomApi(request).create_room(room) -> RoomResponse`, never `APIRequestContext` directly.
 - **Layers:** test → endpoint class (`LoginApi`) → `BaseApi._check` → Playwright `APIRequestContext`.
-- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add its request/response models to `src/api/models/models.py`, (3) add a class in its own file that inherits `BaseApi`, with one public method.
+- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add its request and response models, one class per file, to `src/api/models/requests/` and `src/api/models/responses/`, (3) add a class in its own file that inherits `BaseApi`, with one public method.
 - **Paths live only in `src/api/constants/endpoints.py`** (`Endpoints.LOGIN`, `Endpoints.ROOM.format(id=room_id)`). Never write a path string in a client or a test; add a new path there first.
 - **Playwright only**: requests go through `APIRequestContext` (`playwright.request.new_context(base_url=settings.base_url)`). Do not add `requests` or `httpx`.
 - The caller creates the context and disposes it (`request.dispose()`, in a `finally` or fixture finalizer). Clients never create or dispose it.
-- Describe requests and responses with Pydantic models in `src/api/models/models.py`. They are plain models: valid test instances come from the builders in `src/data_builders/` (see `test-data.md`), never from code in `src/api/`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
-- Validate every successful response against its model (`Room.model_validate(response.json())`). A schema change then fails loudly in the client.
+- Describe requests and responses with Pydantic models: one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Every class name ends in `Request` or `Response` (`RoomRequest`, `RoomResponse`), so its role in the API is clear. A response model does not inherit from a request model. They are plain models: valid test instances come from the builders in `src/data_builders/` (see `test-data.md`), never from code in `src/api/`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
+- Validate every successful response against its model (`RoomResponse.model_validate(response.json())`). A schema change then fails loudly in the client.
 - Map error statuses to exceptions in `BaseApi._check` (`Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `ValidationFailed` 422; all subclass `ApiError`, `src/api/constants/exceptions.py`). Negative tests check with `pytest.raises(Conflict)`.
 - Clients hold no assertions beyond schema validation and status mapping; test outcomes are checked in tests.
 - Pass the auth token in explicitly (constructor or method argument) and send it only as an `Authorization: Bearer` header. Never keep a module-level token: each worker and each logout test needs its own.

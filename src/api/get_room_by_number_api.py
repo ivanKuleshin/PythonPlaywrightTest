@@ -4,7 +4,7 @@ from playwright.sync_api import APIResponse
 
 from api.base_api import BaseApi
 from api.constants.endpoints import Endpoints
-from api.models.models import Room
+from api.models.responses.room_response import RoomResponse
 
 
 class GetRoomByNumberApi(BaseApi):
@@ -12,7 +12,7 @@ class GetRoomByNumberApi(BaseApi):
     Look a room up by its number (public endpoint, letter case ignored)
     """
 
-    def get_room(self, number: str) -> Room:
+    def get_room(self, number: str) -> RoomResponse:
         """
         Call GET /api/rooms/by-number/{number} and return the validated room
 
@@ -22,4 +22,4 @@ class GetRoomByNumberApi(BaseApi):
         response: APIResponse = self._check(
             self._request.get(Endpoints.ROOM_BY_NUMBER.format(number=number))
         )
-        return Room.model_validate(response.json())
+        return RoomResponse.model_validate(response.json())

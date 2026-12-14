@@ -1,7 +1,7 @@
 # Pydantic basics
 
 Short notes on Pydantic, the library the API client uses for request and response models
-(`src/api/models/models.py`).
+(`src/api/models/requests/` and `src/api/models/responses/`).
 
 ## What it is
 

@@ -6,7 +6,9 @@ import pytest
 from playwright.sync_api import APIRequestContext, expect
 
 from api.delete_booking_api import DeleteBookingApi
-from api.models.models import Booking, Room, UserRequest
+from api.models.requests.user_request import UserRequest
+from api.models.responses.booking_response import BookingResponse
+from api.models.responses.room_response import RoomResponse
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.room_form_assertions import RoomFormAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
@@ -161,7 +163,9 @@ def test_invalid_room_is_rejected_and_input_is_kept(
 
 
 @pytest.mark.regression
-def test_duplicate_room_number_is_rejected(existing_room: Room, rooms_page: RoomsPage) -> None:
+def test_duplicate_room_number_is_rejected(
+    existing_room: RoomResponse, rooms_page: RoomsPage
+) -> None:
     """
     Test that adding a room with an existing number shows an error and keeps the input
     """
@@ -181,7 +185,7 @@ def test_duplicate_room_number_is_rejected(existing_room: Room, rooms_page: Room
 
 
 @pytest.mark.smoke
-def test_edit_dialog_opens_prefilled(detailed_room: Room, rooms_page: RoomsPage) -> None:
+def test_edit_dialog_opens_prefilled(detailed_room: RoomResponse, rooms_page: RoomsPage) -> None:
     """
     Test that "Edit" opens a dialog with the room's values and focus in the Number field
     """
@@ -199,7 +203,7 @@ def test_edit_dialog_opens_prefilled(detailed_room: Room, rooms_page: RoomsPage)
 
 
 @pytest.mark.smoke
-def test_saved_edit_updates_the_row(detailed_room: Room, rooms_page: RoomsPage) -> None:
+def test_saved_edit_updates_the_row(detailed_room: RoomResponse, rooms_page: RoomsPage) -> None:
     """
     Test that saving an edit closes the dialog, shows the new values and focuses the Edit button
     """
@@ -226,7 +230,7 @@ def test_saved_edit_updates_the_row(detailed_room: Room, rooms_page: RoomsPage) 
 
 
 @pytest.mark.smoke
-def test_delete_room(existing_room: Room, rooms_page: RoomsPage) -> None:
+def test_delete_room(existing_room: RoomResponse, rooms_page: RoomsPage) -> None:
     """
     Test that accepting the confirmation deletes the room and moves focus to the add form
     """
@@ -244,7 +248,9 @@ def test_delete_room(existing_room: Room, rooms_page: RoomsPage) -> None:
 
 @pytest.mark.regression
 @pytest.mark.usefixtures("booked_room")
-def test_room_with_booking_cannot_be_deleted(existing_room: Room, rooms_page: RoomsPage) -> None:
+def test_room_with_booking_cannot_be_deleted(
+    existing_room: RoomResponse, rooms_page: RoomsPage
+) -> None:
     """
     Test that deleting a room with a booking shows an error and keeps the room
     """
@@ -260,8 +266,8 @@ def test_room_with_booking_cannot_be_deleted(existing_room: Room, rooms_page: Ro
 
 @pytest.mark.regression
 def test_room_can_be_deleted_after_its_booking_is_deleted(
-    booked_room: Booking,
-    existing_room: Room,
+    booked_room: BookingResponse,
+    existing_room: RoomResponse,
     rooms_page: RoomsPage,
     api_request: APIRequestContext,
     auth_token: str,
@@ -284,7 +290,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
 
 @pytest.mark.regression
 def test_receptionist_sees_rooms_read_only(
-    receptionist: UserRequest, existing_room: Room, login_page: LoginPage
+    receptionist: UserRequest, existing_room: RoomResponse, login_page: LoginPage
 ) -> None:
     """
     Test that a receptionist sees the room in a table without the add form and the Actions column
@@ -307,7 +313,7 @@ def test_receptionist_sees_rooms_read_only(
 
 @pytest.mark.regression
 def test_room_number_is_unique_ignoring_letter_case_when_adding(
-    existing_room: Room, rooms_page: RoomsPage
+    existing_room: RoomResponse, rooms_page: RoomsPage
 ) -> None:
     """
     Test that adding a number that differs only in letter case is rejected like an exact duplicate
@@ -328,7 +334,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
 
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
-    existing_room: Room, other_room: Room, rooms_page: RoomsPage
+    existing_room: RoomResponse, other_room: RoomResponse, rooms_page: RoomsPage
 ) -> None:
     """
     Test that renaming a room to a letter-case variant of another room's number is rejected
@@ -350,7 +356,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
 
 @pytest.mark.regression
 def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
-    existing_room: Room, rooms_page: RoomsPage
+    existing_room: RoomResponse, rooms_page: RoomsPage
 ) -> None:
     """
     Test that a room does not clash with itself, so a case-only rename is saved

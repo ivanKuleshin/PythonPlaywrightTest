@@ -4,7 +4,8 @@ from playwright.sync_api import APIResponse
 
 from api.base_api import BaseApi
 from api.constants.endpoints import Endpoints
-from api.models.models import Booking, BookingRequest
+from api.models.requests.booking_request import BookingRequest
+from api.models.responses.booking_response import BookingResponse
 
 
 class CreateBookingApi(BaseApi):
@@ -12,7 +13,7 @@ class CreateBookingApi(BaseApi):
     Create a booking (open to guests, so no token)
     """
 
-    def create_booking(self, booking: BookingRequest) -> Booking:
+    def create_booking(self, booking: BookingRequest) -> BookingResponse:
         """
         Call POST /api/bookings and return the validated booking
 
@@ -22,4 +23,4 @@ class CreateBookingApi(BaseApi):
         response: APIResponse = self._check(
             self._request.post(Endpoints.BOOKINGS, data=booking.model_dump())
         )
-        return Booking.model_validate(response.json())
+        return BookingResponse.model_validate(response.json())

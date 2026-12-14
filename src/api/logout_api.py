@@ -2,7 +2,7 @@
 
 from api.base_api import BaseApi
 from api.constants.endpoints import Endpoints
-from api.models.models import LogoutResponse
+from api.models.responses.logout_response import LogoutResponse
 
 
 class LogoutApi(BaseApi):

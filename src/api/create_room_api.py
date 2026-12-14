@@ -4,7 +4,8 @@ from playwright.sync_api import APIResponse
 
 from api.base_api import BaseApi
 from api.constants.endpoints import Endpoints
-from api.models.models import Room, RoomRequest
+from api.models.requests.room_request import RoomRequest
+from api.models.responses.room_response import RoomResponse
 
 
 class CreateRoomApi(BaseApi):
@@ -12,7 +13,7 @@ class CreateRoomApi(BaseApi):
     Create a room as an admin
     """
 
-    def create_room(self, room: RoomRequest, token: str) -> Room:
+    def create_room(self, room: RoomRequest, token: str) -> RoomResponse:
         """
         Call POST /api/rooms and return the validated room
 
@@ -26,4 +27,4 @@ class CreateRoomApi(BaseApi):
                 headers={"Authorization": f"Bearer {token}"},
             )
         )
-        return Room.model_validate(response.json())
+        return RoomResponse.model_validate(response.json())

@@ -3,7 +3,7 @@
 from typing import Literal, Self
 from uuid import uuid4
 
-from api.models.models import UserRequest
+from api.models.requests.user_request import UserRequest
 
 _USERNAME_PREFIX: str = "recep-"
 _DEFAULT_PASSWORD: str = "recep-pass-1"

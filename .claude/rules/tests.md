@@ -15,7 +15,7 @@ paths:
       Test that POST /api/rooms creates a room
       """
 
-      room: Room = create_room_api.create_room(RoomBuilder().build())
+      room: RoomResponse = create_room_api.create_room(RoomBuilder().build())
   ```
 
 - Insert a blank line between the docstring and the first line of test code.

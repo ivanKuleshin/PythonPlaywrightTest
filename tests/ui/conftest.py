@@ -16,7 +16,12 @@ from api.delete_user_api import DeleteUserApi
 from api.get_room_by_number_api import GetRoomByNumberApi
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
-from api.models.models import Booking, BookingRequest, Room, RoomRequest, User, UserRequest
+from api.models.requests.booking_request import BookingRequest
+from api.models.requests.room_request import RoomRequest
+from api.models.requests.user_request import UserRequest
+from api.models.responses.booking_response import BookingResponse
+from api.models.responses.room_response import RoomResponse
+from api.models.responses.user_response import UserResponse
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
@@ -107,19 +112,19 @@ def created_room_numbers(api_request: APIRequestContext, auth_token: str) -> Ite
     for number in numbers:
         # a number that is not valid at all (such as spaces) is rejected with 422: nothing to delete
         with contextlib.suppress(NotFound, ValidationFailed):
-            room: Room = GetRoomByNumberApi(api_request).get_room(number)
+            room: RoomResponse = GetRoomByNumberApi(api_request).get_room(number)
             DeleteRoomApi(api_request).delete_room(room.id, auth_token)
 
 
 @pytest.fixture
 def existing_room(
     api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
-) -> Room:
+) -> RoomResponse:
     """
     Create a room through the API; it is deleted after the test unless the test deleted it
     """
 
-    room: Room = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    room: RoomResponse = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
     created_room_numbers.append(room.number)
     return room
 
@@ -127,12 +132,12 @@ def existing_room(
 @pytest.fixture
 def other_room(
     api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
-) -> Room:
+) -> RoomResponse:
     """
     Create a second room through the API, for tests that need two rooms
     """
 
-    room: Room = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    room: RoomResponse = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
     created_room_numbers.append(room.number)
     return room
 
@@ -140,7 +145,7 @@ def other_room(
 @pytest.fixture
 def detailed_room(
     api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
-) -> Room:
+) -> RoomResponse:
     """
     Create a room through the API with every field set to a non-default value
     """
@@ -155,21 +160,21 @@ def detailed_room(
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
         .build()
     )
-    room: Room = CreateRoomApi(api_request).create_room(request, auth_token)
+    room: RoomResponse = CreateRoomApi(api_request).create_room(request, auth_token)
     created_room_numbers.append(room.number)
     return room
 
 
 @pytest.fixture
 def booked_room(
-    api_request: APIRequestContext, auth_token: str, existing_room: Room
-) -> Iterator[Booking]:
+    api_request: APIRequestContext, auth_token: str, existing_room: RoomResponse
+) -> Iterator[BookingResponse]:
     """
     Book the existing room through the API and delete the booking before the room is deleted
     """
 
     booking_request: BookingRequest = BookingBuilder(existing_room.id).build()
-    booking: Booking = CreateBookingApi(api_request).create_booking(booking_request)
+    booking: BookingResponse = CreateBookingApi(api_request).create_booking(booking_request)
 
     yield booking
 
@@ -186,7 +191,7 @@ def receptionist(api_request: APIRequestContext, auth_token: str) -> Iterator[Us
     """
 
     user_request: UserRequest = UserBuilder().build()
-    user: User = CreateUserApi(api_request).create_user(user_request, auth_token)
+    user: UserResponse = CreateUserApi(api_request).create_user(user_request, auth_token)
 
     yield user_request
 

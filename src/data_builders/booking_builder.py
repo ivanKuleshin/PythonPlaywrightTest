@@ -3,7 +3,7 @@
 from typing import Self
 from uuid import uuid4
 
-from api.models.models import BookingRequest
+from api.models.requests.booking_request import BookingRequest
 
 _GUEST_NAME_PREFIX: str = "Guest-"
 
