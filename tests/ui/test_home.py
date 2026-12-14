@@ -61,6 +61,7 @@ def test_rooms_page_redirects_after_logout_on_home_page(rooms_page: RoomsPage, p
     home_page: HomePage = HomePage(page)
     home_page.open()
     home_page.header.logout()
+    PublicPageAssertions(home_page).has_signed_out_header()
 
     # When
     rooms_page.open()

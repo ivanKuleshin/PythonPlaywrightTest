@@ -57,6 +57,7 @@ def test_rooms_page_redirects_after_logout_on_about_page(
     # Given
     page: Page = logged_in_about_page.page
     logged_in_about_page.header.logout()
+    PublicPageAssertions(logged_in_about_page).has_signed_out_header()
 
     # When
     RoomsPage(page).open()

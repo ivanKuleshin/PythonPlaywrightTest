@@ -196,6 +196,7 @@ def test_back_after_logout_shows_the_login_page(rooms_page: RoomsPage, page: Pag
 
     # Given
     rooms_page.header.logout()
+    LoginPageAssertions(LoginPage(page)).has_usable_form()
 
     # When
     page.go_back()
@@ -213,6 +214,7 @@ def test_rooms_page_redirects_after_logout(rooms_page: RoomsPage, page: Page) ->
 
     # Given
     rooms_page.header.logout()
+    LoginPageAssertions(LoginPage(page)).has_usable_form()
 
     # When
     rooms_page.open()
@@ -393,7 +395,9 @@ def test_login_is_shared_with_a_new_tab(rooms_page: RoomsPage, context: BrowserC
 
 
 @pytest.mark.regression
-def test_logout_removes_the_token_cookie(rooms_page: RoomsPage, context: BrowserContext) -> None:
+def test_logout_removes_the_token_cookie(
+    rooms_page: RoomsPage, context: BrowserContext, page: Page
+) -> None:
     """
     Test that "Log out" removes the token cookie from the browser
     """
@@ -402,8 +406,9 @@ def test_logout_removes_the_token_cookie(rooms_page: RoomsPage, context: Browser
     rooms_page.header.logout()
 
     # Then
-    # Playwright has no web-first assertion for cookies; logout() already waited for the
-    # sign-in page, so the logout response has been handled and a plain check is safe here
+    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    # Playwright has no web-first assertion for cookies, so this plain check comes after the page
+    # check above, which waits until the server has answered the logout
     cookies: list[Cookie] = context.cookies(settings.base_url)
     assert [cookie for cookie in cookies if cookie["name"] == "token"] == []
 
@@ -421,6 +426,7 @@ def test_old_login_cookie_is_rejected_after_logout(
         cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
     ]
     rooms_page.header.logout()
+    LoginPageAssertions(LoginPage(page)).has_usable_form()
     # noinspection PyTypeChecker
     context.add_cookies(old_cookies)
 

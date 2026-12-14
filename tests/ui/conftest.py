@@ -8,6 +8,7 @@ from playwright.sync_api import APIRequestContext, Page, Playwright
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
 from assertions.login_page_assertions import LoginPageAssertions
+from assertions.public_page_assertions import PublicPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from pages.private.rooms_page import RoomsPage
@@ -28,7 +29,10 @@ def login_page(page: Page) -> Iterator[LoginPage]:
 
     yield login_page
 
-    HomePage(page).logout_if_signed_in()
+    # wait for the signed-out header, so the logout reaches the server before the browser closes
+    home_page: HomePage = HomePage(page)
+    if home_page.logout_if_signed_in():
+        PublicPageAssertions(home_page).has_signed_out_header()
 
 
 @pytest.fixture(scope="session")

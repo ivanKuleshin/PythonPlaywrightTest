@@ -2,6 +2,7 @@
 
 from playwright.sync_api import Locator, expect
 
+from assertions.header_assertions import HeaderAssertions
 from pages.private.rooms_page import RoomsPage
 
 TABLE_HEADERS: list[str] = [
@@ -32,13 +33,11 @@ class RoomsPageAssertions:
         Check the heading, the Home link, the theme toggle and the Log out button
         """
 
-        rooms_page: RoomsPage = self.rooms_page
-        expect(rooms_page.heading).to_be_visible()
-        expect(rooms_page.header.home_link).to_be_visible()
-        expect(rooms_page.header.theme_toggle).to_be_visible()
-        expect(rooms_page.header.theme_toggle).to_be_enabled()
-        expect(rooms_page.header.logout_button).to_be_visible()
-        expect(rooms_page.header.logout_button).to_be_enabled()
+        header: HeaderAssertions = HeaderAssertions(self.rooms_page.header)
+        expect(self.rooms_page.heading).to_be_visible()
+        header.has_home_link()
+        header.has_theme_toggle()
+        header.has_logout_button()
 
     def has_empty_form(self) -> None:
         """
