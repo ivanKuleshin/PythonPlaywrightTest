@@ -1,16 +1,30 @@
 """Fixtures for the browser UI tests."""
 
+import contextlib
 from collections.abc import Iterator
 
 import pytest
 from playwright.sync_api import APIRequestContext, Page, Playwright
 
+from api.constants.exceptions import NotFound, ValidationFailed
+from api.create_booking_api import CreateBookingApi
+from api.create_room_api import CreateRoomApi
+from api.create_user_api import CreateUserApi
+from api.delete_booking_api import DeleteBookingApi
+from api.delete_room_api import DeleteRoomApi
+from api.delete_user_api import DeleteUserApi
+from api.get_room_by_number_api import GetRoomByNumberApi
 from api.login_api import LoginApi
 from api.logout_api import LogoutApi
+from api.models.models import Booking, BookingRequest, Room, RoomRequest, User, UserRequest
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
+from data_builders.booking_builder import BookingBuilder
+from data_builders.room_builder import RoomBuilder
+from data_builders.user_builder import UserBuilder
+from pages.models.room_form_model import Amenity, RoomType
 from pages.private.rooms_page import RoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
@@ -67,3 +81,114 @@ def rooms_page(login_page: LoginPage, page: Page) -> RoomsPage:
     rooms_page: RoomsPage = RoomsPage(page)
     RoomsPageAssertions(rooms_page).is_ready()
     return rooms_page
+
+
+@pytest.fixture(scope="session")
+def api_request(playwright: Playwright) -> Iterator[APIRequestContext]:
+    """
+    One API context per worker for setup and cleanup calls; it sends tokens only as headers
+    """
+
+    request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
+    yield request
+    request.dispose()
+
+
+@pytest.fixture
+def created_room_numbers(api_request: APIRequestContext, auth_token: str) -> Iterator[list[str]]:
+    """
+    Collect the numbers of rooms a test creates through the UI and delete them afterwards
+    """
+
+    numbers: list[str] = []
+
+    yield numbers
+
+    for number in numbers:
+        # a number that is not valid at all (such as spaces) is rejected with 422: nothing to delete
+        with contextlib.suppress(NotFound, ValidationFailed):
+            room: Room = GetRoomByNumberApi(api_request).get_room(number)
+            DeleteRoomApi(api_request).delete_room(room.id, auth_token)
+
+
+@pytest.fixture
+def existing_room(
+    api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
+) -> Room:
+    """
+    Create a room through the API; it is deleted after the test unless the test deleted it
+    """
+
+    room: Room = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    created_room_numbers.append(room.number)
+    return room
+
+
+@pytest.fixture
+def other_room(
+    api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
+) -> Room:
+    """
+    Create a second room through the API, for tests that need two rooms
+    """
+
+    room: Room = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    created_room_numbers.append(room.number)
+    return room
+
+
+@pytest.fixture
+def detailed_room(
+    api_request: APIRequestContext, auth_token: str, created_room_numbers: list[str]
+) -> Room:
+    """
+    Create a room through the API with every field set to a non-default value
+    """
+
+    request: RoomRequest = (
+        RoomBuilder()
+        .with_type(RoomType.SUITE)
+        .with_price(250)
+        .with_accessible(True)
+        .with_description("Test room")
+        .with_max_guests(4)
+        .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
+        .build()
+    )
+    room: Room = CreateRoomApi(api_request).create_room(request, auth_token)
+    created_room_numbers.append(room.number)
+    return room
+
+
+@pytest.fixture
+def booked_room(
+    api_request: APIRequestContext, auth_token: str, existing_room: Room
+) -> Iterator[Booking]:
+    """
+    Book the existing room through the API and delete the booking before the room is deleted
+    """
+
+    booking_request: BookingRequest = BookingBuilder(existing_room.id).build()
+    booking: Booking = CreateBookingApi(api_request).create_booking(booking_request)
+
+    yield booking
+
+    with contextlib.suppress(NotFound):
+        DeleteBookingApi(api_request).delete_booking(booking.id, auth_token)
+
+
+@pytest.fixture
+def receptionist(api_request: APIRequestContext, auth_token: str) -> Iterator[UserRequest]:
+    """
+    Create a receptionist through the API and delete the user after the test.
+
+    Request it before `login_page`, so the browser signs out before the user is deleted.
+    """
+
+    user_request: UserRequest = UserBuilder().build()
+    user: User = CreateUserApi(api_request).create_user(user_request, auth_token)
+
+    yield user_request
+
+    with contextlib.suppress(NotFound):
+        DeleteUserApi(api_request).delete_user(user.id, auth_token)

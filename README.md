@@ -7,7 +7,7 @@ Playwright.
 
 The goal is to build a robust, maintainable, enterprise-grade TAF and to show best
 practices for UI and API test automation: layered architecture, page objects, typed API
-clients, test-data factories, reliable fixtures, reporting and CI.
+clients, test-data builders, reliable fixtures, reporting and CI.
 
 To do that without depending on public websites (which can be slow, change or go offline),
 the project ships its own **Hotel app** (`hotel_app/`). It is the system under test, so any

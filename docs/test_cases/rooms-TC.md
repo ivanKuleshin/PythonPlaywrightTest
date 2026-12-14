@@ -52,36 +52,36 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 
 ## Index
 
-| ID            | Title                                                        | Priority | Suite      |
-|---------------|--------------------------------------------------------------|----------|------------|
-| TC-ROOMS-001  | Add a room with all fields                                   | High     | smoke      |
-| TC-ROOMS-002  | Add a room with only required fields uses defaults           | Medium   | regression |
-| TC-ROOMS-003  | Add rooms at the limits of every field                       | Medium   | regression |
-| TC-ROOMS-004  | Invalid values are rejected and the input is kept            | High     | regression |
-| TC-ROOMS-005  | Empty form shows an error                                    | Medium   | regression |
-| TC-ROOMS-006  | Duplicate room number is rejected                            | High     | regression |
-| TC-ROOMS-007  | Description with markup and special characters stays text    | Medium   | regression |
-| TC-ROOMS-008  | Rooms and amenities persist after reload                     | Medium   | regression |
-| TC-ROOMS-009  | Enter key in the form submits it                             | Low      | regression |
-| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression |
-| TC-ROOMS-011  | Edit dialog opens prefilled                                  | High     | smoke      |
-| TC-ROOMS-012  | Saving an edit updates the row                               | High     | smoke      |
-| TC-ROOMS-013  | Cancel discards the edit                                     | Medium   | regression |
-| TC-ROOMS-014  | Escape discards the edit                                     | Medium   | regression |
-| TC-ROOMS-015  | Invalid edit shows an error in the dialog and can be fixed   | Medium   | regression |
-| TC-ROOMS-016  | Renaming a room to an existing number is rejected            | Medium   | regression |
-| TC-ROOMS-017  | Delete a room                                                | High     | smoke      |
-| TC-ROOMS-018  | A room with a booking cannot be deleted                      | High     | regression |
-| TC-ROOMS-019  | Deleting a room already deleted in another tab               | -        | Retired    |
-| TC-ROOMS-020  | Receptionist sees the rooms read-only                        | High     | regression |
-| TC-ROOMS-021  | Signed-out visit redirects to sign-in                        | High     | smoke      |
-| TC-ROOMS-022  | Keyboard: Tab order and Edit dialog                          | Medium   | regression |
-| TC-ROOMS-023  | Narrow viewport (375 px)                                     | -        | Retired    |
-| TC-ROOMS-024  | Dark color scheme is readable                                | Low      | regression |
-| TC-ROOMS-025  | Room number is unique regardless of letter case        | High     | regression |
-| TC-ROOMS-026  | Empty state when there are no rooms                    | Medium   | regression |
-| TC-ROOMS-027  | Dismissing the delete confirmation keeps the room      | Medium   | regression |
-| TC-ROOMS-028  | Room lookup by number ignores letter case              | Medium   | regression |
+| ID            | Title                                                        | Priority | Suite      | Automated |
+|---------------|--------------------------------------------------------------|----------|------------|-----------|
+| TC-ROOMS-001  | Add a room with all fields                                   | High     | smoke      | Yes |
+| TC-ROOMS-002  | Add a room with only required fields uses defaults           | Medium   | regression | No |
+| TC-ROOMS-003  | Add rooms at the limits of every field                       | Medium   | regression | No |
+| TC-ROOMS-004  | Invalid values are rejected and the input is kept            | High     | regression | Yes |
+| TC-ROOMS-005  | Empty form shows an error                                    | Medium   | regression | No |
+| TC-ROOMS-006  | Duplicate room number is rejected                            | High     | regression | Yes |
+| TC-ROOMS-007  | Description with markup and special characters stays text    | Medium   | regression | No |
+| TC-ROOMS-008  | Rooms and amenities persist after reload                     | Medium   | regression | No |
+| TC-ROOMS-009  | Enter key in the form submits it                             | Low      | regression | No |
+| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression | No |
+| TC-ROOMS-011  | Edit dialog opens prefilled                                  | High     | smoke      | Yes |
+| TC-ROOMS-012  | Saving an edit updates the row                               | High     | smoke      | Yes |
+| TC-ROOMS-013  | Cancel discards the edit                                     | Medium   | regression | No |
+| TC-ROOMS-014  | Escape discards the edit                                     | Medium   | regression | No |
+| TC-ROOMS-015  | Invalid edit shows an error in the dialog and can be fixed   | Medium   | regression | No |
+| TC-ROOMS-016  | Renaming a room to an existing number is rejected            | Medium   | regression | No |
+| TC-ROOMS-017  | Delete a room                                                | High     | smoke      | Yes |
+| TC-ROOMS-018  | A room with a booking cannot be deleted                      | High     | regression | Yes |
+| TC-ROOMS-019  | Deleting a room already deleted in another tab               | -        | Retired    | - |
+| TC-ROOMS-020  | Receptionist sees the rooms read-only                        | High     | regression | Yes |
+| TC-ROOMS-021  | Signed-out visit redirects to sign-in                        | High     | smoke      | Yes |
+| TC-ROOMS-022  | Keyboard: Tab order and Edit dialog                          | Medium   | regression | No |
+| TC-ROOMS-023  | Narrow viewport (375 px)                                     | -        | Retired    | - |
+| TC-ROOMS-024  | Dark color scheme is readable                                | Low      | regression | No |
+| TC-ROOMS-025  | Room number is unique regardless of letter case        | High     | regression | Yes |
+| TC-ROOMS-026  | Empty state when there are no rooms                    | Medium   | regression | No |
+| TC-ROOMS-027  | Dismissing the delete confirmation keeps the room      | Medium   | regression | No |
+| TC-ROOMS-028  | Room lookup by number ignores letter case              | Medium   | regression | No |
 
 ---
 
@@ -93,7 +93,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                            |
 | Source     | README (Rooms page) and Observed                 |
 | Technique  | CRUD                                             |
-| Automation | Not automated                                    |
+| Automation | Automated by `test_add_room_with_all_fields` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -187,7 +187,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                   |
 | Source     | README (Business rules, error format `<Field>: <message>`) and Observed |
 | Technique  | Equivalence partitioning, boundary values    |
-| Automation | Not automated                                |
+| Automation | Automated, all rows (`tests/ui/test_rooms.py`, `test_invalid_room_is_rejected_and_input_is_kept`) |
 
 ### Preconditions
 
@@ -256,7 +256,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                 |
 | Suite      | regression                           |
 | Source     | README (Business rules: unique number) |
-| Automation | Not automated                        |
+| Automation | Automated by `test_duplicate_room_number_is_rejected` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -397,7 +397,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                     |
 | Suite      | smoke                                    |
 | Source     | README (Rooms page) and Observed         |
-| Automation | Not automated                            |
+| Automation | Automated by `test_edit_dialog_opens_prefilled` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -425,7 +425,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                    |
 | Source     | README (Rooms page) and Observed         |
 | Technique  | CRUD                                     |
-| Automation | Not automated                            |
+| Automation | Automated by `test_saved_edit_updates_the_row` (`tests/ui/test_rooms.py`); step 5 (reload) not automated |
 
 ### Preconditions
 
@@ -562,7 +562,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                    |
 | Source     | README (Rooms page, confirm dialog) and Observed |
 | Technique  | CRUD                                     |
-| Automation | Not automated                            |
+| Automation | Automated by `test_delete_room` (`tests/ui/test_rooms.py`); step 3 (reload) not automated |
 
 ### Preconditions
 
@@ -589,7 +589,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                                   |
 | Suite      | regression                                             |
 | Source     | README (DELETE 409 if the room has bookings); text Observed |
-| Automation | Not automated                                          |
+| Automation | Automated: step 1 by `test_room_with_booking_cannot_be_deleted`, step 2 by `test_room_can_be_deleted_after_its_booking_is_deleted` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -618,7 +618,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Suite      | regression                                             |
 | Source     | README (Rooms page, Roles and permissions)             |
 | Technique  | Decision table                                         |
-| Automation | Not automated                                          |
+| Automation | Automated by `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -648,7 +648,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Priority   | High                                     |
 | Suite      | smoke                                    |
 | Source     | README (Pages)                           |
-| Automation | Not automated                            |
+| Automation | Automated by `test_signed_out_visitor_is_sent_to_login` (`tests/ui/test_login.py`) |
 
 ### Preconditions
 
@@ -728,7 +728,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Suite      | regression                                                  |
 | Source     | Requirement: numbers are compared ignoring letter case (user), also in README |
 | Technique  | Equivalence partitioning                                    |
-| Automation | Not automated                                               |
+| Automation | Automated: step 1 by `test_room_number_is_unique_ignoring_letter_case_when_adding`, step 2 by `test_renaming_a_room_to_another_numbers_case_variant_is_rejected`, step 3 by `test_room_can_be_renamed_to_its_own_number_in_another_letter_case` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 

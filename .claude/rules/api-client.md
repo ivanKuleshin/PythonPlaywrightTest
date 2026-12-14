@@ -11,7 +11,7 @@ paths:
 - **Paths live only in `src/api/constants/endpoints.py`** (`Endpoints.LOGIN`, `Endpoints.ROOM.format(id=room_id)`). Never write a path string in a client or a test; add a new path there first.
 - **Playwright only**: requests go through `APIRequestContext` (`playwright.request.new_context(base_url=settings.base_url)`). Do not add `requests` or `httpx`.
 - The caller creates the context and disposes it (`request.dispose()`, in a `finally` or fixture finalizer). Clients never create or dispose it.
-- Describe requests and responses with Pydantic models in `src/api/models/models.py`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
+- Describe requests and responses with Pydantic models in `src/api/models/models.py`. They are plain models: valid test instances come from the builders in `src/data_builders/` (see `test-data.md`), never from code in `src/api/`. Write them yourself from `hotel_app/README.md`; never import `hotel_app.models` (the tests are an independent oracle).
 - Validate every successful response against its model (`Room.model_validate(response.json())`). A schema change then fails loudly in the client.
 - Map error statuses to exceptions in `BaseApi._check` (`Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `ValidationFailed` 422; all subclass `ApiError`, `src/api/constants/exceptions.py`). Negative tests check with `pytest.raises(Conflict)`.
 - Clients hold no assertions beyond schema validation and status mapping; test outcomes are checked in tests.

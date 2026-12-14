@@ -1,7 +1,11 @@
 """Page object for the Hotel app rooms page (/admin/rooms)."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Dialog, Locator, Page, Response
 
+from api.constants.endpoints import Endpoints
+from pages.components.edit_room_dialog import EditRoomDialog
+from pages.components.room_form import RoomFormFields
+from pages.models.room_form_model import RoomForm
 from pages.models.room_model import RoomRowModel
 from pages.private.private_page import PrivatePage
 
@@ -18,20 +22,15 @@ class RoomsPage(PrivatePage):
 
         self.heading: Locator = page.get_by_role("heading", name="Rooms")
 
-        # add-room form
-        self.number_input: Locator = page.get_by_label("Number")
-        self.type_select: Locator = page.get_by_label("Type")
-        self.price_input: Locator = page.get_by_label("Price")
-        self.accessible_checkbox: Locator = page.get_by_label("Accessible")
-        self.description_input: Locator = page.get_by_label("Description")
-        self.max_guests_input: Locator = page.get_by_label("Max guests")
-        self.amenities_group: Locator = page.get_by_role("group", name="Amenities")
-        self.amenity_checkboxes: Locator = self.amenities_group.get_by_role("checkbox")
-        self.add_button: Locator = page.get_by_role("button", name="Add room")
-        self.error: Locator = page.get_by_role("alert")
+        # CSS: #room-form. Scoped, because the Edit dialog repeats these labels.
+        self.form: RoomFormFields = RoomFormFields(page.locator("//form[@id='room-form']"))
+        self.add_button: Locator = self.form.root.get_by_role("button", name="Add room")
+        # CSS: #error. The open Edit dialog has its own alert, so the role alone would match twice.
+        self.error: Locator = page.locator("//p[@id='error']")
         self.status: Locator = page.get_by_role("status")
+        self.edit_dialog: EditRoomDialog = EditRoomDialog(page)
 
-        # reservation table
+        # rooms table
         self.table: Locator = page.get_by_role("table")
 
     # actions
@@ -43,25 +42,52 @@ class RoomsPage(PrivatePage):
 
         self.page.goto(f"{self.PATH}?{query}" if query else self.PATH)
 
-    def add_room(
-        self, number: str, room_type: str, price: int | str, *, accessible: bool = False
-    ) -> None:
+    def add_room(self, form: RoomForm) -> None:
         """
         Fill in the add-room form and submit it
         """
 
-        self.number_input.fill(number)
-        self.type_select.select_option(room_type)
-        self.price_input.fill(str(price))
-        self.accessible_checkbox.set_checked(accessible)
+        self.form.fill(form)
         self.add_button.click()
 
-    def delete_room(self, number: str) -> None:
+    def open_editor(self, number: str) -> None:
         """
-        Click "Delete" in the row of the room with this number
+        Click "Edit" in the row of the room with this number
         """
 
-        self.get_delete_button(number).click()
+        self.get_edit_button(number).click()
+
+    def edit_room(self, number: str, form: RoomForm) -> None:
+        """
+        Open the Edit dialog of the room, set every field to the form and click "Save"
+        """
+
+        self.open_editor(number)
+        self.edit_dialog.fill(form)
+        self.edit_dialog.save()
+
+    def delete_room(self, number: str, *, accept: bool = True) -> str:
+        """
+        Click "Delete" in the row of the room, answer the browser confirm and return its text
+        """
+
+        messages: list[str] = []
+
+        def answer(dialog: Dialog) -> None:
+            messages.append(dialog.message)
+            if accept:
+                dialog.accept()
+            else:
+                dialog.dismiss()
+
+        self.page.once("dialog", answer)
+        if not accept:
+            self.get_delete_button(number).click()
+            return messages[0]
+        # wait for the server's answer, so a following step cannot overtake the request
+        with self.page.expect_response(self._is_delete_room_response):
+            self.get_delete_button(number).click()
+        return messages[0]
 
     # getters
 
@@ -74,12 +100,12 @@ class RoomsPage(PrivatePage):
             has=self.page.get_by_role("cell", name=number, exact=True)
         )
 
-    def get_amenity_checkbox(self, amenity: str) -> Locator:
+    def get_edit_button(self, number: str) -> Locator:
         """
-        Return the checkbox of this amenity in the add-room form
+        Return the "Edit" button in the row of the room with this number
         """
 
-        return self.amenities_group.get_by_role("checkbox", name=amenity, exact=True)
+        return self.get_row(number).get_by_role("button", name="Edit")
 
     def get_delete_button(self, number: str) -> Locator:
         """
@@ -103,6 +129,10 @@ class RoomsPage(PrivatePage):
         headers: list[str] = self._get_table_headers()
         data_rows: Locator = self.table.get_by_role("row").filter(has=self.page.get_by_role("cell"))
         return [self._to_model(headers, row) for row in data_rows.all()]
+
+    @staticmethod
+    def _is_delete_room_response(response: Response) -> bool:
+        return response.request.method == "DELETE" and Endpoints.ROOMS in response.url
 
     def _get_table_headers(self) -> list[str]:
         return self.table.get_by_role("columnheader").all_inner_texts()

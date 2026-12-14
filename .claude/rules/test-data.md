@@ -1,13 +1,23 @@
 ---
 paths:
-  - "src/data/**/*.py"
+  - "src/data_builders/**/*.py"
 ---
 
-# Test data factories
+# Test data builders
 
-- Factories return models from `src/api/models/models.py` with valid defaults, and accept keyword overrides: `a_room(price=1)`, `a_booking(room_id=..., checkin=...)`.
-- Every value that must be unique (room number) is generated per call, for example `"R-" + uuid4().hex[:8]`. Stay inside the spec limits: room number 1–10 characters of letters, digits and `-`; guest name 2–60 characters.
+**Approach:** a model describes a shape (no logic); a builder makes instances of it. API models live in `src/api/models/`, UI models in `src/pages/models/`, builders in `src/data_builders/`. Tests and fixtures use builders; models never know about builders.
+
+- One fluent builder class per entity, in `src/data_builders/<entity>_builder.py`: `RoomBuilder`, `BookingBuilder`, `UserBuilder`. A new builder already holds valid defaults; `with_*` methods change one value and return the builder, so calls chain.
+- `build()` returns the API model from `src/api/models/models.py`. `RoomBuilder` also has `build_form()`, which returns the UI model `RoomForm` from `src/pages/models/`, and `RoomBuilder.from_room(room)` to describe a room that already exists.
+
+  ```python
+  room: RoomRequest = RoomBuilder().with_price(250).build()
+  form: RoomForm = RoomBuilder.from_room(existing_room).with_number(variant).build_form()
+  ```
+
+- Builders make valid data only. For a wrong value typed in the UI (an empty price), change the built form with `dataclasses.replace(RoomBuilder().build_form(), price="")`.
+- Every value that must be unique (room number, guest name, username) is generated once per builder, for example `"R-" + uuid4().hex[:8]`, so `build()` and `build_form()` of one builder describe the same room. Stay inside the spec limits: room number 1–10 characters of letters, digits and `-`; guest name 2–60 characters.
 - Never use module-level counters, `random` with a fixed seed, or timestamps for uniqueness: they repeat across xdist workers.
-- Keep spec constants (room types, price range, name lengths) copied in `src/data/`, never imported from `hotel_app`.
-- Boundary and invalid values for negative tests are named constants or factory helpers (`MAX_PRICE`, `too_long_room_number()`), not literals scattered in tests.
-- Factories only build data. Creating it in the app and cleaning it up is the job of fixtures.
+- Keep spec limits copied from `hotel_app/README.md` in `src/data_builders/` (`room_constants.py`), never imported from `hotel_app`. Boundary and invalid values for negative tests are named constants there too (`MAX_PRICE`, `TOO_LONG_ROOM_NUMBER`), not literals scattered in tests.
+- Dependency direction: `src/data_builders/` may import `src/api/models/` and `src/pages/models/`. `src/api/`, `src/pages/` and `src/assertions/` never import `src/data_builders/`.
+- Builders only build data. Creating it in the app and cleaning it up is the job of fixtures.

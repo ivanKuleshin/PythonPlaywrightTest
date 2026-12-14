@@ -1,0 +1,29 @@
+"""Client for POST /api/rooms."""
+
+from playwright.sync_api import APIResponse
+
+from api.base_api import BaseApi
+from api.constants.endpoints import Endpoints
+from api.models.models import Room, RoomRequest
+
+
+class CreateRoomApi(BaseApi):
+    """
+    Create a room as an admin
+    """
+
+    def create_room(self, room: RoomRequest, token: str) -> Room:
+        """
+        Call POST /api/rooms and return the validated room
+
+        Raises Conflict for a duplicate number and Unauthorized or Forbidden for a bad token.
+        """
+
+        response: APIResponse = self._check(
+            self._request.post(
+                Endpoints.ROOMS,
+                data=room.model_dump(),
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        )
+        return Room.model_validate(response.json())

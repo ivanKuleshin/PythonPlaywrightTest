@@ -31,16 +31,22 @@
   │   ├── reports/
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── playwright-results/      # Traces and screenshots of failed tests
-  ├── src/                         # Framework code (planned: data/)
+  ├── src/                         # Framework code
   │   ├── api/                     # API clients and base client
   │   │   ├── constants/           # Endpoint paths and API exceptions
   │   │   └── models/              # Pydantic request and response models
-  │   ├── assertions/
-  │   └── pages/                   # Page objects, header components (components/), page data models
+  │   ├── assertions/              # Reusable web-first checks, one class per page or component
+  │   ├── data_builders/           # Builders that make test data, and spec constants
+  │   └── pages/                   # Page objects, components (components/), UI models (models/)
   └── tests/                       # UI tests (planned: api/, e2e/)
   ```
 
-- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from factories. API clients use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
+  - API models (`RoomRequest`, `Room`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
+  - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`build_form()` the UI model). Spec limits and invalid values are named constants there too.
+  - Dependency direction: `data_builders/` imports the model folders; `api/`, `pages/` and `assertions/` never import `data_builders/`. Tests and fixtures use the builders. Fixtures create the data in the app and clean it up.
+  - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
 - API exceptions are in `src/api/constants/exceptions.py` and request/response models are in `src/api/models/models.py`; import them as `from api.constants.exceptions import ...` and `from api.models.models import ...`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.
 - `.deprecated/tests/.env` holds the legacy `MY_TOKEN`; `login_state.json` holds browser login state. Both are git-ignored. Never commit or print secrets.
@@ -102,7 +108,7 @@ The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwrig
 
 ## Repository conventions
 
-- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
+- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data_builders/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.public.login_page import LoginPage`, not `from src....`.
 - `docs/` is for learning materials, general explanations of tools and concepts, and command references. Describe how this repository works, including its CI and setup, in `AGENTS.md` instead; keep the Hotel app's specification in `hotel_app/README.md`.
 - Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`; Pydantic models in `docs/PYDANTIC.md`.
