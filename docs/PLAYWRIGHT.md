@@ -126,7 +126,8 @@ uv run playwright show-trace trace.zip        # open the trace viewer
 
 - Stop tracing with `context.tracing.stop()` (or it is saved on failure with
   the pytest option below). Tracing without `path=` discards the data.
-- With pytest, use the `--tracing` flag. It is `off` by default.
+- With pytest, use the `--tracing` flag. The plugin defaults to `off`, although
+  a project can change that default.
 
 ```sh
 uv run pytest --tracing=on                  # keep a trace for every test
@@ -136,6 +137,29 @@ uv run pytest --tracing=retain-on-failure --output=test-results   # choose the f
 
 - `retain-on-failure` records every test but deletes the trace of passing
   tests, so you only get files for failures. This is the usual choice for CI.
+
+### Run tests and view traces
+
+After setup and starting the Hotel app (see `AGENTS.md`), run two tests and
+keep their traces:
+
+```sh
+.venv/bin/pytest -o addopts= --tracing=on \
+  tests/ui/test_about.py -k "signed_in_user_sees or signed_out_visitor_sees"
+```
+
+`-o addopts=` clears the configured options, so the tests run headlessly.
+`-k` selects tests by name.
+
+Find a trace and replace the path below with one from the output:
+
+```sh
+find resources/playwright-results -name trace.zip
+.venv/bin/playwright show-trace path/to/trace.zip
+```
+
+Each test has a separate trace. Open traces one at a time or in separate
+viewer windows; Trace Viewer does not list all pytest runs like TypeScript UI mode.
 
 ## Timeouts
 
