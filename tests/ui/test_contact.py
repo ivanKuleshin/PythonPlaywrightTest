@@ -23,12 +23,12 @@ def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> Non
     """
 
     # When
-    contact: ContactPage = ContactPage(page)
-    contact.open()
+    contact_page: ContactPage = ContactPage(page)
+    contact_page.open()
 
     # Then
-    expect(contact.heading).to_have_text(_CONTACT_US_HEADING)
-    PublicPageAssertions(contact).has_signed_in_header()
+    expect(contact_page.heading).to_have_text(_CONTACT_US_HEADING)
+    PublicPageAssertions(contact_page).has_signed_in_header()
 
 
 @pytest.mark.regression
@@ -41,15 +41,15 @@ def test_logout_on_contact_page_keeps_the_page_and_restores_the_signed_out_heade
     """
 
     # Given
-    contact: ContactPage = ContactPage(page)
-    contact.open()
+    contact_page: ContactPage = ContactPage(page)
+    contact_page.open()
 
     # When
-    contact.header.logout()
+    contact_page.header.logout()
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, ContactPage.PATH))
-    PublicPageAssertions(contact).has_signed_out_header()
+    PublicPageAssertions(contact_page).has_signed_out_header()
 
 
 @pytest.mark.regression
@@ -61,9 +61,9 @@ def test_rooms_page_redirects_after_logout_on_contact_page(
     """
 
     # Given
-    contact: ContactPage = ContactPage(page)
-    contact.open()
-    contact.header.logout()
+    contact_page: ContactPage = ContactPage(page)
+    contact_page.open()
+    contact_page.header.logout()
 
     # When
     rooms_page.open()
@@ -79,9 +79,9 @@ def test_signed_out_visitor_sees_sign_in_on_contact_page(page: Page) -> None:
     """
 
     # When
-    contact: ContactPage = ContactPage(page)
-    contact.open()
+    contact_page: ContactPage = ContactPage(page)
+    contact_page.open()
 
     # Then
-    expect(contact.heading).to_have_text(_CONTACT_US_HEADING)
-    PublicPageAssertions(contact).has_signed_out_header()
+    expect(contact_page.heading).to_have_text(_CONTACT_US_HEADING)
+    PublicPageAssertions(contact_page).has_signed_out_header()

@@ -32,54 +32,54 @@ class RoomsPageAssertions:
         Check the heading, the Home link, the theme toggle and the Log out button
         """
 
-        rooms: RoomsPage = self.rooms_page
-        expect(rooms.heading).to_be_visible()
-        expect(rooms.header.home_link).to_be_visible()
-        expect(rooms.header.theme_toggle).to_be_visible()
-        expect(rooms.header.theme_toggle).to_be_enabled()
-        expect(rooms.header.logout_button).to_be_visible()
-        expect(rooms.header.logout_button).to_be_enabled()
+        rooms_page: RoomsPage = self.rooms_page
+        expect(rooms_page.heading).to_be_visible()
+        expect(rooms_page.header.home_link).to_be_visible()
+        expect(rooms_page.header.theme_toggle).to_be_visible()
+        expect(rooms_page.header.theme_toggle).to_be_enabled()
+        expect(rooms_page.header.logout_button).to_be_visible()
+        expect(rooms_page.header.logout_button).to_be_enabled()
 
     def has_empty_form(self) -> None:
         """
         Check that the add-room form is usable and holds its default values
         """
 
-        rooms: RoomsPage = self.rooms_page
-        expect(rooms.number_input).to_be_visible()
-        expect(rooms.number_input).to_be_editable()
-        expect(rooms.number_input).to_have_value("")
+        rooms_page: RoomsPage = self.rooms_page
+        expect(rooms_page.number_input).to_be_visible()
+        expect(rooms_page.number_input).to_be_editable()
+        expect(rooms_page.number_input).to_have_value("")
 
-        expect(rooms.type_select).to_be_visible()
-        expect(rooms.type_select).to_be_enabled()
-        expect(rooms.type_select).to_have_value("Double")
+        expect(rooms_page.type_select).to_be_visible()
+        expect(rooms_page.type_select).to_be_enabled()
+        expect(rooms_page.type_select).to_have_value("Double")
 
-        expect(rooms.price_input).to_be_visible()
-        expect(rooms.price_input).to_be_editable()
-        expect(rooms.price_input).to_have_value("")
+        expect(rooms_page.price_input).to_be_visible()
+        expect(rooms_page.price_input).to_be_editable()
+        expect(rooms_page.price_input).to_have_value("")
 
-        expect(rooms.accessible_checkbox).to_be_visible()
-        expect(rooms.accessible_checkbox).to_be_enabled()
-        expect(rooms.accessible_checkbox).not_to_be_checked()
+        expect(rooms_page.accessible_checkbox).to_be_visible()
+        expect(rooms_page.accessible_checkbox).to_be_enabled()
+        expect(rooms_page.accessible_checkbox).not_to_be_checked()
 
-        expect(rooms.description_input).to_be_visible()
-        expect(rooms.description_input).to_be_editable()
-        expect(rooms.description_input).to_have_value("")
+        expect(rooms_page.description_input).to_be_visible()
+        expect(rooms_page.description_input).to_be_editable()
+        expect(rooms_page.description_input).to_have_value("")
 
-        expect(rooms.max_guests_input).to_be_visible()
-        expect(rooms.max_guests_input).to_be_editable()
-        expect(rooms.max_guests_input).to_have_value(DEFAULT_MAX_GUESTS)
+        expect(rooms_page.max_guests_input).to_be_visible()
+        expect(rooms_page.max_guests_input).to_be_editable()
+        expect(rooms_page.max_guests_input).to_have_value(DEFAULT_MAX_GUESTS)
 
         # exactly these amenities, none of them checked
-        expect(rooms.amenity_checkboxes).to_have_count(len(AMENITIES))
+        expect(rooms_page.amenity_checkboxes).to_have_count(len(AMENITIES))
         for amenity in AMENITIES:
-            checkbox: Locator = rooms.get_amenity_checkbox(amenity)
+            checkbox: Locator = rooms_page.get_amenity_checkbox(amenity)
             expect(checkbox).to_be_visible()
             expect(checkbox).to_be_enabled()
             expect(checkbox).not_to_be_checked()
 
-        expect(rooms.add_button).to_be_visible()
-        expect(rooms.add_button).to_be_enabled()
+        expect(rooms_page.add_button).to_be_visible()
+        expect(rooms_page.add_button).to_be_enabled()
 
     def has_no_messages(self) -> None:
         """

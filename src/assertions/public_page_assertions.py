@@ -22,6 +22,7 @@ class PublicPageAssertions:
         expect(self.public_page.header.logout_button).to_be_enabled()
         expect(self.public_page.header.rooms_link).to_be_visible()
         expect(self.public_page.header.sign_in_link).to_have_count(0)
+        expect(self.public_page.header.sign_in_link).not_to_be_visible()
 
     def has_signed_out_header(self) -> None:
         """

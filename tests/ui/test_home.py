@@ -22,12 +22,12 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
     """
 
     # When
-    home: HomePage = HomePage(page)
-    home.open()
+    home_page: HomePage = HomePage(page)
+    home_page.open()
 
     # Then
-    HomePageAssertions(home).is_ready()
-    PublicPageAssertions(home).has_signed_in_header()
+    HomePageAssertions(home_page).is_ready()
+    PublicPageAssertions(home_page).has_signed_in_header()
 
 
 @pytest.mark.regression
@@ -40,15 +40,15 @@ def test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header(
     """
 
     # Given
-    home: HomePage = HomePage(page)
-    home.open()
+    home_page: HomePage = HomePage(page)
+    home_page.open()
 
     # When
-    home.header.logout()
+    home_page.header.logout()
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
-    PublicPageAssertions(home).has_signed_out_header()
+    PublicPageAssertions(home_page).has_signed_out_header()
 
 
 @pytest.mark.regression
@@ -58,9 +58,9 @@ def test_rooms_page_redirects_after_logout_on_home_page(rooms_page: RoomsPage, p
     """
 
     # Given
-    home: HomePage = HomePage(page)
-    home.open()
-    home.header.logout()
+    home_page: HomePage = HomePage(page)
+    home_page.open()
+    home_page.header.logout()
 
     # When
     rooms_page.open()
@@ -76,12 +76,12 @@ def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
     """
 
     # When
-    home: HomePage = HomePage(page)
-    home.open()
+    home_page: HomePage = HomePage(page)
+    home_page.open()
 
     # Then
-    HomePageAssertions(home).is_ready()
-    PublicPageAssertions(home).has_signed_out_header()
+    HomePageAssertions(home_page).is_ready()
+    PublicPageAssertions(home_page).has_signed_out_header()
 
 
 @pytest.mark.smoke
@@ -94,10 +94,10 @@ def test_staff_home_link_opens_the_public_home_page(rooms_page: RoomsPage, page:
     rooms_page.header.open_home()
 
     # Then
-    home: HomePage = HomePage(page)
+    home_page: HomePage = HomePage(page)
     expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
-    HomePageAssertions(home).is_ready()
-    PublicPageAssertions(home).has_signed_in_header()
+    HomePageAssertions(home_page).is_ready()
+    PublicPageAssertions(home_page).has_signed_in_header()
 
 
 @pytest.mark.smoke
@@ -107,11 +107,11 @@ def test_search_on_home_page_shows_the_number_of_available_rooms(page: Page) -> 
     """
 
     # Given
-    home: HomePage = HomePage(page)
-    home.open()
+    home_page: HomePage = HomePage(page)
+    home_page.open()
 
     # When
-    home.search()
+    home_page.search()
 
     # Then
-    HomePageAssertions(home).has_search_result()
+    HomePageAssertions(home_page).has_search_result()

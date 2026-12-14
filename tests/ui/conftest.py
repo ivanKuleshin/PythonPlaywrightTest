@@ -22,11 +22,11 @@ def login_page(page: Page) -> Iterator[LoginPage]:
     After the test, log out if the browser is still signed in.
     """
 
-    login: LoginPage = LoginPage(page)
-    login.open()
-    LoginPageAssertions(login).is_ready()
+    login_page: LoginPage = LoginPage(page)
+    login_page.open()
+    LoginPageAssertions(login_page).is_ready()
 
-    yield login
+    yield login_page
 
     HomePage(page).logout_if_signed_in()
 
@@ -59,7 +59,7 @@ def rooms_page(login_page: LoginPage, page: Page) -> RoomsPage:
     Sign in through the form with a login of the test's own and wait for the rooms page
     """
 
-    login_page.login(settings.admin_username, settings.admin_password)
-    rooms: RoomsPage = RoomsPage(page)
-    RoomsPageAssertions(rooms).is_ready()
-    return rooms
+    login_page.login()
+    rooms_page: RoomsPage = RoomsPage(page)
+    RoomsPageAssertions(rooms_page).is_ready()
+    return rooms_page

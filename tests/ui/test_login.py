@@ -111,14 +111,14 @@ def test_signed_out_visitor_is_sent_to_login(page: Page, query: str) -> None:
     """
 
     # Given
-    rooms: RoomsPage = RoomsPage(page)
+    rooms_page: RoomsPage = RoomsPage(page)
 
     # When
-    rooms.open(query)
+    rooms_page.open(query)
 
     # Then
     LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
-    expect(rooms.table).to_have_count(0)
+    expect(rooms_page.table).to_have_count(0)
 
 
 @pytest.mark.smoke
@@ -382,14 +382,14 @@ def test_login_is_shared_with_a_new_tab(rooms_page: RoomsPage, context: BrowserC
     """
 
     # Given
-    new_rooms: RoomsPage = RoomsPage(context.new_page())
+    new_rooms_page: RoomsPage = RoomsPage(context.new_page())
 
     # When
-    new_rooms.open()
+    new_rooms_page.open()
 
     # Then
-    expect(new_rooms.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(new_rooms).has_table()
+    expect(new_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(new_rooms_page).has_table()
 
 
 @pytest.mark.regression
@@ -443,11 +443,11 @@ def test_login_page_redirects_signed_in_user_to_rooms(page: Page) -> None:
     """
 
     # When
-    login: LoginPage = LoginPage(page)
-    login.open()
+    login_page: LoginPage = LoginPage(page)
+    login_page.open()
 
     # Then
     # the header goes first: the URL check alone passes at once while the page is still /login
     RoomsPageAssertions(RoomsPage(page)).has_header()
-    expect(login.username_input).to_have_count(0)
+    expect(login_page.username_input).to_have_count(0)
     expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
