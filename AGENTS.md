@@ -32,7 +32,8 @@
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── playwright-results/      # Traces and screenshots of failed tests
   ├── src/                         # Framework code
-  │   ├── api/                     # API clients and base client
+  │   ├── api/
+  │   │   ├── clients/             # API clients (one per endpoint) and the base client
   │   │   ├── constants/           # Endpoint paths and API exceptions
   │   │   └── models/              # Pydantic models: requests/ and responses/, one class per file
   │   ├── assertions/              # Reusable web-first checks, one class per page or component
@@ -41,9 +42,9 @@
   └── tests/                       # UI tests (planned: api/, e2e/)
   ```
 
-- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
-  - API models (`RoomRequest`, `Room`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
+  - API models (`RoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
   - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`build_form()` the UI model). Spec limits and invalid values are named constants there too.
   - Dependency direction: `data_builders/` imports the model folders; `api/`, `pages/` and `assertions/` never import `data_builders/`. Tests and fixtures use the builders. Fixtures create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.

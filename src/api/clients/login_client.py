@@ -1,12 +1,12 @@
 """Client for POST /api/auth/login."""
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.requests.login_request import LoginRequest
 from api.models.responses.login_response import LoginResponse
 
 
-class LoginApi(BaseApi):
+class LoginClient(BaseClient):
     """
     Sign in with a username and password
     """

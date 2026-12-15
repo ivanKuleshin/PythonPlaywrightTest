@@ -20,7 +20,7 @@ _ERRORS: dict[int, type[ApiError]] = {
 }
 
 
-class BaseApi:
+class BaseClient:
     """
     Holds the request context and turns error statuses into exceptions.
 

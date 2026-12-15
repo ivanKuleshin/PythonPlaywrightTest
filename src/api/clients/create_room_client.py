@@ -2,13 +2,13 @@
 
 from playwright.sync_api import APIResponse
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.requests.room_request import RoomRequest
 from api.models.responses.room_response import RoomResponse
 
 
-class CreateRoomApi(BaseApi):
+class CreateRoomClient(BaseClient):
     """
     Create a room as an admin
     """

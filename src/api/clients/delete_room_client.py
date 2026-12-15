@@ -1,10 +1,10 @@
 """Client for DELETE /api/rooms/{id}."""
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 
 
-class DeleteRoomApi(BaseApi):
+class DeleteRoomClient(BaseClient):
     """
     Delete a room as an admin
     """

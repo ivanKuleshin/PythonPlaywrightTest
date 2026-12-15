@@ -1,10 +1,10 @@
 """Client for DELETE /api/users/{id}."""
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 
 
-class DeleteUserApi(BaseApi):
+class DeleteUserClient(BaseClient):
     """
     Delete a user as an admin (this also revokes the user's tokens)
     """

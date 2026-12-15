@@ -6,16 +6,16 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import APIRequestContext, Page, Playwright
 
+from api.clients.create_booking_client import CreateBookingClient
+from api.clients.create_room_client import CreateRoomClient
+from api.clients.create_user_client import CreateUserClient
+from api.clients.delete_booking_client import DeleteBookingClient
+from api.clients.delete_room_client import DeleteRoomClient
+from api.clients.delete_user_client import DeleteUserClient
+from api.clients.get_room_by_number_client import GetRoomByNumberClient
+from api.clients.login_client import LoginClient
+from api.clients.logout_client import LogoutClient
 from api.constants.exceptions import NotFound, ValidationFailed
-from api.create_booking_api import CreateBookingApi
-from api.create_room_api import CreateRoomApi
-from api.create_user_api import CreateUserApi
-from api.delete_booking_api import DeleteBookingApi
-from api.delete_room_api import DeleteRoomApi
-from api.delete_user_api import DeleteUserApi
-from api.get_room_by_number_api import GetRoomByNumberApi
-from api.login_api import LoginApi
-from api.logout_api import LogoutApi
 from api.models.requests.booking_request import BookingRequest
 from api.models.requests.room_request import RoomRequest
 from api.models.requests.user_request import UserRequest
@@ -63,7 +63,9 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
     # dispose right away: the context would keep the login cookie
     request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
-        token: str = LoginApi(request).login(settings.admin_username, settings.admin_password).token
+        token: str = (
+            LoginClient(request).login(settings.admin_username, settings.admin_password).token
+        )
     finally:
         request.dispose()
 
@@ -71,7 +73,7 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
 
     logout_request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
-        LogoutApi(logout_request).logout(token)
+        LogoutClient(logout_request).logout(token)
     finally:
         logout_request.dispose()
 
@@ -112,8 +114,8 @@ def created_room_numbers(api_request: APIRequestContext, auth_token: str) -> Ite
     for number in numbers:
         # a number that is not valid at all (such as spaces) is rejected with 422: nothing to delete
         with contextlib.suppress(NotFound, ValidationFailed):
-            room: RoomResponse = GetRoomByNumberApi(api_request).get_room(number)
-            DeleteRoomApi(api_request).delete_room(room.id, auth_token)
+            room: RoomResponse = GetRoomByNumberClient(api_request).get_room(number)
+            DeleteRoomClient(api_request).delete_room(room.id, auth_token)
 
 
 @pytest.fixture
@@ -124,7 +126,9 @@ def existing_room(
     Create a room through the API; it is deleted after the test unless the test deleted it
     """
 
-    room: RoomResponse = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    room: RoomResponse = CreateRoomClient(api_request).create_room(
+        RoomBuilder().build(), auth_token
+    )
     created_room_numbers.append(room.number)
     return room
 
@@ -137,7 +141,9 @@ def other_room(
     Create a second room through the API, for tests that need two rooms
     """
 
-    room: RoomResponse = CreateRoomApi(api_request).create_room(RoomBuilder().build(), auth_token)
+    room: RoomResponse = CreateRoomClient(api_request).create_room(
+        RoomBuilder().build(), auth_token
+    )
     created_room_numbers.append(room.number)
     return room
 
@@ -160,7 +166,7 @@ def detailed_room(
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
         .build()
     )
-    room: RoomResponse = CreateRoomApi(api_request).create_room(request, auth_token)
+    room: RoomResponse = CreateRoomClient(api_request).create_room(request, auth_token)
     created_room_numbers.append(room.number)
     return room
 
@@ -174,12 +180,12 @@ def booked_room(
     """
 
     booking_request: BookingRequest = BookingBuilder(existing_room.id).build()
-    booking: BookingResponse = CreateBookingApi(api_request).create_booking(booking_request)
+    booking: BookingResponse = CreateBookingClient(api_request).create_booking(booking_request)
 
     yield booking
 
     with contextlib.suppress(NotFound):
-        DeleteBookingApi(api_request).delete_booking(booking.id, auth_token)
+        DeleteBookingClient(api_request).delete_booking(booking.id, auth_token)
 
 
 @pytest.fixture
@@ -191,9 +197,9 @@ def receptionist(api_request: APIRequestContext, auth_token: str) -> Iterator[Us
     """
 
     user_request: UserRequest = UserBuilder().build()
-    user: UserResponse = CreateUserApi(api_request).create_user(user_request, auth_token)
+    user: UserResponse = CreateUserClient(api_request).create_user(user_request, auth_token)
 
     yield user_request
 
     with contextlib.suppress(NotFound):
-        DeleteUserApi(api_request).delete_user(user.id, auth_token)
+        DeleteUserClient(api_request).delete_user(user.id, auth_token)

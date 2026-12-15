@@ -1,11 +1,11 @@
 """Client for POST /api/auth/logout."""
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.responses.logout_response import LogoutResponse
 
 
-class LogoutApi(BaseApi):
+class LogoutClient(BaseClient):
     """
     Revoke a token through the logout endpoint
     """

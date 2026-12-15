@@ -10,12 +10,12 @@ paths:
 - Every test function has a docstring. Put the opening and closing `"""` on their own lines, with a short description of what the test checks between them, like this:
 
   ```python
-  def test_create_room(create_room_api: CreateRoomApi) -> None:
+  def test_create_room(create_room_client: CreateRoomClient) -> None:
       """
       Test that POST /api/rooms creates a room
       """
 
-      room: RoomResponse = create_room_api.create_room(RoomBuilder().build())
+      room: RoomResponse = create_room_client.create_room(RoomBuilder().build())
   ```
 
 - Insert a blank line between the docstring and the first line of test code.
@@ -83,7 +83,7 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
 - **Auth in UI tests.** A test that needs a signed-in admin requests the `rooms_page` fixture. It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
 - **Sign-out cleanup.** The `login_page` fixture, which `rooms_page` builds on, signs out after the test through the "Log out" button of a public page (`HomePage(page).logout_if_signed_in()`), when the browser is still signed in. A test that signs in through the form must use `login_page` or `rooms_page`, or its token stays valid in the app. When the test already logged out, the cleanup finds no button and does nothing.
-- **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginApi` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
+- **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginClient` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.
 - **No shared files.** If a test writes a file (for example a `storage_state`), put `worker_id` or `tmp_path` in its path so workers do not overwrite each other.

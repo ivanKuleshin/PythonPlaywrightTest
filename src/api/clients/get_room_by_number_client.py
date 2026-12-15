@@ -2,12 +2,12 @@
 
 from playwright.sync_api import APIResponse
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.responses.room_response import RoomResponse
 
 
-class GetRoomByNumberApi(BaseApi):
+class GetRoomByNumberClient(BaseClient):
     """
     Look a room up by its number (public endpoint, letter case ignored)
     """

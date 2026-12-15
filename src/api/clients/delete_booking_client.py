@@ -1,10 +1,10 @@
 """Client for DELETE /api/bookings/{id}."""
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 
 
-class DeleteBookingApi(BaseApi):
+class DeleteBookingClient(BaseClient):
     """
     Delete a booking as staff
     """

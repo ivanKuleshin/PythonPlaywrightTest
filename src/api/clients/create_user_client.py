@@ -2,13 +2,13 @@
 
 from playwright.sync_api import APIResponse
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.requests.user_request import UserRequest
 from api.models.responses.user_response import UserResponse
 
 
-class CreateUserApi(BaseApi):
+class CreateUserClient(BaseClient):
     """
     Create a staff user as an admin
     """

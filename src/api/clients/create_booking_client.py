@@ -2,13 +2,13 @@
 
 from playwright.sync_api import APIResponse
 
-from api.base_api import BaseApi
+from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
 from api.models.requests.booking_request import BookingRequest
 from api.models.responses.booking_response import BookingResponse
 
 
-class CreateBookingApi(BaseApi):
+class CreateBookingClient(BaseClient):
     """
     Create a booking (open to guests, so no token)
     """
