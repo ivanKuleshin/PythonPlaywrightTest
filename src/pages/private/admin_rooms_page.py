@@ -44,9 +44,10 @@ class AdminRoomsPage(RoomsPage):
         self.edit_dialog.fill(form)
         self.edit_dialog.save()
 
-    def delete_room(self, number: str, *, accept: bool = True) -> str:
+    # '*' makes every parameter after it keyword-only
+    def delete_room(self, number: str, *, accept: bool = True, expected_status: int = 204) -> str:
         """
-        Click "Delete" in the row of the room, answer the browser confirm and return its text
+        Click "Delete", answer the confirm and return its text; wait for the expected HTTP status
         """
 
         messages: list[str] = []
@@ -62,8 +63,12 @@ class AdminRoomsPage(RoomsPage):
         if not accept:
             self.get_delete_button(number).click()
             return messages[0]
-        # wait for the server's answer, so a following step cannot overtake the request
-        with self.page.expect_response(self._is_delete_room_response):
+        # wait for the exact server result, so status and UI changes cannot get out of sync
+        with self.page.expect_response(
+            lambda response: (
+                self._is_delete_room_response(response) and response.status == expected_status
+            )
+        ):
             self.get_delete_button(number).click()
         return messages[0]
 

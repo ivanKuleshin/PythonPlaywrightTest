@@ -251,7 +251,7 @@ def test_room_with_booking_cannot_be_deleted(
     """
 
     # When
-    admin_rooms_page.delete_room(existing_room.number)
+    admin_rooms_page.delete_room(existing_room.number, expected_status=409)
 
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
@@ -272,7 +272,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
     """
 
     # When
-    admin_rooms_page.delete_room(existing_room.number)
+    admin_rooms_page.delete_room(existing_room.number, expected_status=409)
     DeleteBookingClient(api_request).delete_booking(booked_room.id, auth_token)
     admin_rooms_page.delete_room(existing_room.number)
 

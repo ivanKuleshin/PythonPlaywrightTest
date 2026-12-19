@@ -20,6 +20,7 @@ _RECEPTIONIST_COLSPAN: str = "6"
 _HEADER_AND_ONE_ROW: int = 2
 
 
+# Run for every test in this file because they all require the app's room list to start empty.
 @pytest.fixture(autouse=True)
 def app_has_no_rooms(api_request: APIRequestContext) -> None:
     """
