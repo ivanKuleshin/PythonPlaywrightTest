@@ -148,6 +148,7 @@ The UI job uploads separate `hotel-app-logs`, `pytest-html-report` (the merged r
 
 ## Repository conventions
 
+- By design, use the project's subagents in `.claude/agents/` for daily work: `ui-automation-test-writer` to automate test cases, `ui-automation-test-reviewer` to review tests and page objects.
 - File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data_builders/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.public.login_page import LoginPage`, not `from src....`.
 - `docs/` is for learning materials, general explanations of tools and concepts, and command references. Describe how this repository works, including its CI and setup, in `AGENTS.md` instead; keep the Hotel app's specification in `hotel_app/README.md`.

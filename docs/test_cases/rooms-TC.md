@@ -773,7 +773,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 |---|-------------------------|-----------------------------------------------------------------------------|
 | 1 | Open `/admin/rooms`     | The table shows one row with the text `No rooms yet` |
 | 2 | Add room `M-901`        | The empty-state row disappears; the row `M-901` shows                       |
-| 3 | Delete room `M-901`     | The empty-state row shows again (verified after a reload of the page; not clicked through the UI) |
+| 3 | Delete room `M-901`     | The empty-state row shows again without a page reload |
 | 4 | Sign in as a receptionist and open the page | The same empty-state text shows (the row spans the 6 columns a receptionist sees; 7 for an admin) |
 
 ### Notes

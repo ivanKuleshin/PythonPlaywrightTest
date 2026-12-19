@@ -1,17 +1,24 @@
 # Login and logout: manual test cases
 
 Derived from black-box exploration of the running app through the UI (2026-12-07).
+Receptionist cases and the findings noted below were checked again on 2026-12-19.
 
 Environment: app commit `4d41c92`, Chrome 158, viewport 1280x720, light color scheme.
+Receptionist exploration: app commit `ee92288`, Chrome 159.0.8154.110, viewport 1200x717,
+light color scheme. Older cases and findings were not all rechecked in this session.
 
-Scope: a POC with one admin user and no concurrent users. The theme button on the Sign in page is covered
-in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
+Scope: staff sign-in, sign-out, session changes and the role-specific landing and access rules.
+The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 ## What the feature does (observed)
 
 - The Sign in page (`/login`, tab title `Hotel app - Sign in`) has "Username", "Password" and a
   "Sign in" button. The password is masked.
 - Correct credentials open the Rooms page. Wrong ones show one message and keep what was typed.
+- An active receptionist also signs in to Rooms. The header identifies the receptionist, the Rooms
+  table is read-only, and Bookings is available. Users is hidden and direct access is denied.
+- A disabled account with the correct password sees `account is disabled`. Disabling or deleting a
+  receptionist ends that user's existing sessions; access is checked again on navigation or reload.
 - Username and password are exact: letter case and extra spaces matter.
 - Empty fields are not checked in the browser; they get the same message as wrong credentials.
 - Signed out, `/admin/rooms` redirects to `/login?next=/admin/rooms`. `/` is the public home page and
@@ -26,7 +33,9 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Item                | Value                                    |
 |---------------------|------------------------------------------|
 | Valid credentials   | `admin` / `hotel-demo` (defaults)        |
+| Receptionist credentials | A test-created active receptionist's username and password |
 | Invalid credentials | `invalid username or password`           |
+| Disabled account    | `account is disabled`                    |
 | Signed-out redirect | `/login?next=/admin/rooms`               |
 | Login cookie        | `token`                                  |
 
@@ -36,6 +45,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
   host.
 - Signed out (no `token` cookie), on `/login`, unless the case says otherwise.
 - "Signed in" means a login of the case's own, so that logging out does not affect other cases.
+- Receptionist cases use a uniquely named test user, created with a known password. Delete only that
+  user in cleanup. Use a separate browser session for the administrator where both roles are needed.
 
 ## Index
 
@@ -58,6 +69,16 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | TC-LOGIN-015 | Public pages offer "Log out" and "Rooms" to a signed-in user | High | smoke   | Yes |
 | TC-LOGIN-016 | Sign in page redirects a signed-in user to Rooms  | Medium   | regression | Yes |
 | TC-LOGIN-017 | Staff header links to the public home page        | Medium   | smoke      | Yes |
+| TC-LOGIN-018 | Receptionist signs in                             | High     | smoke      | No |
+| TC-LOGIN-019 | Receptionist's wrong password is rejected         | High     | regression | No |
+| TC-LOGIN-020 | Disabled receptionist cannot sign in               | High     | regression | No |
+| TC-LOGIN-021 | Re-enabled receptionist can sign in               | High     | regression | No |
+| TC-LOGIN-022 | Disabling a receptionist revokes the session      | High     | regression | No |
+| TC-LOGIN-023 | Receptionist cannot open Users                    | High     | regression | No |
+| TC-LOGIN-024 | Receptionist returns to Bookings after sign-in    | High     | regression | No |
+| TC-LOGIN-025 | Receptionist logout ends access                   | High     | regression | No |
+| TC-LOGIN-026 | Receptionist sees rooms without management controls | High   | regression | No |
+| TC-LOGIN-027 | Deleting a receptionist revokes the session       | High     | regression | No |
 
 ---
 
@@ -123,8 +144,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | Suite      | regression                                                                                   |
 | Source     | Observed                                                                                     |
 | Technique  | Equivalence partitioning                                                                     |
-| Automation | Automated, all rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`) |
-| Fault injection | Checked: all rows of `test_login_with_invalid_credentials` (message changed; valid credentials used; rooms URL expected). All failed. |
+| Automation | Automated for the original rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`); non-English rows not automated |
+| Fault injection | Checked: original rows of `test_login_with_invalid_credentials` (message changed; valid credentials used; rooms URL expected). All failed. |
 
 ### Preconditions
 
@@ -145,6 +166,9 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 | `admin`               | ` hotel-demo ` (spaces)   | padded password            | yes       |
 | 5000 × `a`            | 5000 × `b`                | very long values           | yes       |
 | `!@#$%^&*()"'<>`      | `!@#$%^&*()"'<>`        | special characters         | yes       |
+| `admin`               | `é`                       | non-English password       | no        |
+| `админ😀`             | `hotel-demo`              | non-English username       | no        |
+| `admin`               | `hotel-demo😀`            | emoji in password          | no        |
 
 ### Steps
 
@@ -158,7 +182,8 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 ### Notes
 
-- Non-English characters are left out on purpose: see the suspected defects.
+- The three non-English rows were rechecked on 2026-12-19; the earlier 500 response was not reproduced.
+- The automation and fault-injection entries above refer to the original rows, not the new non-English rows.
 
 ---
 
@@ -586,6 +611,282 @@ in [`theme-TC.md`](theme-TC.md) (TC-THEME-007, 018, 019).
 
 ---
 
+## TC-LOGIN-018: Receptionist signs in
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | smoke         |
+| Source     | README (roles); Observed (landing page and header) |
+| Automation | Not automated |
+
+### Preconditions
+
+- Common preconditions; an active receptionist with known credentials exists.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Enter the receptionist's username and password and press "Sign in" | `/admin/rooms` opens with "Rooms", "Log out", and `Signed in as <username> (Receptionist)` |
+
+### Postconditions / cleanup
+
+- Log out and delete the test user.
+
+---
+
+## TC-LOGIN-019: Receptionist's wrong password is rejected
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (login errors); Observed (page behavior) |
+| Automation | Not automated |
+
+### Preconditions
+
+- Common preconditions; an active receptionist with known credentials exists.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Enter the receptionist's username and a wrong password, then press "Sign in" | `invalid username or password` appears and the URL stays `/login` |
+| 2 | Open `/admin/rooms` | The sign-in page opens at `/login?next=/admin/rooms` |
+
+### Postconditions / cleanup
+
+- Delete the test user using an administrator session.
+
+---
+
+## TC-LOGIN-020: Disabled receptionist cannot sign in
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (login errors); Observed (page behavior) |
+| Automation | Not automated |
+
+### Preconditions
+
+- Common preconditions; a disabled receptionist with known credentials exists.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Enter the receptionist's username and correct password and press "Sign in" | `account is disabled` appears and the URL stays `/login` |
+| 2 | Open `/admin/rooms` | The sign-in page opens at `/login?next=/admin/rooms` |
+
+### Postconditions / cleanup
+
+- Delete the test user using an administrator session.
+
+---
+
+## TC-LOGIN-021: Re-enabled receptionist can sign in
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (active accounts); Observed (error and recovery) |
+| Technique  | State transition |
+| Automation | Not automated |
+
+### Preconditions
+
+- A disabled receptionist with known credentials exists; the receptionist is signed out on `/login`.
+- An administrator is signed in to `/admin/users` in a separate browser session.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | In the receptionist session, enter the correct credentials and press "Sign in" | `account is disabled` appears |
+| 2 | In the administrator session, turn on "Active" for that receptionist | The receptionist's "Active" switch is on |
+| 3 | In the receptionist session, press "Sign in" again without changing the credentials | `/admin/rooms` opens and the header says `Signed in as <username> (Receptionist)` |
+
+### Postconditions / cleanup
+
+- Log out the receptionist; delete the test user in the administrator session.
+
+---
+
+## TC-LOGIN-022: Disabling a receptionist revokes the session
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (token revocation); Observed (redirect and re-enable behavior) |
+| Technique  | State transition |
+| Automation | Not automated |
+
+### Preconditions
+
+- An active test receptionist is signed in on `/admin/rooms`.
+- An administrator is signed in to `/admin/users` in a separate browser session.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | In the administrator session, turn off "Active" for the receptionist | The receptionist's "Active" switch is off |
+| 2 | In the receptionist session, reload Rooms | The sign-in page opens at `/login?next=/admin/rooms` |
+| 3 | In the administrator session, turn "Active" back on | The receptionist's "Active" switch is on |
+| 4 | In the receptionist session, open `/admin/rooms` without signing in again | The sign-in page opens at `/login?next=/admin/rooms`; the old session is not restored |
+
+### Postconditions / cleanup
+
+- Delete the test user in the administrator session.
+
+---
+
+## TC-LOGIN-023: Receptionist cannot open Users
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (admin-only page); Observed (sign-in return and page text) |
+| Automation | Not automated |
+
+### Preconditions
+
+- An active receptionist with known credentials exists; the receptionist is signed out.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Open `/admin/users` | The sign-in page opens at `/login?next=/admin/users` |
+| 2 | Sign in with the receptionist's credentials | `/admin/users` shows "Access denied" and `You do not have permission to view this page.`; there is no "Users" navigation link |
+| 3 | Press "Back to Rooms" | `/admin/rooms` opens |
+
+### Postconditions / cleanup
+
+- Log out and delete the test user.
+
+### Notes
+
+- The denied page returns HTTP 403.
+
+---
+
+## TC-LOGIN-024: Receptionist returns to Bookings after sign-in
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (staff pages); Observed (return after sign-in) |
+| Automation | Not automated |
+
+### Preconditions
+
+- An active receptionist with known credentials exists; the receptionist is signed out.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Open `/admin/bookings` | The sign-in page opens at `/login?next=/admin/bookings` |
+| 2 | Sign in with the receptionist's credentials | `/admin/bookings` opens with "Bookings" and `Signed in as <username> (Receptionist)` |
+
+### Postconditions / cleanup
+
+- Log out and delete the test user.
+
+---
+
+## TC-LOGIN-025: Receptionist logout ends access
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (logout and protected pages); Observed (Back) |
+| Automation | Not automated |
+
+### Preconditions
+
+- A test receptionist is signed in on `/admin/rooms`.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Press "Log out" | `/login` opens |
+| 2 | Press the browser's Back button | The sign-in page appears at `/login?next=/admin/rooms`; the rooms table is not shown |
+| 3 | Open `/admin/bookings` | The sign-in page opens at `/login?next=/admin/bookings` |
+
+### Postconditions / cleanup
+
+- Delete the test user using an administrator session.
+
+---
+
+## TC-LOGIN-026: Receptionist sees rooms without management controls
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (Rooms page); Observed (row values) |
+| Automation | Not automated |
+
+### Preconditions
+
+- An active test receptionist with known credentials exists; the receptionist is signed out.
+- A test room `M-L261219`, type Double, price 120, not accessible, max guests 2, with no amenities exists.
+  Use a different unique room number if this one is already taken.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Sign in as the receptionist | `/admin/rooms` shows the test room's number, `Double`, `$120`, `No`, `2` and `—`; there is no "Add room" form, "Actions" column, "Edit" or "Delete" button |
+
+### Postconditions / cleanup
+
+- Log out; delete the test room and test user using an administrator session.
+
+---
+
+## TC-LOGIN-027: Deleting a receptionist revokes the session
+
+| Field      | Value         |
+|------------|---------------|
+| Priority   | High          |
+| Suite      | regression    |
+| Source     | README (token revocation and login errors); Observed (redirect and error) |
+| Technique  | State transition |
+| Automation | Not automated |
+
+### Preconditions
+
+- An active test receptionist with known credentials is signed in.
+- An administrator is signed in to `/admin/users` in a separate browser session.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | In the administrator session, delete the test receptionist and confirm | `User <username> deleted` appears; the user's row is gone |
+| 2 | In the receptionist session, open `/admin/rooms` | The sign-in page opens at `/login?next=/admin/rooms` |
+| 3 | Enter the deleted user's former credentials and press "Sign in" | `invalid username or password` appears and the sign-in page remains open |
+
+### Postconditions / cleanup
+
+- The test user is already deleted. Clear the receptionist session's cookies.
+
+---
+
 ## Automation checks (fault injection)
 
 An automated test that passes proves little until it is seen to fail. For each case marked "Fault
@@ -613,22 +914,24 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
   another site).
 - **Actual:** The browser leaves the app for `http://example.invalid/x`. The same happens with
   `next=/%5Cexample.invalid/x` and `next=%2F%2Fexample.invalid%2Fy`.
-- **Evidence:** Final URL, with a stand-in page served for `example.invalid`.
+- **Evidence:** Final URL, with a stand-in page served for `example.invalid`. Reproduced with a
+  receptionist on 2026-12-19.
 - **Related case:** TC-LOGIN-009
 
-### Failed sign-in shows nothing when the answer is not "wrong credentials"
+### Non-English credentials used to cause a silent server error (not reproduced)
+
+- **Earlier observation:** `POST /api/auth/login` returned 500 without a message for `é`, `админ😀`
+  and `hotel-demo😀`.
+- **2026-12-19:** Each of those inputs returned 401 and showed `invalid username or password`.
+- **Related case:** TC-LOGIN-003
+
+### Failed sign-in is silent when the request is blocked or returns 503
 
 - **Severity:** Medium
-- **Steps to reproduce:** 1. Enter a non-English character in either field, for example password `é`.
-  2. Press "Sign in".
-- **Expected:** A message says that sign in failed (judgment). The server should not fail: README says
-  invalid data returns 422, and `invalid username or password` would also be reasonable.
-- **Actual:** `POST /api/auth/login` returns **500**, no message is shown, and an earlier error message
-  disappears. The page is equally silent when the request is blocked (DevTools request blocking) or
-  answered with 503 (simulated by intercepting the request).
-- **Evidence:** Request status 500 for `é`, `админ😀` and `hotel-demo😀`; console
-  `Failed to load resource`.
-- **Related case:** TC-LOGIN-003
+- **Steps to reproduce:** Block the sign-in request, or simulate a 503 response, then press "Sign in".
+- **Expected:** A message says that sign-in failed (judgment).
+- **Earlier observation:** No message was shown. This part was not rechecked on 2026-12-19.
+- **Related case:** none
 
 ### `next` accepts pages that are not pages
 
@@ -675,18 +978,19 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 - **Evidence:** Message on the page; `GET /api/rooms` stayed empty.
 - **Related case:** none
 
-## Todo (out of scope)
+## Not covered / open questions
 
 - Firefox and Safari. Only Chrome was used.
 - Whether the login survives a full browser restart.
 - Non-default `HOTEL_ADMIN_USER` / `HOTEL_ADMIN_PASSWORD` values.
 - The login and logout API on its own (API testing).
+- Multiple simultaneous receptionist sessions and role changes while signed in.
+- Booking creation, editing and cancellation by a receptionist; this file checks access to the page,
+  not booking workflows.
+- Older cases and suspected defects not specifically noted as rechecked on 2026-12-19 remain historical
+  observations, not newly verified results.
 
 ## Won't do (accepted)
 
-This is a POC with one user, so these are not tested.
-
-- More than one user, and concurrent logins. One thing seen, useful for parallel automation: logging out
-  ended only that login; an earlier one still worked.
 - Lockout or rate limiting after wrong passwords (none was seen), password reset, "remember me".
 - Accessibility beyond basic keyboard use.

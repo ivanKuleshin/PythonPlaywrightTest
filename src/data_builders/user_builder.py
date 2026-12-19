@@ -8,6 +8,9 @@ from api.models.requests.user_request import UserRequest
 _USERNAME_PREFIX: str = "recep-"
 _DEFAULT_PASSWORD: str = "recep-pass-1"
 
+# the admin role as the staff header shows it
+ADMIN_ROLE_LABEL: str = "Admin"
+
 type _Role = Literal["admin", "receptionist"]
 
 

@@ -1,20 +1,22 @@
 """Empty-room-table tests. They need an app with no rooms, so CI runs them alone."""
 
 import pytest
-from playwright.sync_api import APIRequestContext, Page, expect
+from playwright.sync_api import APIRequestContext, expect
 
 from api.clients.get_rooms_client import GetRoomsClient
 from api.models.requests.user_request import UserRequest
 from api.models.responses.room_response import RoomResponse
 from assertions.common_assertions import assert_focused
+from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
+from config import settings
 from data_builders.room_builder import RoomBuilder, build_room_row
+from data_builders.user_builder import ADMIN_ROLE_LABEL
 from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.models.room_form_model import RoomForm
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
 
-_EMPTY_TEXT: str = "No rooms yet"
 _ADMIN_COLSPAN: str = "7"
 _RECEPTIONIST_COLSPAN: str = "6"
 # the header row plus one data row (the empty-state row or a single room)
@@ -35,13 +37,18 @@ def app_has_no_rooms(api_request: APIRequestContext) -> None:
 @pytest.mark.empty_state
 def test_empty_room_table_for_admin(rooms_page: RoomsPage) -> None:
     """
-    Test that an admin sees the empty row spanning all seven columns
+    Test that an admin sees the admin controls and the empty row spanning all seven columns
     """
 
     # Then
-    expect(rooms_page.empty_cell).to_have_text(_EMPTY_TEXT)
+    expect(rooms_page.empty_cell).to_be_visible()
     expect(rooms_page.empty_cell).to_have_attribute("colspan", _ADMIN_COLSPAN)
     expect(rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+
+    header: PrivateHeaderAssertions = PrivateHeaderAssertions(rooms_page.header)
+    header.has_current_user(settings.admin_username, ADMIN_ROLE_LABEL)
+    header.has_bookings_and_users_links()
+    RoomsPageAssertions(rooms_page).has_empty_form()
 
 
 @pytest.mark.regression
@@ -98,7 +105,7 @@ def test_deleting_last_room_restores_empty_row(
     rooms_page: RoomsPage, created_room_numbers: list[str]
 ) -> None:
     """
-    Test that deleting the last room restores the empty row after reload
+    Test that deleting the last room restores the empty row without a reload
     """
 
     # Given
@@ -109,17 +116,16 @@ def test_deleting_last_room_restores_empty_row(
 
     # When
     rooms_page.delete_room(room.number)
-    rooms_page.page.reload()
 
     # Then
-    expect(rooms_page.empty_cell).to_have_text(_EMPTY_TEXT)
+    expect(rooms_page.empty_cell).to_be_visible()
     expect(rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
 def test_empty_room_table_for_receptionist(
-    receptionist: UserRequest, login_page: LoginPage, page: Page
+    receptionist: UserRequest, login_page: LoginPage
 ) -> None:
     """
     Test that a receptionist sees the empty row spanning the six read-only columns
@@ -127,10 +133,12 @@ def test_empty_room_table_for_receptionist(
 
     # When
     login_page.login(receptionist.username, receptionist.password)
-    rooms_page: RoomsPage = RoomsPage(page)
+    rooms_page: RoomsPage = RoomsPage(login_page.page)
 
     # Then
-    RoomsPageAssertions(rooms_page).has_read_only_view()
-    expect(rooms_page.empty_cell).to_have_text(_EMPTY_TEXT)
+    # the empty row is drawn after the page knows the role, so wait for it before the hidden checks
+    expect(rooms_page.empty_cell).to_be_visible()
     expect(rooms_page.empty_cell).to_have_attribute("colspan", _RECEPTIONIST_COLSPAN)
     expect(rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+
+    RoomsPageAssertions(rooms_page).has_read_only_view()

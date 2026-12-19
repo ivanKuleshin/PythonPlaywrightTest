@@ -8,11 +8,10 @@ from playwright.sync_api import Page, expect
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
+from data_builders.user_builder import ADMIN_ROLE_LABEL
 from pages.private.bookings_page import BookingsPage
 from pages.private.rooms_page import RoomsPage
 from pages.private.users_page import UsersPage
-
-_ADMIN_ROLE_LABEL: str = "Admin"
 
 
 @pytest.mark.smoke
@@ -24,7 +23,7 @@ def test_staff_header_shows_bookings_users_and_the_signed_in_user(rooms_page: Ro
     # Then
     header_checks: PrivateHeaderAssertions = PrivateHeaderAssertions(rooms_page.header)
     header_checks.has_bookings_and_users_links()
-    header_checks.has_current_user(settings.admin_username, _ADMIN_ROLE_LABEL)
+    header_checks.has_current_user(settings.admin_username, ADMIN_ROLE_LABEL)
 
 
 @pytest.mark.regression
