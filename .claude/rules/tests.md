@@ -72,6 +72,11 @@ paths:
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
 - Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 
+## Browsers
+
+- Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
+- Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Fix the test or the page object so it works in all browsers.
+
 ## Parallel safety (`pytest -n auto`)
 
 All workers share **one** running Hotel app and its in-memory store. Every test must pass when run alone, in any order, and next to any other test.
@@ -88,4 +93,5 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.
 - **No shared files.** If a test writes a file (for example a `storage_state`), put `worker_id` or `tmp_path` in its path so workers do not overwrite each other.
+- **Tests that need an empty room list.** Only the whole list can show "No rooms yet", and the store is global, so such a test cannot run in parallel. Mark it `@pytest.mark.regression` and `@pytest.mark.empty_state` (decorators, not `pytestmark`). CI runs these first and alone (`-n0`) on the fresh app, then runs the parallel suite without them. The test deletes every room it creates.
 - **No global app settings.** Tests must not change things that affect other workers, such as admin credentials or `HOTEL_LATENCY_MS`. Such tests need their own app instance and a separate run.

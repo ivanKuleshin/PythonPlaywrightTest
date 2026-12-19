@@ -27,6 +27,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pip-audit>=2.9",
+    "pytest-html-merger>=0.1.0",
     "ruff>=0.14",
 ]
 
@@ -41,6 +42,7 @@ testpaths = ["tests"]
 markers = [
     "smoke: marks a test as part of the smoke test suite",
     "regression: marks a test as part of the regression test suite",
+    "empty_state: needs an app with no rooms; run alone with -n0, never next to parallel tests",
     "api: API tests (tests/api/)",
     "ui: browser UI tests (tests/ui/)",
     "e2e: end-to-end flows across API and UI (tests/e2e/)",

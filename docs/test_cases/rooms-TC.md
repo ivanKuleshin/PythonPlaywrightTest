@@ -761,7 +761,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                      |
 | Suite      | regression                                                  |
 | Source     | Requirement: show an empty state (user), also in README. Before the fix only the header row showed |
-| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; each uses a separate app instance |
+| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; marked `empty_state`: they need an app with no rooms, so CI runs them alone in a sequential job (`-m empty_state -n0`) |
 
 ### Preconditions
 

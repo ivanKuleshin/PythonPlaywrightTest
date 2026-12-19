@@ -42,14 +42,7 @@ _DESCRIPTION_TOO_LONG: str = (
     f"Description: String should have at most {MAX_DESCRIPTION_LENGTH} characters"
 )
 
-"""
-Here we test multi-browser approach.
-- To run tests only for Safari, use: uv run pytest tests/ui/test_rooms.py -n auto --browser webkit.
-- To run tests only for Chrome, use: uv run pytest tests/ui/test_rooms.py -n auto --browser chromium
-"""
 
-
-@pytest.mark.only_browser("chromium")
 @pytest.mark.smoke
 def test_rooms_page_shows_main_elements_on_start(rooms_page: RoomsPage) -> None:
     """
@@ -65,7 +58,6 @@ def test_rooms_page_shows_main_elements_on_start(rooms_page: RoomsPage) -> None:
     rooms.has_table()
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.smoke
 def test_add_room_with_all_fields(
     rooms_page: RoomsPage,
@@ -100,8 +92,8 @@ def test_add_room_with_all_fields(
 
 
 # Alternative approach: ids supplied separately and pytest.param is not used
+# @pytest.mark.only_browser("webkit") - will run only on Safari browser if enabled
 @pytest.mark.regression
-@pytest.mark.only_browser("webkit")
 @pytest.mark.parametrize(
     ("changes", "alert"),
     [
@@ -160,7 +152,6 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     rooms.has_no_room_row(room.number)
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_duplicate_room_number_is_rejected(
     existing_room: RoomResponse,
@@ -184,7 +175,6 @@ def test_duplicate_room_number_is_rejected(
     expect(rooms_page.get_row(existing_room.number)).to_have_count(1)
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.smoke
 def test_edit_dialog_opens_prefilled(
     detailed_room: RoomResponse,
@@ -208,7 +198,6 @@ def test_edit_dialog_opens_prefilled(
     expect(dialog.cancel_button).to_be_visible()
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.smoke
 def test_saved_edit_updates_the_row(
     detailed_room: RoomResponse,
@@ -240,7 +229,6 @@ def test_saved_edit_updates_the_row(
     expect(rooms_page.get_edit_button(detailed_room.number)).to_be_focused()
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.smoke
 def test_delete_room(existing_room: RoomResponse, rooms_page: RoomsPage) -> None:
     """
@@ -259,7 +247,6 @@ def test_delete_room(existing_room: RoomResponse, rooms_page: RoomsPage) -> None
     expect(rooms_page.form.number_input).to_be_focused()
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 @pytest.mark.usefixtures("booked_room")
 def test_room_with_booking_cannot_be_deleted(
@@ -279,7 +266,6 @@ def test_room_with_booking_cannot_be_deleted(
     expect(rooms_page.get_row(existing_room.number)).to_have_count(1)
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_room_can_be_deleted_after_its_booking_is_deleted(
     booked_room: BookingResponse,
@@ -304,7 +290,6 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
     rooms.has_no_room_row(existing_room.number)
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_receptionist_sees_rooms_read_only(
     receptionist: UserRequest,
@@ -331,7 +316,6 @@ def test_receptionist_sees_rooms_read_only(
     expect(rooms_page.header.users_link).to_be_hidden()
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_room_number_is_unique_ignoring_letter_case_when_adding(
     existing_room: RoomResponse,
@@ -355,7 +339,6 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
     RoomFormAssertions(rooms_page.form).has_values(variant)
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     existing_room: RoomResponse,
@@ -386,7 +369,6 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     )
 
 
-@pytest.mark.only_browser("chromium")
 @pytest.mark.regression
 def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
     existing_room: RoomResponse,

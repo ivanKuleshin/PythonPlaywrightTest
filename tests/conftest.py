@@ -16,6 +16,10 @@ EXPECT_TIMEOUT_MS: int = 5_000
 # Test folders whose name is also a marker registered in pyproject.toml.
 _LAYER_MARKERS: tuple[str, ...] = ("api", "ui", "e2e")
 
+# The relative defaults from `addopts` in pyproject.toml; `pytest_configure` moves only these.
+_DEFAULT_HTML: str = "resources/reports/pytest-report.html"
+_DEFAULT_OUTPUT: str = "resources/playwright-results"
+
 # Runs once when pytest loads this file; applies to every expect(...) in the session.
 expect.set_options(timeout=EXPECT_TIMEOUT_MS)
 
@@ -27,12 +31,14 @@ def pytest_configure(config: pytest.Config) -> None:
 
     The paths in pyproject.toml are relative to the working directory, and an IDE runs tests
     from the test's folder. Without this, a run from the IDE writes a stray `tests/resources/`.
+    A path given on the command line (`--html`, `--output`) is kept, so parallel CI jobs can
+    write to separate folders; only the default values are moved.
     """
 
     resources: Path = config.rootpath / "resources"
-    if config.option.htmlpath:
+    if config.option.htmlpath and str(config.option.htmlpath) == _DEFAULT_HTML:
         config.option.htmlpath = str(resources / "reports" / "pytest-report.html")
-    if config.option.output:
+    if config.option.output and str(config.option.output) == _DEFAULT_OUTPUT:
         config.option.output = str(resources / "playwright-results")
 
 

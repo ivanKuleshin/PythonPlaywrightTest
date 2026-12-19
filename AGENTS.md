@@ -85,7 +85,7 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 `pytest_configure` in `tests/conftest.py` anchors report and output paths to the root `resources/`, including when pytest runs from an IDE.
 
 - Tests must be parallel-safe: all xdist workers share one running Hotel app. The rules are in `.claude/rules/tests.md` (Parallel safety).
-- Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. Select with `-m`, for example `uv run pytest -m "smoke and ui"`.
+- Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. A test that needs an app with no rooms also gets `@pytest.mark.empty_state` (a decorator on each test): it must never run next to parallel tests, so run it alone with `-m empty_state -n0` on a fresh app and exclude it elsewhere with `-m "... and not empty_state"`. Select with `-m`, for example `uv run pytest -m "smoke and ui"`.
 - On failure, traces and screenshots go to `resources/playwright-results/` (git-ignored, one folder per test). Never commit generated reports or test results.
 - Ruff bans `time.sleep` (rule `TID251`).
 
@@ -95,11 +95,19 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 
 1. Build the Hotel app's wheel and source package.
 2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
-3. Start the app and run UI tests in headless Chromium.
+3. One `ui` job starts one app and runs two commands in a row: first `empty_state` tests (`-m empty_state -n0`, while the app is still fresh and empty), then `(smoke or regression) and not empty_state` with `-n auto` on the same browser. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. Each writes its own report and failure folder (`--html` and `--output` on the command line are kept by `tests/conftest.py`). A last step merges the two HTML reports with `pytest-html-merger`.
+
+**Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test must pass on every supported browser, and a run uses exactly one browser.
+
+- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to both pytest commands as `--browser "$BROWSER"` and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
+- Locally: `uv run pytest --browser webkit` (default `chromium`). Run `uv run playwright install webkit` once.
+- No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. A test that fails on one browser is a bug to fix, not to hide.
+- Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
+- Known gap: some tests (mainly Tab-key focus order) fail on WebKit and still need fixes.
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 
-The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
+The UI job uploads separate `hotel-app-logs`, `pytest-html-report` (the merged report) and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
 
 ## Locators
 
