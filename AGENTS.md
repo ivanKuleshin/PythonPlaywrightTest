@@ -19,29 +19,52 @@
 
 ## Project structure and architecture
 
-- Folder layout:
+- Folder layout (paths are relative to the repository root):
 
   ```text
   .
+  ├── .claude/
+  │   ├── rules/                   # File-specific development rules
+  │   └── skills/                  # Hotel app and manual test-case skills
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
+  ├── .github/workflows/ci.yml     # GitHub Actions pipeline
   ├── docs/                        # Learning materials and tool command references
-  ├── hotel_app/                   # System under test: standalone uv project, code in src/hotel_app/ (see its README.md)
+  │   └── test_cases/              # Manual test cases
+  ├── hotel_app/                   # Standalone application under test
+  │   ├── README.md                # App specification and start command
+  │   ├── pyproject.toml           # App dependencies and configuration
+  │   └── src/hotel_app/           # App implementation, routers and static files
   ├── resources/                   # Runtime-generated, git-ignored (reports, traces, browser state, app logs)
   │   ├── browserstates/
   │   ├── reports/
   │   ├── run-hotel-app/           # App log and pid file from the run-hotel-app skill
   │   └── playwright-results/      # Traces and screenshots of failed tests
   ├── src/                         # Framework code
+  │   ├── config.py                # Framework settings
   │   ├── api/
   │   │   ├── clients/             # API clients (one per endpoint) and the base client
-  │   │   ├── constants/           # Endpoint paths and API exceptions
-  │   │   └── models/              # Pydantic models: requests/ and responses/, one class per file
+  │   │   ├── constants/           # endpoints.py and exceptions.py
+  │   │   └── models/
+  │   │       ├── requests/        # API request models, one class per file
+  │   │       └── responses/       # API response models, one class per file
   │   ├── assertions/              # Reusable web-first checks, one class per page or component
   │   ├── data_builders/           # Builders that make test data, and spec constants
-  │   └── pages/                   # Page objects, components (components/), UI models (models/)
-  └── tests/                       # UI tests (planned: api/, e2e/)
+  │   └── pages/
+  │       ├── base_page.py         # Shared page behavior
+  │       ├── components/          # Reusable UI components
+  │       ├── models/              # UI models and enums
+  │       ├── private/             # Staff page objects
+  │       └── public/              # Public page objects
+  ├── tests/
+  │   ├── conftest.py              # Shared fixtures and pytest configuration
+  │   └── ui/                      # UI tests and UI-specific conftest.py
+  ├── activate.sh                  # Required framework setup
+  ├── Makefile                     # Check and fix commands
+  ├── pyproject.toml               # Framework dependencies and tool configuration
+  └── uv.lock                      # Locked framework dependencies
   ```
 
+- API and end-to-end test folders are planned; the current tests are in `tests/ui/`. Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`RoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
