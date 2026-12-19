@@ -60,6 +60,15 @@ class PrivateHeaderAssertions:
         expect(self.header.bookings_link).to_be_visible()
         expect(self.header.users_link).to_be_visible()
 
+    def has_bookings_link_only(self) -> None:
+        """
+        Check that "Bookings" is shown and "Users" is hidden (a receptionist).
+        Call it after has_current_user: "Users" is also hidden while the role is unknown.
+        """
+
+        expect(self.header.bookings_link).to_be_visible()
+        expect(self.header.users_link).to_be_hidden()
+
     def has_current_user(self, username: str, role_label: str) -> None:
         """
         Check the "Signed in as <username> (<role>)" text in the header

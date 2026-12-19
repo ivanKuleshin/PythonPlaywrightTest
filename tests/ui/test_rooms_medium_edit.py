@@ -6,14 +6,14 @@ import pytest
 from playwright.sync_api import expect
 
 from api.models.responses.room_response import RoomResponse
+from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
-from assertions.rooms_page_assertions import RoomsPageAssertions
 from data_builders.room_builder import RoomBuilder, build_room_row
 from data_builders.room_constants import PRICE_TOO_LOW
 from known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
-from pages.private.rooms_page import RoomsPage
+from pages.private.admin_rooms_page import AdminRoomsPage
 
 
 @pytest.mark.regression
@@ -26,7 +26,7 @@ from pages.private.rooms_page import RoomsPage
     ],
 )
 def test_discarding_edit_preserves_room_and_focus(
-    existing_room: RoomResponse, rooms_page: RoomsPage, use_escape: bool
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage, use_escape: bool
 ) -> None:
     """
     Test that Cancel or Escape discards an edit and returns focus to the room's Edit button
@@ -35,8 +35,8 @@ def test_discarding_edit_preserves_room_and_focus(
     # Given
     original: RoomForm = RoomBuilder.from_room(existing_room).build_form()
     changed: RoomForm = replace(original, price="999")
-    rooms_page.open_editor(existing_room.number)
-    dialog: EditRoomDialog = rooms_page.edit_dialog
+    admin_rooms_page.open_editor(existing_room.number)
+    dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     dialog.fill(changed)
 
     # When
@@ -47,10 +47,10 @@ def test_discarding_edit_preserves_room_and_focus(
 
     # Then
     expect(dialog.root).to_have_count(0)
-    rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_no_messages()
     rooms.has_room_row(build_room_row(original))
-    assert_focused(rooms_page.get_edit_button(existing_room.number))
+    assert_focused(admin_rooms_page.get_edit_button(existing_room.number))
 
 
 @pytest.mark.regression
@@ -62,7 +62,7 @@ def test_discarding_edit_preserves_room_and_focus(
     ],
 )
 def test_discarded_edit_is_not_saved(
-    existing_room: RoomResponse, rooms_page: RoomsPage, use_escape: bool
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage, use_escape: bool
 ) -> None:
     """
     Test that an edit discarded with Cancel or Escape is still absent after reload
@@ -70,24 +70,24 @@ def test_discarded_edit_is_not_saved(
 
     # Given
     original: RoomForm = RoomBuilder.from_room(existing_room).build_form()
-    rooms_page.open_editor(existing_room.number)
-    rooms_page.edit_dialog.fill(replace(original, price="999"))
+    admin_rooms_page.open_editor(existing_room.number)
+    admin_rooms_page.edit_dialog.fill(replace(original, price="999"))
     if use_escape:
-        rooms_page.edit_dialog.price_input.press("Escape")
+        admin_rooms_page.edit_dialog.price_input.press("Escape")
     else:
-        rooms_page.edit_dialog.cancel()
-    expect(rooms_page.edit_dialog.root).to_have_count(0)
+        admin_rooms_page.edit_dialog.cancel()
+    expect(admin_rooms_page.edit_dialog.root).to_have_count(0)
 
     # When
-    rooms_page.page.reload()
+    admin_rooms_page.page.reload()
 
     # Then
-    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(original))
 
 
 @pytest.mark.regression
 def test_invalid_edit_keeps_dialog_input_and_original_row(
-    existing_room: RoomResponse, rooms_page: RoomsPage
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an invalid price shows an error inside the edit dialog and leaves the room unchanged
@@ -98,19 +98,19 @@ def test_invalid_edit_keeps_dialog_input_and_original_row(
     invalid: RoomForm = replace(original, price="0")
 
     # When
-    rooms_page.edit_room(existing_room.number, invalid)
+    admin_rooms_page.edit_room(existing_room.number, invalid)
 
     # Then
-    dialog: EditRoomDialog = rooms_page.edit_dialog
+    dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(PRICE_TOO_LOW)
     expect(dialog.price_input).to_have_value(invalid.price)
-    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(original))
 
 
 @pytest.mark.regression
 def test_invalid_edit_can_be_corrected_and_saved(
-    existing_room: RoomResponse, rooms_page: RoomsPage
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that a corrected edit saves after an invalid price is rejected
@@ -120,8 +120,8 @@ def test_invalid_edit_can_be_corrected_and_saved(
     original: RoomForm = RoomBuilder.from_room(existing_room).build_form()
     invalid: RoomForm = replace(original, price="0")
     corrected: RoomForm = replace(original, price="260")
-    rooms_page.edit_room(existing_room.number, invalid)
-    dialog: EditRoomDialog = rooms_page.edit_dialog
+    admin_rooms_page.edit_room(existing_room.number, invalid)
+    dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     expect(dialog.error).to_have_text(PRICE_TOO_LOW)
 
     # When
@@ -130,14 +130,14 @@ def test_invalid_edit_can_be_corrected_and_saved(
 
     # Then
     expect(dialog.root).to_have_count(0)
-    rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_status(f"Room {existing_room.number} updated")
     rooms.has_room_row(build_room_row(corrected))
 
 
 @pytest.mark.regression
 def test_edit_to_existing_room_number_is_rejected(
-    existing_room: RoomResponse, other_room: RoomResponse, rooms_page: RoomsPage
+    existing_room: RoomResponse, other_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an exact duplicate room number is rejected without changing either room
@@ -149,19 +149,21 @@ def test_edit_to_existing_room_number_is_rejected(
     duplicate: RoomForm = replace(original, number=other_room.number)
 
     # When
-    rooms_page.edit_room(existing_room.number, duplicate)
+    admin_rooms_page.edit_room(existing_room.number, duplicate)
 
     # Then
-    dialog: EditRoomDialog = rooms_page.edit_dialog
+    dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(f"room {other_room.number} already exists")
-    rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_room_row(build_room_row(original))
     rooms.has_room_row(build_room_row(other))
 
 
 @pytest.mark.regression
-def test_dismissing_delete_keeps_room(existing_room: RoomResponse, rooms_page: RoomsPage) -> None:
+def test_dismissing_delete_keeps_room(
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+) -> None:
     """
     Test that dismissing the delete confirmation leaves the room and messages unchanged
     """
@@ -170,18 +172,18 @@ def test_dismissing_delete_keeps_room(existing_room: RoomResponse, rooms_page: R
     original: RoomForm = RoomBuilder.from_room(existing_room).build_form()
 
     # When
-    confirmation: str = rooms_page.delete_room(existing_room.number, accept=False)
+    confirmation: str = admin_rooms_page.delete_room(existing_room.number, accept=False)
 
     # Then
     assert confirmation == f"Delete room {existing_room.number}?"
-    rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_room_row(build_room_row(original))
     rooms.has_no_messages()
 
 
 @pytest.mark.regression
 def test_room_remains_after_dismissing_delete_and_reloading(
-    existing_room: RoomResponse, rooms_page: RoomsPage
+    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that a room still exists after dismissing deletion and reloading the page
@@ -189,10 +191,10 @@ def test_room_remains_after_dismissing_delete_and_reloading(
 
     # Given
     original: RoomForm = RoomBuilder.from_room(existing_room).build_form()
-    rooms_page.delete_room(existing_room.number, accept=False)
+    admin_rooms_page.delete_room(existing_room.number, accept=False)
 
     # When
-    rooms_page.page.reload()
+    admin_rooms_page.page.reload()
 
     # Then
-    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(original))

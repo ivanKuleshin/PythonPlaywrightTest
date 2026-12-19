@@ -9,13 +9,14 @@ from assertions.home_page_assertions import HomePageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from config import settings
+from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.rooms_page import RoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
 
 
 @pytest.mark.smoke
-@pytest.mark.usefixtures("rooms_page")
+@pytest.mark.usefixtures("admin_rooms_page")
 def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
     """
     Test that a signed-in user sees "Log out" and "Rooms", not "Sign-in", on the home page
@@ -31,7 +32,7 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("rooms_page")
+@pytest.mark.usefixtures("admin_rooms_page")
 def test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header(
     page: Page,
 ) -> None:
@@ -52,7 +53,9 @@ def test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header(
 
 
 @pytest.mark.regression
-def test_rooms_page_redirects_after_logout_on_home_page(rooms_page: RoomsPage, page: Page) -> None:
+def test_rooms_page_redirects_after_logout_on_home_page(
+    admin_rooms_page: AdminRoomsPage, page: Page
+) -> None:
     """
     Test that after "Log out" on the home page the rooms page redirects to sign in
     """
@@ -64,7 +67,7 @@ def test_rooms_page_redirects_after_logout_on_home_page(rooms_page: RoomsPage, p
     PublicPageAssertions(home_page).has_signed_out_header()
 
     # When
-    rooms_page.open()
+    admin_rooms_page.open()
 
     # Then
     LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
@@ -86,13 +89,15 @@ def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
 
 
 @pytest.mark.smoke
-def test_staff_home_link_opens_the_public_home_page(rooms_page: RoomsPage, page: Page) -> None:
+def test_staff_home_link_opens_the_public_home_page(
+    admin_rooms_page: AdminRoomsPage, page: Page
+) -> None:
     """
     Test that "Home" in the staff header opens the public home page, still signed in
     """
 
     # When
-    rooms_page.header.open_home()
+    admin_rooms_page.header.open_home()
 
     # Then
     home_page: HomePage = HomePage(page)

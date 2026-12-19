@@ -6,11 +6,13 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import BrowserContext, Cookie, Locator, Page, expect
 
+from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from known_issues import MACOS_WEBKIT_TAB_FOCUS
+from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
 
@@ -177,13 +179,13 @@ def test_login_ignores_external_next_address(
 
 
 @pytest.mark.smoke
-def test_logout_opens_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
+def test_logout_opens_the_login_page(admin_rooms_page: AdminRoomsPage, page: Page) -> None:
     """
     Test that "Log out" opens the sign-in page
     """
 
     # When
-    rooms_page.header.logout()
+    admin_rooms_page.header.logout()
 
     # Then
     expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
@@ -191,13 +193,15 @@ def test_logout_opens_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
 
 
 @pytest.mark.smoke
-def test_back_after_logout_shows_the_login_page(rooms_page: RoomsPage, page: Page) -> None:
+def test_back_after_logout_shows_the_login_page(
+    admin_rooms_page: AdminRoomsPage, page: Page
+) -> None:
     """
     Test that the browser's Back button after logout does not show the rooms page
     """
 
     # Given
-    rooms_page.header.logout()
+    admin_rooms_page.header.logout()
     LoginPageAssertions(LoginPage(page)).has_usable_form()
 
     # When
@@ -205,21 +209,21 @@ def test_back_after_logout_shows_the_login_page(rooms_page: RoomsPage, page: Pag
 
     # Then
     LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
-    expect(rooms_page.table).to_have_count(0)
+    expect(admin_rooms_page.table).to_have_count(0)
 
 
 @pytest.mark.smoke
-def test_rooms_page_redirects_after_logout(rooms_page: RoomsPage, page: Page) -> None:
+def test_rooms_page_redirects_after_logout(admin_rooms_page: AdminRoomsPage, page: Page) -> None:
     """
     Test that the rooms page redirects to sign in after logout
     """
 
     # Given
-    rooms_page.header.logout()
+    admin_rooms_page.header.logout()
     LoginPageAssertions(LoginPage(page)).has_usable_form()
 
     # When
-    rooms_page.open()
+    admin_rooms_page.open()
 
     # Then
     LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
@@ -370,45 +374,47 @@ def test_invalid_login_cookie_is_not_accepted(
 
 
 @pytest.mark.regression
-def test_login_survives_reload(rooms_page: RoomsPage) -> None:
+def test_login_survives_reload(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the rooms page is still shown after a reload
     """
 
     # When
-    rooms_page.page.reload()
+    admin_rooms_page.page.reload()
 
     # Then
-    RoomsPageAssertions(rooms_page).has_table()
+    AdminRoomsPageAssertions(admin_rooms_page).has_admin_view()
 
 
 @pytest.mark.regression
-def test_login_is_shared_with_a_new_tab(rooms_page: RoomsPage, context: BrowserContext) -> None:
+def test_login_is_shared_with_a_new_tab(
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext
+) -> None:
     """
     Test that a second tab of the same browser opens the rooms page without signing in
     """
 
     # Given
-    new_rooms_page: RoomsPage = RoomsPage(context.new_page())
+    new_admin_rooms_page: AdminRoomsPage = AdminRoomsPage(context.new_page())
 
     # When
-    new_rooms_page.open()
+    new_admin_rooms_page.open()
 
     # Then
-    expect(new_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(new_rooms_page).has_table()
+    expect(new_admin_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    AdminRoomsPageAssertions(new_admin_rooms_page).has_admin_view()
 
 
 @pytest.mark.regression
 def test_logout_removes_the_token_cookie(
-    rooms_page: RoomsPage, context: BrowserContext, page: Page
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext, page: Page
 ) -> None:
     """
     Test that "Log out" removes the token cookie from the browser
     """
 
     # When
-    rooms_page.header.logout()
+    admin_rooms_page.header.logout()
 
     # Then
     LoginPageAssertions(LoginPage(page)).has_usable_form()
@@ -420,7 +426,7 @@ def test_logout_removes_the_token_cookie(
 
 @pytest.mark.regression
 def test_old_login_cookie_is_rejected_after_logout(
-    rooms_page: RoomsPage, context: BrowserContext, page: Page
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext, page: Page
 ) -> None:
     """
     Test that the token of a logged-out session is no longer accepted
@@ -430,13 +436,13 @@ def test_old_login_cookie_is_rejected_after_logout(
     old_cookies: list[Cookie] = [
         cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
     ]
-    rooms_page.header.logout()
+    admin_rooms_page.header.logout()
     LoginPageAssertions(LoginPage(page)).has_usable_form()
     # noinspection PyTypeChecker
     context.add_cookies(old_cookies)
 
     # When
-    rooms_page.open()
+    admin_rooms_page.open()
 
     # Then
     LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
@@ -447,7 +453,7 @@ def test_old_login_cookie_is_rejected_after_logout(
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("rooms_page")
+@pytest.mark.usefixtures("admin_rooms_page")
 def test_login_page_redirects_signed_in_user_to_rooms(page: Page) -> None:
     """
     Test that a signed-in user who opens the sign-in page lands on the rooms page

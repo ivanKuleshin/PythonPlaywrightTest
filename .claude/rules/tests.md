@@ -23,11 +23,11 @@ paths:
 - An assertion in `# Given` is allowed when it verifies a prerequisite needed to proceed.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
 - When several tests in a file start from the same page, put that setup in a fixture that opens the page and returns its page object (`logged_in_about_page`) instead of repeating `AboutPage(page)` and `open()` in each test. A setup used by one test stays in that test's `# Given` or `# When`; do not make a fixture for it. Reach Playwright's `Page` through the page object (`logged_in_about_page.page`); do not request `page` only for that. A fixture that depends on `login_page` returns the value with `return`, not `yield`, because `login_page` already signs out after the test.
-- Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("rooms_page")` instead. Setup and cleanup run the same way in both cases.
+- Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `admin_rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("admin_rooms_page")` instead. Setup and cleanup run the same way in both cases.
 
   ```python
   @pytest.mark.smoke
-  @pytest.mark.usefixtures("rooms_page")
+  @pytest.mark.usefixtures("admin_rooms_page")
   def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> None:
   ```
 
@@ -70,13 +70,13 @@ paths:
   ```python
   # Anti-pattern: custom and Playwright assertions are interleaved.
   rooms.has_status(message)
-  expect(rooms_page.error).to_be_empty()
+  expect(admin_rooms_page.error).to_be_empty()
   rooms.has_room_row(expected_row)
-  expect(rooms_page.add_button).to_be_enabled()
+  expect(admin_rooms_page.add_button).to_be_enabled()
 
   # Grouped assertions.
-  expect(rooms_page.error).to_be_empty()
-  expect(rooms_page.add_button).to_be_enabled()
+  expect(admin_rooms_page.error).to_be_empty()
+  expect(admin_rooms_page.add_button).to_be_enabled()
 
   rooms.has_status(message)
   rooms.has_room_row(expected_row)
@@ -104,8 +104,8 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Never assert on global state.** Other workers add and delete rooms at the same time. Check only the entities your test created: "my room is in the list", "my room is gone". Never check the total row count or `len(rooms)`.
 - **Clean up what you create, even on failure.** Register each created entity in a fixture finalizer (`yield`, then delete). Delete bookings before their room: deleting a room that has bookings returns 409. Cleanup ignores 404, because the test may already have deleted the entity.
 - **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
-- **Auth in UI tests.** A test that needs a signed-in admin requests the `rooms_page` fixture. It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
-- **Sign-out cleanup.** The `login_page` fixture, which `rooms_page` builds on, signs out after the test through the "Log out" button of a public page (`HomePage(page).logout_if_signed_in()`), when the browser is still signed in. A test that signs in through the form must use `login_page` or `rooms_page`, or its token stays valid in the app. When the test already logged out, the cleanup finds no button and does nothing.
+- **Auth in UI tests.** A test that needs a signed-in admin requests the `admin_rooms_page` fixture (`receptionist_rooms_page` for a receptionist). It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
+- **Sign-out cleanup.** The `login_page` fixture, which both role fixtures build on, signs out after the test through the "Log out" button of a public page (`HomePage(page).logout_if_signed_in()`), when the browser is still signed in. A test that signs in through the form must use `login_page` or a role fixture, or its token stays valid in the app. When the test already logged out, the cleanup finds no button and does nothing.
 - **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginClient` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.

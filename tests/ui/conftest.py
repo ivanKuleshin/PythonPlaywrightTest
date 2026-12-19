@@ -22,15 +22,17 @@ from api.models.requests.user_request import UserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.models.responses.user_response import UserResponse
+from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
-from assertions.rooms_page_assertions import RoomsPageAssertions
+from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from config import settings
 from data_builders.booking_builder import BookingBuilder
 from data_builders.room_builder import RoomBuilder
 from data_builders.user_builder import UserBuilder
 from pages.models.room_form_model import Amenity, RoomType
-from pages.private.rooms_page import RoomsPage
+from pages.private.admin_rooms_page import AdminRoomsPage
+from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
 
@@ -79,15 +81,29 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
 
 
 @pytest.fixture
-def rooms_page(login_page: LoginPage, page: Page) -> RoomsPage:
+def admin_rooms_page(login_page: LoginPage, page: Page) -> AdminRoomsPage:
     """
-    Sign in through the form with a login of the test's own and wait for the rooms page
+    Sign in as admin through the form with a login of the test's own and wait for the rooms page
     """
 
     login_page.login()
-    rooms_page: RoomsPage = RoomsPage(page)
-    RoomsPageAssertions(rooms_page).is_ready()
-    return rooms_page
+    admin_rooms_page: AdminRoomsPage = AdminRoomsPage(page)
+    AdminRoomsPageAssertions(admin_rooms_page).is_ready()
+    return admin_rooms_page
+
+
+@pytest.fixture
+def receptionist_rooms_page(
+    receptionist: UserRequest, login_page: LoginPage, page: Page
+) -> ReceptionistRoomsPage:
+    """
+    Sign in as a new receptionist and wait for the rooms page
+    """
+
+    login_page.login(receptionist.username, receptionist.password)
+    receptionist_rooms_page: ReceptionistRoomsPage = ReceptionistRoomsPage(page)
+    ReceptionistRoomsPageAssertions(receptionist_rooms_page).is_ready()
+    return receptionist_rooms_page
 
 
 @pytest.fixture(scope="session")
