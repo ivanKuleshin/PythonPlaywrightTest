@@ -14,6 +14,14 @@ the project ships its own **Hotel app** (`hotel_app/`). It is the system under t
 case we want to check, including custom and negative ones, can be built and verified locally,
 deterministically and offline.
 
+## Platform support
+
+Local development is **macOS-only**:
+
+- `activate.sh` uses POSIX shell and macOS `.venv/bin/activate`.
+- The macOS WebKit markers in `src/known_issues.py` do not apply on Windows or Linux.
+- CI uses Ubuntu.
+
 ## The Hotel app
 
 A small FastAPI app (UI pages plus a REST API) with no database. It is a **standalone

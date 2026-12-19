@@ -4,7 +4,8 @@ import pytest
 
 from assertions.common_assertions import FocusAssertionError
 
-# The project runs one browser at a time; this must not mark Chromium in a combined run.
+# Pytest evaluates this string as a condition for macOS WebKit, not as a constant:
+# the project runs one browser at a time, so Chromium must not be marked in combined runs.
 _MACOS_WEBKIT: str = "sys.platform == 'darwin' and config.getoption('browser') == ['webkit']"
 
 MACOS_WEBKIT_TAB_FOCUS: pytest.MarkDecorator = pytest.mark.xfail(
