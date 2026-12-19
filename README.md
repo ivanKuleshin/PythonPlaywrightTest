@@ -34,10 +34,18 @@ on `http://127.0.0.1:8765` (override with `HOTEL_BASE_URL`), which is where the
 
 Pages, endpoints, business rules and settings: [hotel_app/README.md](hotel_app/README.md).
 
+## Framework architecture
+
+Tests use reusable framework code to interact with the Hotel app through Playwright.
+Fixtures prepare test data and clean it up; the app is accessed only over HTTP.
+
+![Diagram of the test automation framework, Playwright, and the Hotel app](docs/images/taf-architecture.jpg)
+
 ## Quick start
 
 ```sh
 source activate.sh   # framework: install dependencies, activate the environment, install the browser
+# For WebKit instead: source activate.sh webkit
 make                 # static checks (ruff, pip-audit for the framework and the app)
 
 # The tests need a running Hotel app (a separate project with its own .venv):
@@ -52,7 +60,10 @@ uv run pytest        # framework tests
 GitHub Actions builds the app, runs static checks, then runs the UI tests in one job: the few tests that
 need an empty room list (`empty_state`) run first and alone, then the rest runs in parallel. Both HTML
 reports are merged into one artifact. Every test runs on **one browser per run**: Chromium by default, or
-WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, add `--browser webkit`.
+WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, run
+`source activate.sh webkit` and add `--browser webkit` to pytest.
+
+![Diagram of the GitHub Actions build, static checks, and UI test jobs](docs/images/ci-workflow.jpg)
 
 Project structure, setup details, CI, test commands and conventions are in
 [AGENTS.md](AGENTS.md). Learning materials and command references: [docs/](docs/).

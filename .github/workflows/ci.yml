@@ -118,7 +118,7 @@ jobs:
 
       - name: Set up framework
         run: |
-          source activate.sh
+          source activate.sh "$BROWSER"
           uv run playwright install --with-deps "$BROWSER"
 
       - name: Set up Hotel app

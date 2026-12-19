@@ -81,14 +81,15 @@
 Before running tests or static checks, and again after changing dependencies or the Playwright version, run this from the repository root:
 
 ```sh
-source activate.sh
+source activate.sh          # Chromium (default)
+source activate.sh webkit   # WebKit instead
 ```
 
 It must be sourced, not run with `sh`, because it uses `return` and activates the current shell. It stops at the first failure:
 
 1. `uv sync --all-extras --all-groups` installs framework dependencies, including dev tools, into the root `.venv`. Install the Hotel app separately with `env -u VIRTUAL_ENV uv sync --directory hotel_app`.
 2. Activates `.venv`; it fails if `.venv/bin/activate` is missing.
-3. `playwright install chromium` installs the browser required by the pinned Playwright version. Re-run setup after a Playwright upgrade.
+3. `playwright install` installs the selected browser for the pinned Playwright version. Supported arguments are `chromium` and `webkit`; an omitted argument selects Chromium. Re-run setup after a Playwright upgrade.
 
 Requires `uv` to be installed.
 
@@ -122,8 +123,8 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 
 **Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test must pass on every supported browser, and a run uses exactly one browser.
 
-- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to both pytest commands as `--browser "$BROWSER"` and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
-- Locally: `uv run pytest --browser webkit` (default `chromium`). Run `uv run playwright install webkit` once.
+- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and both pytest commands as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
+- Locally: run `source activate.sh webkit` before `uv run pytest --browser webkit`; both default to Chromium when the browser is omitted.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. A test that fails on one browser is a bug to fix, not to hide.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
 - Known gap: some tests (mainly Tab-key focus order) fail on WebKit and still need fixes.
