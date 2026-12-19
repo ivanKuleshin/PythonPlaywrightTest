@@ -64,7 +64,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | TC-ROOMS-007  | Description with markup and special characters stays text    | Medium   | regression | Yes |
 | TC-ROOMS-008  | Rooms and amenities persist after reload                     | Medium   | regression | Yes |
 | TC-ROOMS-009  | Enter key in the form submits it                             | Low      | regression | No |
-| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression | Partial |
+| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression | Yes |
 | TC-ROOMS-011  | Edit dialog opens prefilled                                  | High     | smoke      | Yes |
 | TC-ROOMS-012  | Saving an edit updates the row                               | High     | smoke      | Yes |
 | TC-ROOMS-013  | Cancel discards the edit                                     | Medium   | regression | Yes |
@@ -372,7 +372,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                       |
 | Source     | Judgment (a repeated action must not confuse the user) |
 | Technique  | Error guessing                                   |
-| Automation | Partially automated by `test_double_click_adds_one_room` (`tests/ui/test_rooms_medium_add.py`); does not count requests or wait for a late second response |
+| Automation | Automated by `test_double_click_adds_one_room` (`tests/ui/test_rooms_medium_add.py`); holds the first request while checking the double-click |
 
 ### Preconditions
 

@@ -17,6 +17,7 @@ from data_builders.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_NUMBER_LENGTH,
     MAX_PRICE,
+    PRICE_TOO_LOW,
     ROOM_NUMBER_WITH_SPACE,
     TOO_LONG_ROOM_NUMBER,
 )
@@ -32,7 +33,6 @@ _MESSAGE_ROOM_EXISTS: str = "room {number} already exists"
 _CONFIRM_DELETE: str = "Delete room {number}?"
 _ERROR_ROOM_HAS_BOOKINGS: str = "room has bookings"
 _RECEPTIONIST_ROLE_LABEL: str = "Receptionist"
-_PRICE_TOO_LOW: str = "Price: Input should be greater than 0"
 _PRICE_TOO_HIGH: str = f"Price: Input should be less than or equal to {MAX_PRICE}"
 _NUMBER_TOO_LONG: str = f"Number: String should have at most {MAX_NUMBER_LENGTH} characters"
 _NUMBER_BAD_PATTERN: str = "Number: String should match pattern '^[A-Za-z0-9-]+$'"
@@ -105,10 +105,10 @@ def test_add_room_with_all_fields(
 @pytest.mark.parametrize(
     ("changes", "alert"),
     [
-        ({"price": "0"}, _PRICE_TOO_LOW),
-        ({"price": "-5"}, _PRICE_TOO_LOW),
+        ({"price": "0"}, PRICE_TOO_LOW),
+        ({"price": "-5"}, PRICE_TOO_LOW),
         ({"price": str(MAX_PRICE + 1)}, _PRICE_TOO_HIGH),
-        ({"price": ""}, _PRICE_TOO_LOW),
+        ({"price": ""}, PRICE_TOO_LOW),
         ({"number": TOO_LONG_ROOM_NUMBER}, _NUMBER_TOO_LONG),
         ({"number": ROOM_NUMBER_WITH_SPACE}, _NUMBER_BAD_PATTERN),
         ({"number": "   "}, _NUMBER_BAD_PATTERN),
