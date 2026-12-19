@@ -1,5 +1,7 @@
 name: CI
 
+run-name: CI (${{ inputs.browser || 'chromium' }})
+
 on:
   push:
     branches: [main]
