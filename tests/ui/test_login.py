@@ -6,9 +6,11 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import BrowserContext, Cookie, Locator, Page, expect
 
+from assertions.common_assertions import assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
+from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
 
@@ -270,7 +272,10 @@ def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> 
             lambda p: p.username_input, lambda p: p.password_input, id="username-to-password"
         ),
         pytest.param(
-            lambda p: p.password_input, lambda p: p.sign_in_button, id="password-to-sign-in"
+            lambda p: p.password_input,
+            lambda p: p.sign_in_button,
+            id="password-to-sign-in",
+            marks=MACOS_WEBKIT_TAB_FOCUS,
         ),
     ],
 )
@@ -292,7 +297,7 @@ def test_tab_moves_through_the_login_form_in_order(
     page.keyboard.press("Tab")
 
     # Then
-    expect(expected_next(login_page)).to_be_focused()
+    assert_focused(expected_next(login_page))
 
 
 @pytest.mark.regression

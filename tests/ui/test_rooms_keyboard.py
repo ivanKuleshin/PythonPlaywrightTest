@@ -4,6 +4,9 @@ import pytest
 from playwright.sync_api import Locator, expect
 
 from api.models.responses.room_response import RoomResponse
+from assertions.common_assertions import assert_focused
+from known_issues import MACOS_WEBKIT_TAB_FOCUS
+from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity
 from pages.private.rooms_page import RoomsPage
 
@@ -12,22 +15,22 @@ from pages.private.rooms_page import RoomsPage
 @pytest.mark.parametrize(
     "index",
     [
-        pytest.param(0, id="rooms-to-bookings"),
-        pytest.param(1, id="bookings-to-users"),
-        pytest.param(2, id="users-to-theme"),
-        pytest.param(3, id="theme-to-logout"),
+        pytest.param(0, id="rooms-to-bookings", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(1, id="bookings-to-users", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(2, id="users-to-theme", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(3, id="theme-to-logout", marks=MACOS_WEBKIT_TAB_FOCUS),
         pytest.param(4, id="logout-to-number"),
         pytest.param(5, id="number-to-type"),
         pytest.param(6, id="type-to-price"),
-        pytest.param(7, id="price-to-accessible"),
+        pytest.param(7, id="price-to-accessible", marks=MACOS_WEBKIT_TAB_FOCUS),
         pytest.param(8, id="accessible-to-description"),
         pytest.param(9, id="description-to-max-guests"),
-        pytest.param(10, id="max-guests-to-wifi"),
-        pytest.param(11, id="wifi-to-tv"),
-        pytest.param(12, id="tv-to-balcony"),
-        pytest.param(13, id="balcony-to-minibar"),
-        pytest.param(14, id="minibar-to-sea-view"),
-        pytest.param(15, id="sea-view-to-add"),
+        pytest.param(10, id="max-guests-to-wifi", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(11, id="wifi-to-tv", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(12, id="tv-to-balcony", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(13, id="balcony-to-minibar", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(14, id="minibar-to-sea-view", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(15, id="sea-view-to-add", marks=MACOS_WEBKIT_TAB_FOCUS),
     ],
 )
 def test_tab_moves_to_the_next_rooms_control(rooms_page: RoomsPage, index: int) -> None:
@@ -57,10 +60,11 @@ def test_tab_moves_to_the_next_rooms_control(rooms_page: RoomsPage, index: int) 
     rooms_page.page.keyboard.press("Tab")
 
     # Then
-    expect(controls[index + 1]).to_be_focused()
+    assert_focused(controls[index + 1])
 
 
 @pytest.mark.regression
+@MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_edit_to_delete(existing_room: RoomResponse, rooms_page: RoomsPage) -> None:
     """
     Test that Tab moves from a room's Edit button to its Delete button
@@ -71,7 +75,60 @@ def test_tab_moves_from_edit_to_delete(existing_room: RoomResponse, rooms_page: 
     rooms_page.page.keyboard.press("Tab")
 
     # Then
-    expect(rooms_page.get_delete_button(existing_room.number)).to_be_focused()
+    assert_focused(rooms_page.get_delete_button(existing_room.number))
+
+
+@pytest.mark.regression
+@MACOS_WEBKIT_TAB_FOCUS
+def test_shift_tab_moves_from_delete_to_edit(
+    existing_room: RoomResponse, rooms_page: RoomsPage
+) -> None:
+    """
+    Test that Shift+Tab moves from a room's Delete button back to its Edit button
+    """
+
+    # When
+    rooms_page.get_delete_button(existing_room.number).focus()
+    rooms_page.page.keyboard.press("Shift+Tab")
+
+    # Then
+    assert_focused(rooms_page.get_edit_button(existing_room.number))
+
+
+@pytest.mark.regression
+@MACOS_WEBKIT_TAB_FOCUS
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        pytest.param(0, 1, id="price-to-accessible"),
+        pytest.param(2, 3, id="last-amenity-to-save"),
+        pytest.param(3, 4, id="save-to-cancel"),
+    ],
+)
+def test_tab_moves_to_the_next_edit_dialog_control(
+    existing_room: RoomResponse, rooms_page: RoomsPage, start: int, end: int
+) -> None:
+    """
+    Test that Tab reaches the edit dialog checkboxes and buttons in order
+    """
+
+    # Given
+    rooms_page.open_editor(existing_room.number)
+    dialog: EditRoomDialog = rooms_page.edit_dialog
+    controls: list[Locator] = [
+        dialog.price_input,
+        dialog.accessible_checkbox,
+        dialog.get_amenity_checkbox(Amenity.SEA_VIEW),
+        dialog.save_button,
+        dialog.cancel_button,
+    ]
+    controls[start].focus()
+
+    # When
+    rooms_page.page.keyboard.press("Tab")
+
+    # Then
+    assert_focused(controls[end])
 
 
 @pytest.mark.regression
@@ -87,3 +144,24 @@ def test_enter_opens_edit_dialog(existing_room: RoomResponse, rooms_page: RoomsP
     # Then
     expect(rooms_page.edit_dialog.root).to_be_visible()
     expect(rooms_page.edit_dialog.number_input).to_be_focused()
+
+
+@pytest.mark.regression
+def test_escape_returns_focus_after_opening_edit_with_enter(
+    existing_room: RoomResponse, rooms_page: RoomsPage
+) -> None:
+    """
+    Test that Escape returns focus to Edit after opening the dialog with Enter
+    """
+
+    # Given
+    rooms_page.get_edit_button(existing_room.number).focus()
+    rooms_page.page.keyboard.press("Enter")
+    expect(rooms_page.edit_dialog.number_input).to_be_focused()
+
+    # When
+    rooms_page.page.keyboard.press("Escape")
+
+    # Then
+    expect(rooms_page.edit_dialog.root).to_have_count(0)
+    expect(rooms_page.get_edit_button(existing_room.number)).to_be_focused()

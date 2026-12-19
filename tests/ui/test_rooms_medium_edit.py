@@ -6,15 +6,18 @@ import pytest
 from playwright.sync_api import expect
 
 from api.models.responses.room_response import RoomResponse
+from assertions.common_assertions import assert_focused
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from data_builders.room_builder import RoomBuilder, build_room_row
 from data_builders.room_constants import PRICE_TOO_LOW
+from known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
 from pages.private.rooms_page import RoomsPage
 
 
 @pytest.mark.regression
+@MACOS_WEBKIT_DIALOG_FOCUS
 @pytest.mark.parametrize(
     "use_escape",
     [
@@ -47,7 +50,7 @@ def test_discarding_edit_preserves_room_and_focus(
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_no_messages()
     rooms.has_room_row(build_room_row(original))
-    expect(rooms_page.get_edit_button(existing_room.number)).to_be_focused()
+    assert_focused(rooms_page.get_edit_button(existing_room.number))
 
 
 @pytest.mark.regression

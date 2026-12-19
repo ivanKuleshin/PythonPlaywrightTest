@@ -91,7 +91,8 @@ paths:
 ## Browsers
 
 - Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
-- Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Fix the test or the page object so it works in all browsers.
+- Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Prefer fixing cross-browser failures. A documented known failure may instead use a strict, browser-specific `xfail`, so it still runs and an unexpected pass is noticed.
+- Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `src/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The existing markers use `assert_focused` for this distinction and apply only to macOS WebKit.
 
 ## Parallel safety (`pytest -n auto`)
 

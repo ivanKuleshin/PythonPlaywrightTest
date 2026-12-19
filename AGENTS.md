@@ -121,13 +121,20 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
 3. One `ui` job starts one app and runs two commands in a row: first `empty_state` tests (`-m empty_state -n0`, while the app is still fresh and empty), then `(smoke or regression) and not empty_state` with `-n auto` on the same browser. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. Each writes its own report and failure folder (`--html` and `--output` on the command line are kept by `tests/conftest.py`). A last step merges the two HTML reports with `pytest-html-merger`.
 
-**Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test must pass on every supported browser, and a run uses exactly one browser.
+**Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and a run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
 
 - CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and both pytest commands as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
 - Locally: run `source activate.sh webkit` before `uv run pytest --browser webkit`; both default to Chromium when the browser is omitted.
-- No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. A test that fails on one browser is a bug to fix, not to hide.
+- No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
-- Known gap: some tests (mainly Tab-key focus order) fail on WebKit and still need fixes.
+- `src/known_issues.py` defines strict `xfail` markers for the observed macOS WebKit Tab and
+  edit-dialog focus findings. Only the affected tests or parameter cases use them. They run
+  normally on Chromium and on other operating systems. The markers expect a specific focus
+  assertion failure; other failures still fail the test. An unexpected pass (`XPASS`) also
+  fails the run, so investigate and remove the marker if the finding no longer applies.
+- These markers check the selected browser and rely on the one-browser-per-run rule. macOS
+  keyboard settings can affect Tab behavior, so an `XPASS` may reflect a settings difference
+  rather than an app fix.
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 

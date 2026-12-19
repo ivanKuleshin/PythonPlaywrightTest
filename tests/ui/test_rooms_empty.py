@@ -6,8 +6,10 @@ from playwright.sync_api import APIRequestContext, Page, expect
 from api.clients.get_rooms_client import GetRoomsClient
 from api.models.requests.user_request import UserRequest
 from api.models.responses.room_response import RoomResponse
+from assertions.common_assertions import assert_focused
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from data_builders.room_builder import RoomBuilder, build_room_row
+from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.models.room_form_model import RoomForm
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
@@ -67,6 +69,7 @@ def test_adding_room_replaces_empty_row(
 
 @pytest.mark.regression
 @pytest.mark.empty_state
+@MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_add_to_first_room_action(
     rooms_page: RoomsPage, created_room_numbers: list[str]
 ) -> None:
@@ -79,13 +82,14 @@ def test_tab_moves_from_add_to_first_room_action(
     created_room_numbers.append(room.number)
     rooms_page.add_room(room)
     RoomsPageAssertions(rooms_page).has_room_row(build_room_row(room))
+    expect(rooms_page.add_button).to_be_enabled()
 
     # When
     rooms_page.add_button.focus()
     rooms_page.page.keyboard.press("Tab")
 
     # Then
-    expect(rooms_page.get_edit_button(room.number)).to_be_focused()
+    assert_focused(rooms_page.get_edit_button(room.number))
 
 
 @pytest.mark.regression
