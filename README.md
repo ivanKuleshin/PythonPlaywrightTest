@@ -65,13 +65,18 @@ uv run pytest        # framework tests
 
 ## CI and browsers
 
-GitHub Actions builds the app, runs static checks, then runs the UI tests in one job: the few tests that
-need an empty room list (`empty_state`) run first and alone, then the rest runs in parallel. Both HTML
-reports are merged into one artifact. Every test runs on **one browser per run**: Chromium by default, or
+GitHub Actions builds the app, runs static checks, then runs the UI tests in parallel with one HTML
+report. The `empty_state` tests run alongside the others because they isolate the room list in their
+browser page. Every test runs on **one browser per run**: Chromium by default, or
 WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, run
 `source activate.sh webkit` and add `--browser webkit` to pytest.
 
-![Diagram of the GitHub Actions build, static checks, and UI test jobs](docs/images/ci-workflow.jpg)
+```mermaid
+flowchart LR
+    Build["Build Hotel app"] --> Checks["Run static checks"]
+    Checks --> UI["Run UI tests in parallel, including empty-state tests"]
+    UI --> Artifacts["Upload the report, logs, and failure artifacts"]
+```
 
 Project structure, setup details, CI, test commands and conventions are in
 [AGENTS.md](AGENTS.md). Learning materials and command references: [docs/](docs/).

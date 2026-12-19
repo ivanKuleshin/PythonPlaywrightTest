@@ -3,7 +3,7 @@
 from typing import Self
 from uuid import uuid4
 
-from api.models.requests.room_request import RoomRequest
+from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.room_response import RoomResponse
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.models.room_model import Accessible, RoomRowModel
@@ -56,7 +56,7 @@ class RoomBuilder:
         self._amenities: list[Amenity] = []
 
     @classmethod
-    def from_room(cls, room: RoomRequest | RoomResponse) -> Self:
+    def from_room(cls, room: CreateRoomRequest | RoomResponse) -> Self:
         """
         Return a builder that holds the values of this room, its number included
         """
@@ -100,12 +100,12 @@ class RoomBuilder:
         self._amenities = list(amenities)
         return self
 
-    def build(self) -> RoomRequest:
+    def build(self) -> CreateRoomRequest:
         """
         Return the room as the body of POST /api/rooms
         """
 
-        return RoomRequest(
+        return CreateRoomRequest(
             number=self._number,
             type=self._type,
             price=self._price,

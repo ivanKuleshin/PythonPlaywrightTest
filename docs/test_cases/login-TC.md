@@ -64,21 +64,21 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | TC-LOGIN-010 | Login survives reload and a new tab               | Medium   | regression | Yes |
 | TC-LOGIN-011 | Log out ends the access                           | High     | smoke      | Yes |
 | TC-LOGIN-012 | Old login cookie is rejected after logout         | Medium   | regression | Yes |
-| TC-LOGIN-013 | Login cookie is hidden from page scripts          | Low      | regression | No |
+| TC-LOGIN-013 | Login cookie is hidden from page scripts          | Low      | regression | Yes |
 | TC-LOGIN-014 | Sign in page layout and error readability         | Low      | regression | No |
 | TC-LOGIN-015 | Public pages offer "Log out" and "Rooms" to a signed-in user | High | smoke   | Yes |
 | TC-LOGIN-016 | Sign in page redirects a signed-in user to Rooms  | Medium   | regression | Yes |
 | TC-LOGIN-017 | Staff header links to the public home page        | Medium   | smoke      | Yes |
-| TC-LOGIN-018 | Receptionist signs in                             | High     | smoke      | No |
-| TC-LOGIN-019 | Receptionist's wrong password is rejected         | High     | regression | No |
-| TC-LOGIN-020 | Disabled receptionist cannot sign in               | High     | regression | No |
-| TC-LOGIN-021 | Re-enabled receptionist can sign in               | High     | regression | No |
-| TC-LOGIN-022 | Disabling a receptionist revokes the session      | High     | regression | No |
-| TC-LOGIN-023 | Receptionist cannot open Users                    | High     | regression | No |
-| TC-LOGIN-024 | Receptionist returns to Bookings after sign-in    | High     | regression | No |
-| TC-LOGIN-025 | Receptionist logout ends access                   | High     | regression | No |
-| TC-LOGIN-026 | Receptionist sees rooms without management controls | High   | regression | No |
-| TC-LOGIN-027 | Deleting a receptionist revokes the session       | High     | regression | No |
+| TC-LOGIN-018 | Receptionist signs in                             | High     | smoke      | Yes |
+| TC-LOGIN-019 | Receptionist's wrong password is rejected         | High     | regression | Yes |
+| TC-LOGIN-020 | Disabled receptionist cannot sign in               | High     | regression | Yes |
+| TC-LOGIN-021 | Re-enabled receptionist can sign in               | High     | regression | Yes |
+| TC-LOGIN-022 | Disabling a receptionist revokes the session      | High     | regression | Yes |
+| TC-LOGIN-023 | Receptionist cannot open Users                    | High     | regression | Yes |
+| TC-LOGIN-024 | Receptionist returns to Bookings after sign-in    | High     | regression | Yes |
+| TC-LOGIN-025 | Receptionist logout ends access                   | High     | regression | Yes |
+| TC-LOGIN-026 | Receptionist sees rooms without management controls | High   | regression | Yes |
+| TC-LOGIN-027 | Deleting a receptionist revokes the session       | High     | regression | Yes |
 
 ---
 
@@ -144,8 +144,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression                                                                                   |
 | Source     | Observed                                                                                     |
 | Technique  | Equivalence partitioning                                                                     |
-| Automation | Automated for the original rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`); non-English rows not automated |
-| Fault injection | Checked: original rows of `test_login_with_invalid_credentials` (message changed; valid credentials used; rooms URL expected). All failed. |
+| Automation | Automated: all rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`) |
+| Fault injection | Checked: original rows (message changed; valid credentials used; rooms URL expected) and the non-English rows (message changed; valid credentials used). All failed. |
 
 ### Preconditions
 
@@ -166,9 +166,9 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | `admin`               | ` hotel-demo ` (spaces)   | padded password            | yes       |
 | 5000 × `a`            | 5000 × `b`                | very long values           | yes       |
 | `!@#$%^&*()"'<>`      | `!@#$%^&*()"'<>`        | special characters         | yes       |
-| `admin`               | `é`                       | non-English password       | no        |
-| `админ😀`             | `hotel-demo`              | non-English username       | no        |
-| `admin`               | `hotel-demo😀`            | emoji in password          | no        |
+| `admin`               | `é`                       | non-English password       | yes       |
+| `админ😀`             | `hotel-demo`              | non-English username       | yes       |
+| `admin`               | `hotel-demo😀`            | emoji in password          | yes       |
 
 ### Steps
 
@@ -183,7 +183,6 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 ### Notes
 
 - The three non-English rows were rechecked on 2026-12-19; the earlier 500 response was not reproduced.
-- The automation and fault-injection entries above refer to the original rows, not the new non-English rows.
 
 ---
 
@@ -470,7 +469,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Low                                    |
 | Suite      | regression                             |
 | Source     | README (`token` cookie); Observed (attributes) |
-| Automation | Not automated                          |
+| Automation | Automated (`tests/ui/test_login.py`): step 1 by `test_login_cookie_attributes`, step 2 by `test_login_cookie_is_hidden_from_page_scripts`, step 3 by `test_web_storage_holds_no_token_or_password` |
+| Fault injection | Checked: other `SameSite` and path expected; extra script-readable cookie added and token expected in `document.cookie`; token and password written to storage. All failed. |
 
 ### Preconditions
 
@@ -618,7 +618,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README (roles); Observed (landing page and header) |
-| Automation | Not automated |
+| Automation | Automated: `test_receptionist_signs_in` (`tests/ui/test_login_receptionist.py`); the read-only header and table also by `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
+| Fault injection | Checked: `test_receptionist_signs_in` (wrong password; `Admin` label expected). Both failed. |
 
 ### Preconditions
 
@@ -643,7 +644,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (login errors); Observed (page behavior) |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by `test_receptionist_wrong_password_is_rejected`, step 2 by `test_receptionist_wrong_password_does_not_grant_access` |
+| Fault injection | Checked: other message expected; correct password used; other `next` expected; Rooms not opened. All failed. |
 
 ### Preconditions
 
@@ -669,7 +671,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (login errors); Observed (page behavior) |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by `test_disabled_receptionist_cannot_sign_in`, step 2 by `test_disabled_receptionist_gets_no_access`. The account is disabled through the API |
+| Fault injection | Checked: other message or URL expected; other `next` expected; Rooms not opened. All failed. |
 
 ### Preconditions
 
@@ -696,7 +699,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (active accounts); Observed (error and recovery) |
 | Technique  | State transition |
-| Automation | Not automated |
+| Automation | Automated: `test_re_enabled_receptionist_can_sign_in` (`tests/ui/test_login_receptionist.py`). The administrator works on the Users page in a second browser session |
+| Fault injection | Checked: account left disabled; second click skipped; switch expected off. All failed. |
 
 ### Preconditions
 
@@ -725,7 +729,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (token revocation); Observed (redirect and re-enable behavior) |
 | Technique  | State transition |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): steps 1-2 by `test_disabling_a_receptionist_revokes_the_session`, steps 3-4 by `test_re_enabling_does_not_restore_a_revoked_session`. The administrator works on the Users page in a second browser session |
+| Fault injection | Checked: account not disabled; reload skipped; other `next` expected; re-enable skipped; opposite switch state expected. All failed. |
 
 ### Preconditions
 
@@ -754,7 +759,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (admin-only page); Observed (sign-in return and page text) |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by row `users` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_is_denied_the_users_page`, step 3 by `test_receptionist_goes_back_to_rooms_from_access_denied` |
+| Fault injection | Checked: other `next` expected; page not opened; `Admin` label expected; admin signed in; link not clicked; other URL expected. All failed. |
 
 ### Preconditions
 
@@ -785,7 +791,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (staff pages); Observed (return after sign-in) |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by row `bookings` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_returns_to_bookings_after_sign_in` |
+| Fault injection | Checked: other `next` expected; page not opened; Bookings not requested before sign-in; `Admin` label expected. All failed. |
 
 ### Preconditions
 
@@ -811,7 +818,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (logout and protected pages); Observed (Back) |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): `test_receptionist_logout_opens_the_login_page`, `test_receptionist_back_after_logout_shows_the_login_page`, `test_receptionist_cannot_open_bookings_after_logout` |
+| Fault injection | Checked: logout skipped; other URL or `next` expected; Back replaced by Forward. All failed. |
 
 ### Preconditions
 
@@ -838,7 +846,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (Rooms page); Observed (row values) |
-| Automation | Not automated |
+| Automation | Automated: `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
+| Fault injection | Checked: other price expected; "Add room" button expected. Both failed. |
 
 ### Preconditions
 
@@ -866,7 +875,8 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (token revocation and login errors); Observed (redirect and error) |
 | Technique  | State transition |
-| Automation | Not automated |
+| Automation | Automated (`tests/ui/test_login_receptionist.py`): steps 1-2 by `test_deleting_a_receptionist_revokes_the_session`, step 3 by `test_deleted_receptionist_cannot_sign_in_again`. The administrator works on the Users page in a second browser session |
+| Fault injection | Checked: user not deleted; other `next` expected; other message expected; user disabled instead of deleted; other "deleted" message expected; row still expected. All failed. |
 
 ### Preconditions
 

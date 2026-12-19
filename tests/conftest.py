@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import BrowserContext, expect
+from pytest_playwright.pytest_playwright import CreateContextCallback
 
 from config import settings
 
@@ -74,3 +75,14 @@ def context(context: BrowserContext) -> BrowserContext:
 
     context.set_default_timeout(ACTION_TIMEOUT_MS)
     return context
+
+
+@pytest.fixture
+def second_context(new_context: CreateContextCallback) -> BrowserContext:
+    """
+    Another browser session with its own cookies, for tests with two signed-in users
+    """
+
+    second_context: BrowserContext = new_context()
+    second_context.set_default_timeout(ACTION_TIMEOUT_MS)
+    return second_context

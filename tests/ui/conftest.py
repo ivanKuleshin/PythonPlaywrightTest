@@ -4,7 +4,7 @@ import contextlib
 from collections.abc import Iterator
 
 import pytest
-from playwright.sync_api import APIRequestContext, Page, Playwright
+from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright
 
 from api.clients.create_booking_client import CreateBookingClient
 from api.clients.create_room_client import CreateRoomClient
@@ -15,14 +15,16 @@ from api.clients.delete_user_client import DeleteUserClient
 from api.clients.get_room_by_number_client import GetRoomByNumberClient
 from api.clients.login_client import LoginClient
 from api.clients.logout_client import LogoutClient
+from api.clients.update_user_client import UpdateUserClient
 from api.constants.exceptions import NotFound, ValidationFailed
-from api.models.requests.booking_request import BookingRequest
-from api.models.requests.room_request import RoomRequest
-from api.models.requests.user_request import UserRequest
+from api.models.requests.create_booking_request import CreateBookingRequest
+from api.models.requests.create_room_request import CreateRoomRequest
+from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.models.responses.user_response import UserResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
+from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
@@ -32,6 +34,7 @@ from data_builders.room_builder import RoomBuilder
 from data_builders.user_builder import UserBuilder
 from pages.models.room_form_model import Amenity, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
+from pages.private.admin_users_page import AdminUsersPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
@@ -50,10 +53,49 @@ def login_page(page: Page) -> Iterator[LoginPage]:
 
     yield login_page
 
+    _sign_out(page)
+
+
+def _sign_out(page: Page) -> None:
     # wait for the signed-out header, so the logout reaches the server before the browser closes
     home_page: HomePage = HomePage(page)
     if home_page.logout_if_signed_in():
         PublicPageAssertions(home_page).has_signed_out_header()
+
+
+@pytest.fixture
+def second_login_page(second_context: BrowserContext) -> Iterator[LoginPage]:
+    """
+    Like `login_page`, but in a second browser session
+    """
+
+    second_login_page: LoginPage = LoginPage(second_context.new_page())
+    second_login_page.open()
+    LoginPageAssertions(second_login_page).is_ready()
+
+    yield second_login_page
+
+    _sign_out(second_login_page.page)
+
+
+@pytest.fixture
+def admin_users_page(
+    receptionist_user: UserResponse, second_login_page: LoginPage
+) -> AdminUsersPage:
+    """
+    Sign in as admin in a second browser session and open the users page.
+
+    It is loaded once, so request it after the fixtures that change the receptionist.
+    """
+
+    second_login_page.login()
+    AdminRoomsPageAssertions(AdminRoomsPage(second_login_page.page)).is_ready()
+    admin_users_page: AdminUsersPage = AdminUsersPage(second_login_page.page)
+    admin_users_page.open()
+    users: AdminUsersPageAssertions = AdminUsersPageAssertions(admin_users_page)
+    users.is_ready()
+    users.has_user(receptionist_user.username)
+    return admin_users_page
 
 
 @pytest.fixture(scope="session")
@@ -94,7 +136,7 @@ def admin_rooms_page(login_page: LoginPage, page: Page) -> AdminRoomsPage:
 
 @pytest.fixture
 def receptionist_rooms_page(
-    receptionist: UserRequest, login_page: LoginPage, page: Page
+    receptionist: CreateUserRequest, login_page: LoginPage, page: Page
 ) -> ReceptionistRoomsPage:
     """
     Sign in as a new receptionist and wait for the rooms page
@@ -172,7 +214,7 @@ def detailed_room(
     Create a room through the API with every field set to a non-default value
     """
 
-    request: RoomRequest = (
+    request: CreateRoomRequest = (
         RoomBuilder()
         .with_type(RoomType.SUITE)
         .with_price(250)
@@ -195,7 +237,7 @@ def booked_room(
     Book the existing room through the API and delete the booking before the room is deleted
     """
 
-    booking_request: BookingRequest = BookingBuilder(existing_room.id).build()
+    booking_request: CreateBookingRequest = BookingBuilder(existing_room.id).build()
     booking: BookingResponse = CreateBookingClient(api_request).create_booking(booking_request)
 
     yield booking
@@ -205,17 +247,56 @@ def booked_room(
 
 
 @pytest.fixture
-def receptionist(api_request: APIRequestContext, auth_token: str) -> Iterator[UserRequest]:
+def new_receptionist() -> CreateUserRequest:
     """
-    Create a receptionist through the API and delete the user after the test.
+    The data of a receptionist with a unique username; `receptionist_user` creates the user
+    """
+
+    return UserBuilder().build()
+
+
+@pytest.fixture
+def receptionist_user(
+    new_receptionist: CreateUserRequest, api_request: APIRequestContext, auth_token: str
+) -> Iterator[UserResponse]:
+    """
+    Create the receptionist through the API and delete the user after the test
+    """
+
+    user: UserResponse = CreateUserClient(api_request).create_user(new_receptionist, auth_token)
+
+    yield user
+
+    # the test may have deleted the user already
+    with contextlib.suppress(NotFound):
+        DeleteUserClient(api_request).delete_user(user.id, auth_token)
+
+
+@pytest.fixture
+def receptionist(
+    new_receptionist: CreateUserRequest, receptionist_user: UserResponse
+) -> CreateUserRequest:
+    """
+    The credentials of an existing receptionist.
 
     Request it before `login_page`, so the browser signs out before the user is deleted.
     """
 
-    user_request: UserRequest = UserBuilder().build()
-    user: UserResponse = CreateUserClient(api_request).create_user(user_request, auth_token)
+    return new_receptionist
 
-    yield user_request
 
-    with contextlib.suppress(NotFound):
-        DeleteUserClient(api_request).delete_user(user.id, auth_token)
+@pytest.fixture
+def disabled_receptionist(
+    receptionist: CreateUserRequest,
+    receptionist_user: UserResponse,
+    api_request: APIRequestContext,
+    auth_token: str,
+) -> CreateUserRequest:
+    """
+    The credentials of a receptionist whose account is turned off
+    """
+
+    UpdateUserClient(api_request).update_user(
+        receptionist_user.id, UserBuilder().with_active(False).build_update(), auth_token
+    )
+    return receptionist

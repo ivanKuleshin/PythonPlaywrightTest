@@ -3,7 +3,7 @@
 from pydantic import BaseModel
 
 
-class RoomRequest(BaseModel):
+class CreateRoomRequest(BaseModel):
     """Body of POST /api/rooms"""
 
     number: str

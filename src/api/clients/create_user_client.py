@@ -4,7 +4,7 @@ from playwright.sync_api import APIResponse
 
 from api.clients.base_client import BaseClient
 from api.constants.endpoints import Endpoints
-from api.models.requests.user_request import UserRequest
+from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.user_response import UserResponse
 
 
@@ -13,7 +13,7 @@ class CreateUserClient(BaseClient):
     Create a staff user as an admin
     """
 
-    def create_user(self, user: UserRequest, token: str) -> UserResponse:
+    def create_user(self, user: CreateUserRequest, token: str) -> UserResponse:
         """
         Call POST /api/users and return the validated user
 

@@ -128,29 +128,14 @@ jobs:
         id: start_app
         run: uv run python .claude/skills/run-hotel-app/driver.py start
 
-      # Runs first and alone: the app is still fresh, so it has no rooms.
-      - name: Run empty-state tests (sequential)
-        id: empty_state
-        run: |
-          uv run pytest -m empty_state -n0 --browser "$BROWSER" \
-            -o 'addopts=--strict-markers --dist=loadfile --tracing=retain-on-failure --screenshot=only-on-failure -v --self-contained-html --output=resources/playwright-results/empty-state --html=resources/reports/empty-state/report.html'
-
       - name: Run smoke and regression tests (parallel)
-        id: parallel
-        if: ${{ !cancelled() && steps.start_app.outcome == 'success' }}
         run: |
-          uv run pytest -m '(smoke or regression) and not empty_state' -n auto --browser "$BROWSER" \
-            -o 'addopts=--strict-markers --dist=loadfile --tracing=retain-on-failure --screenshot=only-on-failure -v --self-contained-html --output=resources/playwright-results/parallel --html=resources/reports/parallel/report.html'
+          uv run pytest -m 'smoke or regression' -n auto --browser "$BROWSER" \
+            -o 'addopts=--strict-markers --dist=loadfile --tracing=retain-on-failure --screenshot=only-on-failure -v --self-contained-html --output=resources/playwright-results --html=resources/reports/pytest-report.html'
 
       - name: Stop Hotel app
         if: ${{ always() && steps.start_app.outcome != 'skipped' }}
         run: uv run python .claude/skills/run-hotel-app/driver.py stop
-
-      - name: Merge HTML reports
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p resources/merged
-          uv run pytest_html_merger -i resources/reports -o resources/merged/pytest-report.html
 
       - name: Upload Hotel app logs
         if: ${{ always() }}
@@ -166,7 +151,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pytest-html-report
-          path: resources/merged/pytest-report.html
+          path: resources/reports/pytest-report.html
           if-no-files-found: ignore
           retention-days: 7
 

@@ -27,7 +27,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 - **Fixture**: a value pytest creates for a test and passes in by parameter
   name. For example, the `page` argument in `../tests/playwright_dev/test_first_example.py` is a fixture.
 - **Headed** means a browser window is visible while tests run. This project
-  runs headed by default (`addopts = ["--headed"]` in `pyproject.toml`).
+  runs headless (no window) by default; add `--headed` to see it.
 
 ## Running tests
 
@@ -53,12 +53,10 @@ uv run pytest -x                                       # stop at the first failu
 uv run pytest --lf                                     # rerun only last run's failures
 
 # Browser mode
-uv run pytest -o addopts=                              # headless (drops the --headed default)
+uv run pytest --headed                                 # show the browser window
 ```
 
 - `-s` matters here: without it, pytest hides `print()` output from passing tests.
-- `-o addopts=` overrides the `addopts` setting in `pyproject.toml`, so `--headed`
-  is no longer added.
 - A test can have multiple marks. Stack the decorators to run it with both
   `smoke` and `regression` filters:
 
@@ -148,12 +146,12 @@ runs tests. The `--dist` option chooses how tests are assigned to workers:
 For example, override the project's `loadfile` setting for one run:
 
 ```sh
-uv run pytest -n 4 --dist=worksteal -m "(smoke or regression) and not empty_state"
+uv run pytest -n 4 --dist=worksteal -m "smoke or regression"
 ```
 
 Grouping tests on one worker does not make tests independent or guarantee a global order.
-All parallel tests must still be safe to run together. Run `empty_state` tests separately
-on a fresh app with `uv run pytest -m empty_state -n0`.
+All parallel tests must still be safe to run together. The `empty_state` tests isolate the
+room list per browser page, so they do not need a fresh app or a separate run.
 
 ### Parallel order: one file per worker
 
@@ -211,7 +209,6 @@ settings in `pyproject.toml`:
 ```toml
 [tool.pytest.ini_options]
 addopts = [
-    "--headed",
     "--dist=loadfile",
     "-v",
     "--html=resources/reports/pytest-report.html",
@@ -331,7 +328,7 @@ def test_chromium_only(page): ...
 | `-x` | Stop at the first failure |
 | `--lf` | Rerun only the tests that failed last time |
 | `--co` | Collect tests without running them |
-| `--headed` | Show the browser window (default in this project) |
+| `--headed` | Show the browser window (off by default) |
 | `--browser {chromium,firefox,webkit}` | Choose the browser (can repeat) |
 | `--browser-channel NAME` | Use a branded browser such as `chrome` |
 | `--device NAME` | Emulate a device |

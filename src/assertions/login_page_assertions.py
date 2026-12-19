@@ -39,6 +39,21 @@ class LoginPageAssertions:
         expect(login.sign_in_button).to_be_visible()
         expect(login.sign_in_button).to_be_enabled()
 
+    def has_error(self, message: str) -> None:
+        """
+        Check the error message of the sign-in form
+        """
+
+        expect(self.login_page.error).to_have_text(message)
+
+    def has_rejected_login(self, message: str) -> None:
+        """
+        Check the error message and that the browser is still on the sign-in page
+        """
+
+        self.has_error(message)
+        expect(self.login_page.page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
+
     def is_shown_for_next(self, next_path: str) -> None:
         """
         Check that the sign-in page is open with `next` set to this path, and not the page behind it

@@ -27,11 +27,10 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pip-audit>=2.9",
-    "pytest-html-merger>=0.1.0",
     "ruff>=0.14",
 ]
 
-# Pytest reads this configuration automatically. Browser tests run headed,
+# Pytest reads this configuration automatically. Browser tests run headless,
 # show verbose output, and write an HTML report on every run.
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -42,7 +41,7 @@ testpaths = ["tests"]
 markers = [
     "smoke: marks a test as part of the smoke test suite",
     "regression: marks a test as part of the regression test suite",
-    "empty_state: needs an app with no rooms; run alone with -n0, never next to parallel tests",
+    "empty_state: exercises the empty room table with a browser-isolated room list",
     "api: API tests (tests/api/)",
     "ui: browser UI tests (tests/ui/)",
     "e2e: end-to-end flows across API and UI (tests/e2e/)",
@@ -52,7 +51,7 @@ markers = [
 # On failure, pytest-playwright keeps a trace and a screenshot in a per-test folder under
 # `--output`; open a trace with `uv run playwright show-trace <path>/trace.zip`.
 addopts = [
-    "--headed",
+#    "--headed",
     "--strict-markers",
     "--dist=loadfile",
     "--tracing=retain-on-failure",

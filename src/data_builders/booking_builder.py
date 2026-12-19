@@ -3,7 +3,7 @@
 from typing import Self
 from uuid import uuid4
 
-from api.models.requests.booking_request import BookingRequest
+from api.models.requests.create_booking_request import CreateBookingRequest
 
 _GUEST_NAME_PREFIX: str = "Guest-"
 
@@ -32,12 +32,12 @@ class BookingBuilder:
         self._checkout = checkout
         return self
 
-    def build(self) -> BookingRequest:
+    def build(self) -> CreateBookingRequest:
         """
         Return the booking as the body of POST /api/bookings
         """
 
-        return BookingRequest(
+        return CreateBookingRequest(
             room_id=self._room_id,
             guest_name=self._guest_name,
             checkin=self._checkin,

@@ -1,53 +1,94 @@
-"""Empty-room-table tests. They need an app with no rooms, so CI runs them alone."""
+"""Empty-room-table tests with a room list isolated to each test's tab."""
+
+from collections.abc import Iterator
+from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import APIRequestContext, expect
+from playwright.sync_api import APIRequestContext, Frame, Page, Route, expect
 
 from api.clients.get_rooms_client import GetRoomsClient
+from api.constants.endpoints import Endpoints
 from api.models.responses.room_response import RoomResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
+from assertions.rooms_page_assertions import HEADER_AND_ONE_ROW
+from config import settings
 from data_builders.room_builder import RoomBuilder, build_room_row
 from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
+from pages.public.login_page import LoginPage
 
+_PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
+_EMPTY_ROOMS_JSON: Path = _PROJECT_ROOT / "src/resources/json/responses/empty_rooms.json"
 _ADMIN_COLSPAN: str = "7"
 _RECEPTIONIST_COLSPAN: str = "6"
-# the header row plus one data row (the empty-state row or a single room)
-_HEADER_AND_ONE_ROW: int = 2
 
 
-# Run for every test in this file because they all require the app's room list to start empty.
-@pytest.fixture(autouse=True)
-def app_has_no_rooms(api_request: APIRequestContext) -> None:
+@pytest.fixture
+def isolate_room_list(
+    login_page: LoginPage,
+    created_room_numbers: list[str],
+    api_request: APIRequestContext,
+) -> Iterator[None]:
     """
-    Fail with a clear message when rooms are left in the app
+    Show only this test's rooms and pass writes through to the app unchanged
     """
 
-    rooms: list[RoomResponse] = GetRoomsClient(api_request).get_rooms()
-    assert not rooms, f"app is not empty: {len(rooms)} rooms ({[r.number for r in rooms]})"
+    page: Page = login_page.page
+    rooms_url: str = urljoin(settings.base_url, Endpoints.ROOMS)
+    empty_body: bytes = _EMPTY_ROOMS_JSON.read_bytes()
+
+    def handle_room_list_route(route: Route) -> None:
+
+        # POST shares this URL but must reach the real app.
+        if route.request.method != "GET":
+            route.continue_()
+            return
+
+        # Read the live list only after the test registers a room number.
+        owned_rooms: list[RoomResponse] = []
+        if created_room_numbers:
+            all_rooms: list[RoomResponse] = GetRoomsClient(api_request).get_rooms()
+            owned_rooms = [room for room in all_rooms if room.number in created_room_numbers]
+
+        if owned_rooms:
+            route.fulfill(json=[room.model_dump(mode="json") for room in owned_rooms])
+        else:
+            route.fulfill(status=200, content_type="application/json", body=empty_body)
+
+    # Register the exact URL before either role fixture signs in.
+    page.route(rooms_url, handle_room_list_route)
+    try:
+        yield
+    finally:
+        # Let in-flight handlers finish before logout.
+        page.unroute_all(behavior="wait")
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
+@pytest.mark.usefixtures("isolate_room_list")
 def test_empty_room_table_for_admin(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that an admin sees the empty row spanning all seven columns
     """
 
     # Then
-    expect(admin_rooms_page.empty_cell).to_be_visible()
     expect(admin_rooms_page.empty_cell).to_have_attribute("colspan", _ADMIN_COLSPAN)
-    expect(admin_rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+
+    AdminRoomsPageAssertions(admin_rooms_page).has_empty_table()
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
+@pytest.mark.usefixtures("isolate_room_list")
 def test_adding_room_replaces_empty_row(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage,
+    created_room_numbers: list[str],
 ) -> None:
     """
     Test that adding the first room replaces the empty row
@@ -64,14 +105,16 @@ def test_adding_room_replaces_empty_row(
     # Then
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(room))
     expect(admin_rooms_page.empty_cell).to_have_count(0)
-    expect(admin_rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+    expect(admin_rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
+@pytest.mark.usefixtures("isolate_room_list")
 @MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_add_to_first_room_action(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage,
+    created_room_numbers: list[str],
 ) -> None:
     """
     Test that Tab moves from Add room to the first room's Edit button
@@ -94,8 +137,10 @@ def test_tab_moves_from_add_to_first_room_action(
 
 @pytest.mark.regression
 @pytest.mark.empty_state
+@pytest.mark.usefixtures("isolate_room_list")
 def test_deleting_last_room_restores_empty_row(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage,
+    created_room_numbers: list[str],
 ) -> None:
     """
     Test that deleting the last room restores the empty row without a reload
@@ -106,25 +151,41 @@ def test_deleting_last_room_restores_empty_row(
     created_room_numbers.append(room.number)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(room))
+    expect(admin_rooms_page.empty_cell).to_have_count(0)
+    page: Page = admin_rooms_page.page
+    navigations: list[str] = []
 
-    # When
-    admin_rooms_page.delete_room(room.number)
+    def record_navigation(frame: Frame) -> None:
+        if frame == page.main_frame:
+            navigations.append(frame.url)
 
-    # Then
-    expect(admin_rooms_page.empty_cell).to_be_visible()
-    expect(admin_rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+    page.on("framenavigated", record_navigation)
+    try:
+        # When
+        admin_rooms_page.delete_room(room.number)
+
+        # Then
+        AdminRoomsPageAssertions(admin_rooms_page).has_empty_table()
+        assert not navigations, f"rooms page navigated after deletion: {navigations}"
+    finally:
+        page.remove_listener("framenavigated", record_navigation)
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-def test_empty_room_table_for_receptionist(receptionist_rooms_page: ReceptionistRoomsPage) -> None:
+@pytest.mark.usefixtures("receptionist", "isolate_room_list")
+def test_empty_room_table_for_receptionist(
+    receptionist_rooms_page: ReceptionistRoomsPage,
+) -> None:
     """
     Test that a receptionist sees the empty row spanning the six read-only columns
     """
 
     # Then
-    expect(receptionist_rooms_page.empty_cell).to_be_visible()
-    expect(receptionist_rooms_page.empty_cell).to_have_attribute("colspan", _RECEPTIONIST_COLSPAN)
-    expect(receptionist_rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
+    expect(receptionist_rooms_page.empty_cell).to_have_attribute(
+        "colspan",
+        _RECEPTIONIST_COLSPAN,
+    )
 
+    ReceptionistRoomsPageAssertions(receptionist_rooms_page).has_empty_table()
     ReceptionistRoomsPageAssertions(receptionist_rooms_page).has_read_only_view()

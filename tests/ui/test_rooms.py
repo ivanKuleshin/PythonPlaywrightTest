@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import APIRequestContext, expect
 
 from api.clients.delete_booking_client import DeleteBookingClient
-from api.models.requests.user_request import UserRequest
+from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
@@ -285,7 +285,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
 
 @pytest.mark.regression
 def test_receptionist_sees_rooms_read_only(
-    receptionist: UserRequest,
+    receptionist: CreateUserRequest,
     existing_room: RoomResponse,
     receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:

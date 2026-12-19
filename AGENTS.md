@@ -49,6 +49,7 @@
   │   │       └── responses/       # API response models, one class per file
   │   ├── assertions/              # Reusable checks, one class per page or component
   │   ├── data_builders/           # Builders that make test data, and spec constants
+  │   ├── resources/json/responses/ # Captured HTTP response bodies used by tests
   │   └── pages/
   │       ├── base_page.py         # Shared page behavior
   │       ├── components/          # Reusable UI components
@@ -67,11 +68,11 @@
 - API and end-to-end test folders are planned; the current tests are in `tests/ui/`. Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
-  - API models (`RoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
+  - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
   - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`build_form()` the UI model). Spec limits and invalid values are named constants there too.
   - Dependency direction: `data_builders/` imports the model folders; `api/`, `pages/` and `assertions/` never import `data_builders/`. Tests and fixtures use the builders. Fixtures create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
-- API exceptions are in `src/api/constants/exceptions.py` and request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`, named `<Thing>Request` and `<Thing>Response`; import them as `from api.constants.exceptions import ...` and `from api.models.requests.room_request import RoomRequest`.
+- API exceptions live in `src/api/constants/exceptions.py`. Request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Name request models after the client action, for example `from api.models.requests.create_room_request import CreateRoomRequest`. Response names describe the returned data, for example `RoomResponse`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.
 - `.deprecated/tests/.env` holds the legacy `MY_TOKEN`; `login_state.json` holds browser login state. Both are git-ignored. Never commit or print secrets.
 - `pyproject.toml` is the configuration and build source of truth. Python 3.14 is also pinned in `.python-version`. Its old `[project.scripts]` entry and `uv_build` layout settings no longer match the code; ask before changing them.
@@ -104,12 +105,13 @@ uv run pip-audit
 env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's own dependencies
 ```
 
-Run `uv run pytest` from the repository root. Browsers run headed by default; use `uv run pytest -o addopts=` for headless mode. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` keeps each file on one worker. See `docs/PYTEST.md` and `docs/PLAYWRIGHT.md`.
+Run `uv run pytest` from the repository root. Browsers run headless by default; add `--headed` to watch them. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` keeps each file on one worker. See `docs/PYTEST.md` and `docs/PLAYWRIGHT.md`.
 
 `pytest_configure` in `tests/conftest.py` anchors report and output paths to the root `resources/`, including when pytest runs from an IDE.
 
 - Tests must be parallel-safe: all xdist workers share one running Hotel app. The rules are in `.claude/rules/tests.md` (Parallel safety).
-- Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. A test that needs an app with no rooms also gets `@pytest.mark.empty_state` (a decorator on each test): it must never run next to parallel tests, so run it alone with `-m empty_state -n0` on a fresh app and exclude it elsewhere with `-m "... and not empty_state"`. Select with `-m`, for example `uv run pytest -m "smoke and ui"`.
+- Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. The empty room table tests also get `@pytest.mark.empty_state` (a decorator on each test). They isolate the room list in their browser page and can run in parallel with other tests. Select them with `uv run pytest -m empty_state`.
+- `src/resources/json/responses/empty_rooms.json` contains the body captured from `GET /api/rooms` on a fresh local Hotel app. To refresh it, start a separate fresh instance and save that endpoint's response body to the file. Tests only read the fixture; they never regenerate it or clear the shared store.
 - On failure, traces and screenshots go to `resources/playwright-results/` (git-ignored, one folder per test). Never commit generated reports or test results.
 - Ruff bans `time.sleep` (rule `TID251`).
 
@@ -119,11 +121,11 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 
 1. Build the Hotel app's wheel and source package.
 2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
-3. One `ui` job starts one app and runs two commands in a row: first `empty_state` tests (`-m empty_state -n0`, while the app is still fresh and empty), then `(smoke or regression) and not empty_state` with `-n auto` on the same browser. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. Each writes its own report and failure folder (`--html` and `--output` on the command line are kept by `tests/conftest.py`). A last step merges the two HTML reports with `pytest-html-merger`.
+3. One `ui` job starts one app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. The run writes one HTML report and one folder for failure artifacts.
 
 **Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and a run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
 
-- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and both pytest commands as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
+- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
 - Locally: run `source activate.sh webkit` before `uv run pytest --browser webkit`; both default to Chromium when the browser is omitted.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
@@ -138,7 +140,7 @@ Run `uv run pytest` from the repository root. Browsers run headed by default; us
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 
-The UI job uploads separate `hotel-app-logs`, `pytest-html-report` (the merged report) and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
+The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
 
 ## Locators
 

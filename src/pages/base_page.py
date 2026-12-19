@@ -21,3 +21,19 @@ class BasePage:
         """
 
         self.page.goto(self.PATH)
+
+    # getters
+
+    def get_script_cookies(self) -> str:
+        """
+        Return document.cookie: the cookies that the scripts of the page can read
+        """
+
+        return self.page.evaluate("document.cookie")
+
+    def get_web_storage(self) -> str:
+        """
+        Return local and session storage of the page as one JSON string
+        """
+
+        return self.page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}])")

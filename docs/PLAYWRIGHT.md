@@ -10,6 +10,17 @@ argument, as in `../tests/playwright_dev/test_first_example.py`.
 - [Acting on elements](#acting-on-elements)
 - [Checking results](#checking-results)
 - [API requests](#api-requests)
+- [Networking](#networking)
+  - [How request interception works](#how-request-interception-works)
+  - [Requests and responses](#requests-and-responses)
+  - [Monitor traffic](#monitor-traffic)
+  - [Wait for a response](#wait-for-a-response)
+  - [Mock a response](#mock-a-response)
+  - [Modify a request](#modify-a-request)
+  - [Modify a response](#modify-a-response)
+  - [Block requests](#block-requests)
+  - [URL patterns](#url-patterns)
+  - [Gotchas](#gotchas)
 - [Traces](#traces)
 - [Timeouts](#timeouts)
 - [Quick reference](#quick-reference)
@@ -106,6 +117,214 @@ request.dispose()  # free the context when done
   calls, so dispose the context after a login if you want to be sure it cannot sign you in again.
 - In pytest the `playwright` fixture (session scope) gives you `playwright.request`.
 
+## Networking
+
+The browser sends **requests** to a server and gets **responses** back. Playwright
+can watch these and change them, which is useful when a page calls an API. The
+official guide is at <https://playwright.dev/python/docs/network>.
+
+- **Request**: what the browser asks for (URL, method such as `GET` or `POST`,
+  headers, body).
+- **Response**: what the server answers (status code, headers, body).
+- **Route**: a rule that catches requests whose URL matches a pattern. Your
+  function (the **handler**) gets each matching request and must decide what
+  happens to it.
+
+A handler ends with one of these calls:
+
+| Call | What happens | Use it to |
+| --- | --- | --- |
+| `route.continue_()` | The request goes to the server, optionally changed | Modify a request |
+| `route.fulfill()` | You send the answer; the server is never called | Mock a response |
+| `route.abort()` | The request fails, as if offline | Block images, tracking, and so on |
+| `route.fetch()` | The request goes to the server and you get its real answer to edit | Modify a response |
+
+If a handler calls none of these, the request waits and the test times out.
+
+### How request interception works
+
+![Sequence diagram: a request goes from the page to Playwright, through the route handler and the network stack, to the server, and the response comes back the same way](images/playwright-network-structure.png)
+
+Playwright sits between the page and the browser's network stack. Each request
+follows these steps (see the diagram above):
+
+1. The page makes a request. Playwright sees it first.
+2. Your route handler runs and chooses what to do.
+3. `route.continue_()` hands the request to the network stack. Just before
+   sending, the stack adds headers such as `Cookie`, `Host`, `Content-Length`,
+   `Accept-Encoding` and `Sec-Fetch-*`.
+4. The server answers. The network stack saves any cookies from the response.
+5. Playwright gives the response back to the page.
+
+`route.fulfill()` skips steps 3 and 4: the server is never contacted.
+`route.abort()` fails the request at the start.
+
+### Requests and responses
+
+```python
+request = response.request  # the request that produced this response
+request.url  # "http://127.0.0.1:8765/api/rooms"
+request.method  # "GET", "POST", ...
+request.headers  # dict of request headers
+request.post_data  # body as text, or None for GET
+request.post_data_json  # body parsed as JSON, or None
+
+response.status  # 200, 404, ...
+response.ok  # True for status 200-299
+response.headers  # dict of response headers
+response.json()  # body parsed as JSON
+response.text()  # body as text
+```
+
+### Monitor traffic
+
+`page.on("request", ...)` and `page.on("response", ...)` call your function for
+every request and response. Use them to log or record traffic.
+
+```python
+def test_log_api_calls(page: Page):
+    page.on("request", lambda request: print(">>", request.method, request.url))
+    page.on("response", lambda response: print("<<", response.status, response.url))
+
+    page.goto("http://127.0.0.1:8765/")  # pytest -s shows the prints
+```
+
+### Wait for a response
+
+Use `expect_response` to wait for one specific response after an action. It is
+better than a fixed sleep, because the test continues as soon as the response
+arrives.
+
+```python
+def test_room_list_request(page: Page):
+    with page.expect_response("**/api/rooms") as response_info:  # glob pattern
+        page.goto("http://127.0.0.1:8765/")
+
+    response = response_info.value
+    assert response.status == 200
+```
+
+A regex or a function also works:
+
+```python
+with page.expect_response(re.compile(r"/api/rooms/\d+$")) as info:  # regex
+    page.get_by_role("link", name="Room 101").click()
+
+with page.expect_response(lambda r: r.request.method == "DELETE") as info:  # function
+    page.get_by_role("button", name="Delete").click()
+```
+
+### Mock a response
+
+A **mock** is a fake answer. The request never reaches the server, so the
+data in the app stays the same. This is the easiest way to test an empty list,
+an error message, or a slow answer.
+
+```python
+def test_empty_room_list(page: Page):
+    page.route("**/api/rooms", lambda route: route.fulfill(status=200, json=[]))
+    page.goto("http://127.0.0.1:8765/")  # set the route before the request starts
+    # ... check that the "no rooms" message is shown
+
+
+def test_server_error_message(page: Page):
+    page.route("**/api/rooms", lambda route: route.fulfill(status=500, body="Server error"))
+    page.goto("http://127.0.0.1:8765/")
+    # ... check the error message
+```
+
+- `fulfill(json=...)` sets the body and the `Content-Type` header for you.
+- `page.unroute("**/api/rooms")` removes the rule.
+- `page.context.route(...)` applies to every page in the browser context, including
+  pages opened by links or `window.open`.
+
+### Modify a request
+
+`route.continue_()` sends the request on. You can change it first. Here an extra
+header is added:
+
+```python
+def test_request_gets_extra_header(page: Page):
+    def add_header(route: Route) -> None:
+        route.continue_(headers={**route.request.headers, "x-test-run": "demo"})
+
+    page.route("**/api/**", add_header)
+    page.goto("http://127.0.0.1:8765/")
+```
+
+`continue_()` also takes `method=` and `post_data=`. The browser sets some
+headers itself (such as `Cookie` and `Host`), and `continue_()` cannot change
+them.
+
+### Modify a response
+
+`route.fetch()` sends the request to the real server. You can then change the
+answer and send it back with `fulfill()`:
+
+```python
+def test_only_first_room_is_shown(page: Page):
+    def first_room_only(route: Route) -> None:
+        response = route.fetch()  # call the real server
+        rooms = response.json()  # the real list of rooms
+        route.fulfill(response=response, json=rooms[:1])  # send back only the first
+
+    page.route("**/api/rooms", first_room_only)
+    page.goto("http://127.0.0.1:8765/")
+```
+
+### Block requests
+
+`route.abort()` fails the request. This speeds up a test by skipping files you
+do not need:
+
+```python
+page.route("**/*.{png,jpg,jpeg,gif}", lambda route: route.abort())  # no images
+```
+
+To decide by type, check `route.request.resource_type`:
+
+```python
+def block_images(route: Route) -> None:
+    if route.request.resource_type == "image":
+        route.abort()
+    else:
+        route.continue_()
+
+
+page.route("**/*", block_images)
+```
+
+### URL patterns
+
+`page.route()` and `expect_response()` take a glob pattern, or a regex. The
+glob must match the whole URL, so start with `**/` unless you want an exact
+address.
+
+| Pattern | Matches | Does not match |
+| --- | --- | --- |
+| `**/api/rooms` | `http://127.0.0.1:8765/api/rooms` | `/api/rooms/1` |
+| `**/api/**` | Any URL with `/api/` in it, at any depth | `/rooms` |
+| `**/*.{png,jpg,jpeg}` | Image files | `/image/list` |
+| `**/*.js` | `/app.js` | `/static/js/app.js` (`*` does not cross `/`) |
+| `re.compile(r"/api/rooms/\d+$")` | `/api/rooms/12` | `/api/rooms` |
+
+- `*` matches any characters except `/`. `**` matches everything, including `/`.
+- For complex matching, use a regex from `re`.
+
+### Gotchas
+
+- Set the route **before** the action that makes the request (before `goto()`
+  or `click()`). A route set later does not see the earlier request.
+- Every handler must call `continue_()`, `fulfill()`, `abort()`, or `fetch()`.
+- Redirects count as one request. The handler runs once, for the first URL.
+  `response.request` gives the last request in the chain.
+- If routes seem to miss requests, a service worker may be answering them. Create
+  the context with `browser.new_context(service_workers="block")`.
+- Mocks hide the real server. Use them for the case you are testing, and keep
+  some tests that use the real API.
+- For HAR files (recorded traffic) and WebSocket mocking, see the
+  [mock guide](https://playwright.dev/python/docs/mock).
+
 ## Traces
 
 A **trace** is a `.zip` file that records a test run: every action, a DOM
@@ -144,12 +363,11 @@ After setup and starting the Hotel app (see `AGENTS.md`), run two tests and
 keep their traces:
 
 ```sh
-.venv/bin/pytest -o addopts= --tracing=on \
+.venv/bin/pytest --tracing=on \
   tests/ui/test_about.py -k "signed_in_user_sees or signed_out_visitor_sees"
 ```
 
-`-o addopts=` clears the configured options, so the tests run headlessly.
-`-k` selects tests by name.
+The tests run headless. `-k` selects tests by name.
 
 Find a trace and replace the path below with one from the output:
 
@@ -222,3 +440,7 @@ page.get_by_label("Email").fill("me@example.com", timeout=5_000)  # this fill: 5
 | `locator.check()` | Tick a checkbox |
 | `expect(locator).to_be_visible()` | Assert the element is visible |
 | `expect(page).to_have_title(text)` | Assert the page title |
+| `page.route(pattern, handler)` | Catch matching requests and mock, change, or block them |
+| `page.unroute(pattern)` | Remove a route set with `page.route()` |
+| `page.expect_response(pattern)` | Wait for a matching response after an action |
+| `page.on("request", handler)` | Run a function for every request (monitoring) |

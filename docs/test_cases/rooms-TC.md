@@ -761,11 +761,11 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                      |
 | Suite      | regression                                                  |
 | Source     | Requirement: show an empty state (user), also in README. Before the fix only the header row showed |
-| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; marked `empty_state`: they need an app with no rooms, so CI runs them alone in a sequential job (`-m empty_state -n0`) |
+| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; marked `empty_state`. CI runs them in parallel using a room list isolated to each test's browser page. |
 
 ### Preconditions
 
-- Signed in. No rooms exist at all (the app is shared, so this needs an app with no other rooms).
+- For a manual run, start a fresh Hotel app with no rooms and sign in as admin.
 
 ### Steps
 

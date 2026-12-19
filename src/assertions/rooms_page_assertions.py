@@ -6,6 +6,9 @@ from assertions.header_assertions import HeaderAssertions
 from pages.models.room_model import RoomRowModel
 from pages.private.rooms_page import RoomsPage
 
+# the header row plus one data row (the empty-state row or a single room)
+HEADER_AND_ONE_ROW: int = 2
+
 
 class RoomsPageAssertions:
     """
@@ -32,6 +35,14 @@ class RoomsPageAssertions:
         """
 
         expect(self.rooms_page.get_row(number)).to_have_count(0)
+
+    def has_empty_table(self) -> None:
+        """
+        Check that the table holds only the header row and the "No rooms yet" row
+        """
+
+        expect(self.rooms_page.empty_cell).to_be_visible()
+        expect(self.rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
 
     def has_status(self, text: str) -> None:
         """

@@ -1,5 +1,6 @@
 """UI tests for the sign-in page."""
 
+import json
 from collections.abc import Callable
 from urllib.parse import urljoin
 
@@ -11,12 +12,11 @@ from assertions.common_assertions import assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
+from data_builders.user_builder import INVALID_CREDENTIALS_MESSAGE, WRONG_PASSWORD
 from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
-
-_INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
 
 # swapcase changes every letter, so the variant differs whenever the value has a letter
 _USERNAME_CASE_VARIANT: str = settings.admin_username.swapcase()
@@ -27,7 +27,7 @@ _PASSWORD_CASE_VARIANT: str = settings.admin_password.swapcase()
 @pytest.mark.parametrize(
     ("username", "password"),
     [
-        pytest.param(settings.admin_username, "wrong-password", id="valid-username-wrong-password"),
+        pytest.param(settings.admin_username, WRONG_PASSWORD, id="valid-username-wrong-password"),
         pytest.param("no-such-user", settings.admin_password, id="unknown-username-valid-password"),
         pytest.param("", "", id="empty-username-and-password"),
         pytest.param("   ", "   ", id="spaces-only-username-and-password"),
@@ -65,10 +65,15 @@ _PASSWORD_CASE_VARIANT: str = settings.admin_password.swapcase()
         pytest.param(
             "!@#$%^&*()\"'<>", "!@#$%^&*()\"'<>", id="special-characters-in-username-and-password"
         ),
+        pytest.param(settings.admin_username, "é", id="non-english-password"),
+        pytest.param("админ😀", settings.admin_password, id="non-english-username"),
+        pytest.param(
+            settings.admin_username, f"{settings.admin_password}😀", id="emoji-in-password"
+        ),
     ],
 )
 def test_login_with_invalid_credentials(
-    login_page: LoginPage, page: Page, username: str, password: str
+    login_page: LoginPage, username: str, password: str
 ) -> None:
     """
     Test that invalid credentials show an error and keep the user on the login page
@@ -78,8 +83,7 @@ def test_login_with_invalid_credentials(
     login_page.login(username, password)
 
     # Then
-    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
-    expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
+    LoginPageAssertions(login_page).has_rejected_login(INVALID_CREDENTIALS_MESSAGE)
 
 
 @pytest.mark.smoke
@@ -236,8 +240,8 @@ def test_failed_login_does_not_grant_access(login_page: LoginPage, page: Page) -
     """
 
     # Given
-    login_page.login(settings.admin_username, "wrong-password")
-    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+    login_page.login(settings.admin_username, WRONG_PASSWORD)
+    LoginPageAssertions(login_page).has_error(INVALID_CREDENTIALS_MESSAGE)
 
     # When
     RoomsPage(page).open()
@@ -253,8 +257,8 @@ def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> 
     """
 
     # Given
-    login_page.login(settings.admin_username, "wrong-password")
-    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+    login_page.login(settings.admin_username, WRONG_PASSWORD)
+    LoginPageAssertions(login_page).has_error(INVALID_CREDENTIALS_MESSAGE)
 
     # When
     login_page.login(settings.admin_username, settings.admin_password)
@@ -349,7 +353,7 @@ def test_password_stays_masked(login_page: LoginPage) -> None:
     login_page.login("no-such-user", "secret-value")
 
     # Then
-    expect(login_page.error).to_have_text(_INVALID_CREDENTIALS_MESSAGE)
+    LoginPageAssertions(login_page).has_error(INVALID_CREDENTIALS_MESSAGE)
     expect(login_page.password_input).to_have_attribute("type", _MASKED_TYPE)
 
 
@@ -468,3 +472,68 @@ def test_login_page_redirects_signed_in_user_to_rooms(page: Page) -> None:
     RoomsPageAssertions(RoomsPage(page)).has_header()
     expect(login_page.username_input).to_have_count(0)
     expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+
+
+@pytest.mark.regression
+def test_login_cookie_attributes(admin_rooms_page: AdminRoomsPage, context: BrowserContext) -> None:
+    """
+    Test that the token cookie is HttpOnly, SameSite=Strict, for "/" and ends with the session
+    """
+
+    # Given
+    # Playwright reports a session cookie (no expiry date) as -1
+    _SESSION_EXPIRES: int = -1
+
+    # When
+    cookies: list[Cookie] = context.cookies(admin_rooms_page.page.url)
+
+    # Then
+    # cookies have no web-first assertion; the signed-in page already shows the cookie is set
+    attributes: list[tuple[bool, str, str, float]] = [
+        (c["httpOnly"], c["sameSite"], c["path"], c["expires"])
+        for c in cookies
+        if c["name"] == "token"
+    ]
+    assert attributes == [(True, "Strict", "/", _SESSION_EXPIRES)]
+
+
+@pytest.mark.regression
+def test_login_cookie_is_hidden_from_page_scripts(
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext
+) -> None:
+    """
+    Test that document.cookie does not list the token cookie
+    """
+
+    # Given
+    cookie_names: list[str] = [c["name"] for c in context.cookies(settings.base_url)]
+    assert "token" in cookie_names
+
+    # When
+    script_cookies: str = admin_rooms_page.get_script_cookies()
+
+    # Then
+    assert "token" not in script_cookies
+
+
+@pytest.mark.regression
+def test_web_storage_holds_no_token_or_password(
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext
+) -> None:
+    """
+    Test that local and session storage hold neither the token nor the password
+    """
+
+    # Given
+    tokens: list[str] = [
+        c["value"] for c in context.cookies(settings.base_url) if c["name"] == "token"
+    ]
+    assert len(tokens) == 1
+
+    # When
+    storage: str = admin_rooms_page.get_web_storage()
+
+    # Then
+    assert tokens[0] not in storage
+    # JSON escapes quotes and backslashes, so search for the password as JSON writes it
+    assert json.dumps(settings.admin_password, ensure_ascii=False)[1:-1] not in storage

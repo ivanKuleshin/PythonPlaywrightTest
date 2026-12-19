@@ -32,7 +32,7 @@ A finding that claims something about the app or about a locator must be proven.
 - **Browser**: use the Playwright MCP against the running app. Navigate, take a snapshot, click, fill, and read the real accessible names, roles, texts, redirects and errors. Use this for: "this locator is wrong or ambiguous", "this text differs", "this state is not reachable", "the page behaves differently than the test expects".
 - **API**: `curl` the app for status codes and payloads.
 - **Code**: `Grep` for real usages before you say something is unused, duplicated or missing.
-- **Tools**: you may run `uv run ruff check`, `uv run ruff format --check` and `uv run pytest -o addopts= <specific test> -q` (after `source activate.sh`) to confirm a finding. Never raise timeouts or edit files to make something pass.
+- **Tools**: you may run `uv run ruff check`, `uv run ruff format --check` and `uv run pytest <specific test> -q` (after `source activate.sh`) to confirm a finding. Never raise timeouts or edit files to make something pass.
 
 If the app is not running, start it by following the `run-hotel-app` skill and stop it afterwards only if you started it. Hotel app data is in memory; do not leave data you created. Close the MCP browser with `browser_close` when you finish.
 
