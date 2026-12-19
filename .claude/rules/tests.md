@@ -20,6 +20,7 @@ paths:
 
 - Insert a blank line between the docstring and the first line of test code.
 - Mark the parts of every test body with the bare comments `# Given`, `# When` and `# Then`, with no description. Leave out `# Given` when there is no setup in the test body (a fixture did it). `# Then` holds only assertions. Separate the blocks with a blank line.
+- An assertion in `# Given` is allowed when it verifies a prerequisite needed to proceed.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
 - When several tests in a file start from the same page, put that setup in a fixture that opens the page and returns its page object (`logged_in_about_page`) instead of repeating `AboutPage(page)` and `open()` in each test. A setup used by one test stays in that test's `# Given` or `# When`; do not make a fixture for it. Reach Playwright's `Page` through the page object (`logged_in_about_page.page`); do not request `page` only for that. A fixture that depends on `login_page` returns the value with `return`, not `yield`, because `login_page` already signs out after the test.
 - Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("rooms_page")` instead. Setup and cleanup run the same way in both cases.
@@ -71,6 +72,11 @@ paths:
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
 - Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 
+## Browsers
+
+- Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
+- Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Fix the test or the page object so it works in all browsers.
+
 ## Parallel safety (`pytest -n auto`)
 
 All workers share **one** running Hotel app and its in-memory store. Every test must pass when run alone, in any order, and next to any other test.
@@ -87,4 +93,5 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.
 - **No shared files.** If a test writes a file (for example a `storage_state`), put `worker_id` or `tmp_path` in its path so workers do not overwrite each other.
+- **Tests that need an empty room list.** Only the whole list can show "No rooms yet", and the store is global, so such a test cannot run in parallel. Mark it `@pytest.mark.regression` and `@pytest.mark.empty_state` (decorators, not `pytestmark`). CI runs these first and alone (`-n0`) on the fresh app, then runs the parallel suite without them. The test deletes every room it creates.
 - **No global app settings.** Tests must not change things that affect other workers, such as admin credentials or `HOTEL_LATENCY_MS`. Such tests need their own app instance and a separate run.

@@ -32,6 +32,8 @@ class RoomsPage(PrivatePage):
 
         # rooms table
         self.table: Locator = page.get_by_role("table")
+        self.empty_cell: Locator = self.table.get_by_role("cell", name="No rooms yet", exact=True)
+        self.rows: Locator = self.table.get_by_role("row")
 
     # actions
 

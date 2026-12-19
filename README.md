@@ -47,6 +47,13 @@ uv run python .claude/skills/run-hotel-app/driver.py start   # http://127.0.0.1:
 uv run pytest        # framework tests
 ```
 
+## CI and browsers
+
+GitHub Actions builds the app, runs static checks, then runs the UI tests in one job: the few tests that
+need an empty room list (`empty_state`) run first and alone, then the rest runs in parallel. Both HTML
+reports are merged into one artifact. Every test runs on **one browser per run**: Chromium by default, or
+WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, add `--browser webkit`.
+
 Project structure, setup details, CI, test commands and conventions are in
 [AGENTS.md](AGENTS.md). Learning materials and command references: [docs/](docs/).
 The earlier framework is kept, runnable, in [.deprecated/](.deprecated/README.md).

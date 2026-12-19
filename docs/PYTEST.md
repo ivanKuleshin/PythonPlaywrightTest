@@ -13,6 +13,7 @@ Based on the Playwright [test runners](https://playwright.dev/python/docs/test-r
 - [Browser options](#browser-options)
 - [Debugging failures](#debugging-failures)
 - [Parallel runs](#parallel-runs)
+  - [Distribution modes](#distribution-modes)
 - [Configuration](#configuration)
 - [Hooks](#hooks)
 - [Fixtures](#fixtures)
@@ -123,12 +124,36 @@ uv run pytest --output=test-results            # folder for artifacts (this is t
 ## Parallel runs
 
 ```sh
-uv add --dev pytest-xdist                      # one-time install (not in this project yet)
-uv run pytest --numprocesses auto              # one process per CPU core
+uv run pytest --numprocesses auto              # choose the number of workers automatically
 uv run pytest --numprocesses 4                 # or a fixed number
 ```
 
 Setting the number too high can cause unexpected behavior.
+
+### Distribution modes
+
+`pytest-xdist` is already a project dependency. A **worker** is a separate process that
+runs tests. The `--dist` option chooses how tests are assigned to workers:
+
+| Mode | How tests are distributed | When to use it |
+| --- | --- | --- |
+| `load` | Sends pending tests to available workers, without grouping them. | Balance independent tests across workers. |
+| `loadscope` | Groups test methods by class and standalone test functions by module; each group stays on one worker. | Keep tests in the same class or module together, for example when they share a scoped fixture. |
+| `loadfile` | Keeps all tests from one file on the same worker. | Keep each file together; this project's configured mode. |
+| `loadgroup` | Keeps tests with the same `@pytest.mark.xdist_group` name on the same worker; unmarked tests are distributed individually. | Group selected tests across files. See the compatibility warning below. |
+| `worksteal` | Splits tests among workers, then moves pending tests from busy workers to idle ones. | Balance independent tests with uneven run times. |
+| `each` | Runs the entire selected test suite on **every** worker. | Repeat the suite in different execution environments; it does not split the work. |
+| `no` | Runs tests in the main process without distributing them. | Run tests sequentially; use `-n0` to disable workers. |
+
+For example, override the project's `loadfile` setting for one run:
+
+```sh
+uv run pytest -n 4 --dist=worksteal -m "(smoke or regression) and not empty_state"
+```
+
+Grouping tests on one worker does not make tests independent or guarantee a global order.
+All parallel tests must still be safe to run together. Run `empty_state` tests separately
+on a fresh app with `uv run pytest -m empty_state -n0`.
 
 ### Parallel order: one file per worker
 
