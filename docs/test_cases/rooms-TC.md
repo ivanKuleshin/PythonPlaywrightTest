@@ -49,39 +49,40 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 ## Status legend
 
 - **Retired** cases are kept in the index so the ID is never reused.
+- **Partial** automation covers some, but not all, of a case's expected behavior.
 
 ## Index
 
 | ID            | Title                                                        | Priority | Suite      | Automated |
 |---------------|--------------------------------------------------------------|----------|------------|-----------|
 | TC-ROOMS-001  | Add a room with all fields                                   | High     | smoke      | Yes |
-| TC-ROOMS-002  | Add a room with only required fields uses defaults           | Medium   | regression | No |
-| TC-ROOMS-003  | Add rooms at the limits of every field                       | Medium   | regression | No |
+| TC-ROOMS-002  | Add a room with only required fields uses defaults           | Medium   | regression | Yes |
+| TC-ROOMS-003  | Add rooms at the limits of every field                       | Medium   | regression | Yes |
 | TC-ROOMS-004  | Invalid values are rejected and the input is kept            | High     | regression | Yes |
-| TC-ROOMS-005  | Empty form shows an error                                    | Medium   | regression | No |
+| TC-ROOMS-005  | Empty form shows an error                                    | Medium   | regression | Yes |
 | TC-ROOMS-006  | Duplicate room number is rejected                            | High     | regression | Yes |
-| TC-ROOMS-007  | Description with markup and special characters stays text    | Medium   | regression | No |
-| TC-ROOMS-008  | Rooms and amenities persist after reload                     | Medium   | regression | No |
+| TC-ROOMS-007  | Description with markup and special characters stays text    | Medium   | regression | Yes |
+| TC-ROOMS-008  | Rooms and amenities persist after reload                     | Medium   | regression | Yes |
 | TC-ROOMS-009  | Enter key in the form submits it                             | Low      | regression | No |
-| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression | No |
+| TC-ROOMS-010  | Double click on "Add room" creates one room                  | Medium   | regression | Partial |
 | TC-ROOMS-011  | Edit dialog opens prefilled                                  | High     | smoke      | Yes |
 | TC-ROOMS-012  | Saving an edit updates the row                               | High     | smoke      | Yes |
-| TC-ROOMS-013  | Cancel discards the edit                                     | Medium   | regression | No |
-| TC-ROOMS-014  | Escape discards the edit                                     | Medium   | regression | No |
-| TC-ROOMS-015  | Invalid edit shows an error in the dialog and can be fixed   | Medium   | regression | No |
-| TC-ROOMS-016  | Renaming a room to an existing number is rejected            | Medium   | regression | No |
+| TC-ROOMS-013  | Cancel discards the edit                                     | Medium   | regression | Yes |
+| TC-ROOMS-014  | Escape discards the edit                                     | Medium   | regression | Yes |
+| TC-ROOMS-015  | Invalid edit shows an error in the dialog and can be fixed   | Medium   | regression | Yes |
+| TC-ROOMS-016  | Renaming a room to an existing number is rejected            | Medium   | regression | Yes |
 | TC-ROOMS-017  | Delete a room                                                | High     | smoke      | Yes |
 | TC-ROOMS-018  | A room with a booking cannot be deleted                      | High     | regression | Yes |
 | TC-ROOMS-019  | Deleting a room already deleted in another tab               | -        | Retired    | - |
 | TC-ROOMS-020  | Receptionist sees the rooms read-only                        | High     | regression | Yes |
 | TC-ROOMS-021  | Signed-out visit redirects to sign-in                        | High     | smoke      | Yes |
-| TC-ROOMS-022  | Keyboard: Tab order and Edit dialog                          | Medium   | regression | No |
+| TC-ROOMS-022  | Keyboard: Tab order and Edit dialog                          | Medium   | regression | Yes |
 | TC-ROOMS-023  | Narrow viewport (375 px)                                     | -        | Retired    | - |
 | TC-ROOMS-024  | Dark color scheme is readable                                | Low      | regression | No |
 | TC-ROOMS-025  | Room number is unique regardless of letter case        | High     | regression | Yes |
-| TC-ROOMS-026  | Empty state when there are no rooms                    | Medium   | regression | No |
-| TC-ROOMS-027  | Dismissing the delete confirmation keeps the room      | Medium   | regression | No |
-| TC-ROOMS-028  | Room lookup by number ignores letter case              | Medium   | regression | No |
+| TC-ROOMS-026  | Empty state when there are no rooms                    | Medium   | regression | Yes |
+| TC-ROOMS-027  | Dismissing the delete confirmation keeps the room      | Medium   | regression | Yes |
+| TC-ROOMS-028  | Room lookup by number ignores letter case              | Medium   | regression | Yes |
 
 ---
 
@@ -125,7 +126,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                           |
 | Suite      | regression                                       |
 | Source     | README (Rooms page, Business rules) and Observed |
-| Automation | Not automated                                    |
+| Automation | Automated by `test_add_room_with_required_fields_uses_defaults` (`tests/ui/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -153,7 +154,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                   |
 | Source     | README (Business rules) and Observed         |
 | Technique  | Boundary value analysis                      |
-| Automation | Not automated                                |
+| Automation | Automated by `test_add_room_at_field_limits` and `test_maximum_length_description_is_preserved` (`tests/ui/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -231,7 +232,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | Observed                 |
-| Automation | Not automated            |
+| Automation | Automated by `test_empty_room_form_shows_validation_errors` (`tests/ui/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -287,7 +288,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                               |
 | Source     | Observed                                 |
 | Technique  | Error guessing                           |
-| Automation | Not automated                            |
+| Automation | Automated by `test_room_description_markup_remains_text` (`tests/ui/test_rooms_medium_add.py`); Escape is covered by `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -318,7 +319,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                   |
 | Suite      | regression                               |
 | Source     | README (amenities in a fixed order) and Observed |
-| Automation | Not automated                            |
+| Automation | Automated by `test_added_room_and_amenities_survive_reload` (`tests/ui/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -371,7 +372,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                       |
 | Source     | Judgment (a repeated action must not confuse the user) |
 | Technique  | Error guessing                                   |
-| Automation | Not automated                                    |
+| Automation | Partially automated by `test_double_click_adds_one_room` (`tests/ui/test_rooms_medium_add.py`); does not count requests or wait for a late second response |
 
 ### Preconditions
 
@@ -454,7 +455,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (Rooms page)      |
-| Automation | Not automated            |
+| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (cancel cases, `tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -480,7 +481,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (Rooms page)      |
-| Automation | Not automated            |
+| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (escape cases, `tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -506,7 +507,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (errors inside the dialog, error format); texts Observed |
-| Automation | Not automated                                           |
+| Automation | Automated by `test_invalid_edit_keeps_dialog_input_and_original_row` and `test_invalid_edit_can_be_corrected_and_saved` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -532,7 +533,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (unique number) and Observed |
-| Automation | Not automated            |
+| Automation | Automated by `test_edit_to_existing_room_number_is_rejected` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -669,7 +670,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Priority   | Medium                                   |
 | Suite      | regression                               |
 | Source     | Observed                                 |
-| Automation | Not automated                            |
+| Automation | Automated by `test_tab_moves_to_the_next_rooms_control`, `test_tab_moves_from_edit_to_delete`, `test_enter_opens_edit_dialog` (`tests/ui/test_rooms_keyboard.py`), `test_tab_moves_from_add_to_first_room_action` (`tests/ui/test_rooms_empty.py`), and the escape case of `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -760,7 +761,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                      |
 | Suite      | regression                                                  |
 | Source     | Requirement: show an empty state (user), also in README. Before the fix only the header row showed |
-| Automation | Not automated                                               |
+| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; each uses a separate app instance |
 
 ### Preconditions
 
@@ -788,7 +789,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (Rooms page); same behaviour as Users and Bookings |
-| Automation | Not automated                                           |
+| Automation | Automated by `test_dismissing_delete_keeps_room` and `test_room_remains_after_dismissing_delete_and_reloading` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -819,7 +820,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (Business rules, `by-number` API); requirement from the user |
-| Automation | Not automated                                           |
+| Automation | Automated by `test_public_room_page_accepts_number_in_another_case` (`tests/ui/test_room_lookup.py`) |
 
 ### Preconditions
 
