@@ -9,7 +9,7 @@ from playwright.sync_api import Dialog, Request, Route, expect
 from api.constants.endpoints import Endpoints
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from data_builders.room_builder import RoomBuilder
+from data_builders.room_builder import RoomBuilder, build_room_row
 from data_builders.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_GUESTS_RANGE,
@@ -75,7 +75,7 @@ def test_add_room_with_required_fields_uses_defaults(
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
     expect(rooms_page.error).to_be_empty()
-    rooms.has_room_row(room)
+    rooms.has_room_row(build_room_row(room))
 
 
 @pytest.mark.regression
@@ -122,7 +122,7 @@ def test_add_room_at_field_limits(
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
     expect(rooms_page.error).to_be_empty()
-    rooms.has_room_row(room)
+    rooms.has_room_row(build_room_row(room))
 
 
 @pytest.mark.regression
@@ -210,13 +210,13 @@ def test_added_room_and_amenities_survive_reload(
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms_page.add_room(room)
     rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
-    rooms.has_room_row(room)
+    rooms.has_room_row(build_room_row(room))
 
     # When
     rooms_page.page.reload()
 
     # Then
-    rooms.has_room_row(room)
+    rooms.has_room_row(build_room_row(room))
 
 
 @pytest.mark.regression

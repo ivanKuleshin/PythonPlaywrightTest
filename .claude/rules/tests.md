@@ -65,10 +65,26 @@ paths:
 - Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through builders (`src/data_builders/`).
 - Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/data_builders/`.
 - Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`). Checks used in more than one place come from the assertion classes in `src/assertions/` (see `assertions.md`).
+- **Group assertions by type.** Keep direct Playwright `expect(...)` checks together and custom assertion-class calls together; do not alternate between them.
+
+  ```python
+  # Anti-pattern: custom and Playwright assertions are interleaved.
+  rooms.has_status(message)
+  expect(rooms_page.error).to_be_empty()
+  rooms.has_room_row(expected_row)
+  expect(rooms_page.add_button).to_be_enabled()
+
+  # Grouped assertions.
+  expect(rooms_page.error).to_be_empty()
+  expect(rooms_page.add_button).to_be_enabled()
+
+  rooms.has_status(message)
+  rooms.has_room_row(expected_row)
+  ```
 
 ## Waiting
 
-- Use only web-first assertions: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout.
+- Use web-first assertions for page state: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout. Room row checks are an exception: after waiting for the row, they compare an actual and an expected `RoomRowModel` once. Wait for an update to finish before calling them.
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
 - Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 

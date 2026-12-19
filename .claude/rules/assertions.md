@@ -5,7 +5,47 @@ paths:
 
 # Reusable assertions
 
-- One class per page, in `src/assertions/<page>_assertions.py` (`RoomsPageAssertions`). It takes the page object in `__init__` and checks it with web-first `expect(...)` only.
+- One class per page, in `src/assertions/<page>_assertions.py` (`RoomsPageAssertions`). It takes the page object in `__init__` and normally checks it with web-first `expect(...)`.
+- **Compare models for structured page data.** Build the expected model independently with a test data builder, read the actual model through the page object, and compare the two in an assertion. Do not convert a row or another structured component into a raw list of strings for `to_have_text(...)`. For collections, use lists of models rather than lists of raw cell texts. Never build the expected model from the page being checked.
+- Before reading an actual model, wait for the relevant operation and page elements to be ready. A model read is a snapshot: a direct comparison does not retry if the page is still updating. Use locators and Playwright assertions for waiting and checking element state.
+
+  Example anti-pattern for a room row: building an unstructured list to check its cell texts:
+
+  ```python
+  expected: list[str | re.Pattern[str]] = [
+      room.number,
+      room.type,
+      f"${room.price}",
+      "Yes" if room.accessible else "No",
+      room.max_guests,
+      ", ".join(room.amenities) if room.amenities else "—",
+      re.compile(r"^Edit\s*Delete$"),
+  ]
+  expect(rooms_page.get_row_cells(room.number)).to_have_text(expected)
+  ```
+
+  Instead, build the expected model and compare it with the actual model. Apply the same approach to structured data on other pages:
+
+  ```python
+  # In a test, build the expected model from the room being created.
+  # Given
+  room: RoomForm = RoomBuilder().build_form()
+  expected: RoomRowModel = build_room_row(room)
+  created_room_numbers.append(room.number)
+
+  # When
+  rooms_page.add_room(room)
+
+  # Then
+  rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
+  rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
+  rooms.has_room_row(expected)
+
+  # Inside the assertion, after waiting for the row and its cells:
+  actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
+  assert actual == expected
+  ```
+
 - Methods are named for what they check (`has_header`, `has_empty_form`, `has_table`) and group related checks. `is_ready()` is the "page is ready" check that the fixture calls.
 - A check needed in more than one place (a fixture and a test, or two tests) goes here. Do not copy `expect(...)` blocks between files.
 - No selectors: use the locators of the page object. No clicks or navigation: assertion classes only read.

@@ -12,7 +12,7 @@ from api.models.responses.room_response import RoomResponse
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.room_form_assertions import RoomFormAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
-from data_builders.room_builder import RoomBuilder, unique_room_number
+from data_builders.room_builder import RoomBuilder, build_room_row, unique_room_number
 from data_builders.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_NUMBER_LENGTH,
@@ -59,35 +59,27 @@ def test_rooms_page_shows_main_elements_on_start(rooms_page: RoomsPage) -> None:
 
 
 @pytest.mark.smoke
-def test_add_room_with_all_fields(
+def test_add_room_and_reset_form(
     rooms_page: RoomsPage,
     created_room_numbers: list[str],
 ) -> None:
     """
-    Test that a room added with every field shows in the table and the form is cleared
+    Test that an added room shows in the table and the form is cleared
     """
 
     # Given
-    room: RoomForm = (
-        RoomBuilder()
-        .with_type(RoomType.SUITE)
-        .with_price(250)
-        .with_accessible(True)
-        .with_description("Test room")
-        .with_max_guests(4)
-        .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
-        .build_form()
-    )
+    room: RoomForm = RoomBuilder().build_form()
     created_room_numbers.append(room.number)
 
     # When
     rooms_page.add_room(room)
 
     # Then
+    expect(rooms_page.error).to_be_empty()
+
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
-    expect(rooms_page.error).to_be_empty()
-    rooms.has_room_row(room)
+    rooms.has_room_row(build_room_row(room))
     rooms.has_empty_form()
 
 
@@ -225,7 +217,7 @@ def test_saved_edit_updates_the_row(
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     expect(rooms_page.edit_dialog.root).to_have_count(0)
     rooms.has_status(_MESSAGE_ROOM_UPDATED.format(number=detailed_room.number))
-    rooms.has_room_row(changed)
+    rooms.has_room_row(build_room_row(changed))
     expect(rooms_page.get_edit_button(detailed_room.number)).to_be_focused()
 
 
@@ -310,7 +302,9 @@ def test_receptionist_sees_rooms_read_only(
     # the staff links appear only after the server has said who is signed in
     header: PrivateHeaderAssertions = PrivateHeaderAssertions(rooms_page.header)
     header.has_current_user(receptionist.username, _RECEPTIONIST_ROLE_LABEL)
-    rooms.has_read_only_room_row(RoomBuilder.from_room(existing_room).build_form())
+    rooms.has_read_only_room_row(
+        build_room_row(RoomBuilder.from_room(existing_room).build_form(), read_only=True)
+    )
     rooms.has_read_only_view()
     expect(rooms_page.header.bookings_link).to_be_visible()
     expect(rooms_page.header.users_link).to_be_hidden()
@@ -365,7 +359,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
         _MESSAGE_ROOM_EXISTS.format(number=variant),
     )
     RoomsPageAssertions(rooms_page).has_room_row(
-        RoomBuilder.from_room(existing_room).build_form(),
+        build_room_row(RoomBuilder.from_room(existing_room).build_form())
     )
 
 
@@ -391,4 +385,4 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
     # Then
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_status(_MESSAGE_ROOM_UPDATED.format(number=renamed.number))
-    rooms.has_room_row(renamed)
+    rooms.has_room_row(build_room_row(renamed))

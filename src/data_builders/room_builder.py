@@ -6,10 +6,14 @@ from uuid import uuid4
 from api.models.requests.room_request import RoomRequest
 from api.models.responses.room_response import RoomResponse
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
+from pages.models.room_model import Accessible, RoomRowModel
 
 _NUMBER_PREFIX: str = "R-"
 _DEFAULT_PRICE: int = 100
 _DEFAULT_MAX_GUESTS: int = 2
+_NO_AMENITIES: str = "—"
+# The two buttons are adjacent; their spacing comes from CSS, not text.
+_ACTIONS_TEXT: str = "EditDelete"
 
 
 def unique_room_number(length: int = 8) -> str:
@@ -18,6 +22,22 @@ def unique_room_number(length: int = 8) -> str:
     """
 
     return _NUMBER_PREFIX + uuid4().hex[:length]
+
+
+def build_room_row(form: RoomForm, *, read_only: bool = False) -> RoomRowModel:
+    """
+    Build the expected table row for values entered in a room form
+    """
+
+    return RoomRowModel(
+        number=form.number,
+        type=form.type,
+        price=f"${form.price}",
+        accessible=Accessible.YES if form.accessible else Accessible.NO,
+        max_guests=form.max_guests,
+        amenities=", ".join(form.amenities) if form.amenities else _NO_AMENITIES,
+        actions=None if read_only else _ACTIONS_TEXT,
+    )
 
 
 class RoomBuilder:

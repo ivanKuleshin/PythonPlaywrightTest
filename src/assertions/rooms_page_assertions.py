@@ -1,13 +1,12 @@
 """Reusable assertions for the rooms page."""
 
-import re
-
-from playwright.sync_api import Locator, expect
+from playwright.sync_api import expect
 
 from assertions.header_assertions import HeaderAssertions
 from assertions.room_form_assertions import RoomFormAssertions
 from pages.components.room_form import RoomFormFields
 from pages.models.room_form_model import Amenity, RoomForm
+from pages.models.room_model import RoomRowModel
 from pages.private.rooms_page import RoomsPage
 
 TABLE_HEADERS: list[str] = [
@@ -21,7 +20,6 @@ TABLE_HEADERS: list[str] = [
 ]
 
 READ_ONLY_TABLE_HEADERS: list[str] = TABLE_HEADERS[:-1]
-NO_AMENITIES: str = "—"
 
 # the Max guests default, copied from hotel_app/README.md
 DEFAULT_MAX_GUESTS: str = "2"
@@ -29,7 +27,7 @@ DEFAULT_MAX_GUESTS: str = "2"
 
 class RoomsPageAssertions:
     """
-    Web-first checks on the rooms page, grouped by area
+    Checks on the rooms page, grouped by area
     """
 
     def __init__(self, rooms_page: RoomsPage) -> None:
@@ -76,19 +74,26 @@ class RoomsPageAssertions:
         expect(rooms_page.add_button).to_be_enabled()
         RoomFormAssertions(form).has_values(RoomForm(number="", max_guests=DEFAULT_MAX_GUESTS))
 
-    def has_room_row(self, room: RoomForm) -> None:
+    def has_room_row(self, room: RoomRowModel) -> None:
         """
         Check that the table row of the room shows these values, with Edit and Delete buttons
         """
 
-        self._has_row_cells(room, [re.compile(r"^Edit\s*Delete$")])
+        expect(self.rooms_page.get_row_cells(room.number)).to_have_count(len(TABLE_HEADERS))
+        expect(self.rooms_page.get_edit_button(room.number)).to_be_visible()
+        expect(self.rooms_page.get_delete_button(room.number)).to_be_visible()
 
-    def has_read_only_room_row(self, room: RoomForm) -> None:
+        self._has_row_model(room)
+
+    def has_read_only_room_row(self, room: RoomRowModel) -> None:
         """
         Check that the table row of the room shows these values and has no Actions cell
         """
 
-        self._has_row_cells(room, [])
+        expect(self.rooms_page.get_row_cells(room.number)).to_have_count(
+            len(READ_ONLY_TABLE_HEADERS)
+        )
+        self._has_row_model(room)
 
     def has_no_room_row(self, number: str) -> None:
         """
@@ -118,23 +123,12 @@ class RoomsPageAssertions:
 
         expect(self.rooms_page.form.root).to_be_hidden()
         expect(self.rooms_page.add_button).to_be_hidden()
-        expect(self.rooms_page.table.get_by_role("columnheader")).to_have_text(
-            READ_ONLY_TABLE_HEADERS
-        )
+        expect(self.rooms_page.table_headers).to_have_text(READ_ONLY_TABLE_HEADERS)
 
-    def _has_row_cells(self, room: RoomForm, action_cells: list[re.Pattern[str]]) -> None:
-        row: Locator = self.rooms_page.get_row(room.number)
-        amenities: str = ", ".join(room.amenities) if room.amenities else NO_AMENITIES
-        expected: list[str | re.Pattern[str]] = [
-            room.number,
-            room.type,
-            f"${room.price}",
-            "Yes" if room.accessible else "No",
-            room.max_guests,
-            amenities,
-            *action_cells,
-        ]
-        expect(row.get_by_role("cell")).to_have_text(expected)
+    def _has_row_model(self, expected: RoomRowModel) -> None:
+        expect(self.rooms_page.get_row(expected.number)).to_have_count(1)
+        actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
+        assert actual == expected, f"Expected room row {expected!r}, got {actual!r}"
 
     def has_no_messages(self) -> None:
         """
@@ -150,7 +144,7 @@ class RoomsPageAssertions:
         """
 
         expect(self.rooms_page.table).to_be_visible()
-        expect(self.rooms_page.table.get_by_role("columnheader")).to_have_text(TABLE_HEADERS)
+        expect(self.rooms_page.table_headers).to_have_text(TABLE_HEADERS)
 
     def is_ready(self) -> None:
         """

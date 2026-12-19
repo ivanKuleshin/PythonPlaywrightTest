@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 
 from api.models.responses.room_response import RoomResponse
 from assertions.rooms_page_assertions import RoomsPageAssertions
-from data_builders.room_builder import RoomBuilder
+from data_builders.room_builder import RoomBuilder, build_room_row
 from data_builders.room_constants import PRICE_TOO_LOW
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
@@ -46,7 +46,7 @@ def test_discarding_edit_preserves_room_and_focus(
     expect(dialog.root).to_have_count(0)
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_no_messages()
-    rooms.has_room_row(original)
+    rooms.has_room_row(build_room_row(original))
     expect(rooms_page.get_edit_button(existing_room.number)).to_be_focused()
 
 
@@ -79,7 +79,7 @@ def test_discarded_edit_is_not_saved(
     rooms_page.page.reload()
 
     # Then
-    RoomsPageAssertions(rooms_page).has_room_row(original)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))
 
 
 @pytest.mark.regression
@@ -102,7 +102,7 @@ def test_invalid_edit_keeps_dialog_input_and_original_row(
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(PRICE_TOO_LOW)
     expect(dialog.price_input).to_have_value(invalid.price)
-    RoomsPageAssertions(rooms_page).has_room_row(original)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))
 
 
 @pytest.mark.regression
@@ -129,7 +129,7 @@ def test_invalid_edit_can_be_corrected_and_saved(
     expect(dialog.root).to_have_count(0)
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
     rooms.has_status(f"Room {existing_room.number} updated")
-    rooms.has_room_row(corrected)
+    rooms.has_room_row(build_room_row(corrected))
 
 
 @pytest.mark.regression
@@ -153,8 +153,8 @@ def test_edit_to_existing_room_number_is_rejected(
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(f"room {other_room.number} already exists")
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
-    rooms.has_room_row(original)
-    rooms.has_room_row(other)
+    rooms.has_room_row(build_room_row(original))
+    rooms.has_room_row(build_room_row(other))
 
 
 @pytest.mark.regression
@@ -172,7 +172,7 @@ def test_dismissing_delete_keeps_room(existing_room: RoomResponse, rooms_page: R
     # Then
     assert confirmation == f"Delete room {existing_room.number}?"
     rooms: RoomsPageAssertions = RoomsPageAssertions(rooms_page)
-    rooms.has_room_row(original)
+    rooms.has_room_row(build_room_row(original))
     rooms.has_no_messages()
 
 
@@ -192,4 +192,4 @@ def test_room_remains_after_dismissing_delete_and_reloading(
     rooms_page.page.reload()
 
     # Then
-    RoomsPageAssertions(rooms_page).has_room_row(original)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(original))

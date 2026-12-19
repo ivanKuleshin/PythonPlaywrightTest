@@ -32,6 +32,7 @@ class RoomsPage(PrivatePage):
 
         # rooms table
         self.table: Locator = page.get_by_role("table")
+        self.table_headers: Locator = self.table.get_by_role("columnheader")
         self.empty_cell: Locator = self.table.get_by_role("cell", name="No rooms yet", exact=True)
         self.rows: Locator = self.table.get_by_role("row")
 
@@ -109,6 +110,13 @@ class RoomsPage(PrivatePage):
 
         return self.get_row(number).get_by_role("button", name="Edit")
 
+    def get_row_cells(self, number: str) -> Locator:
+        """
+        Return the cells in the row of the room with this number
+        """
+
+        return self.get_row(number).get_by_role("cell")
+
     def get_delete_button(self, number: str) -> Locator:
         """
         Return the "Delete" button in the row of the room with this number
@@ -137,7 +145,7 @@ class RoomsPage(PrivatePage):
         return response.request.method == "DELETE" and Endpoints.ROOMS in response.url
 
     def _get_table_headers(self) -> list[str]:
-        return self.table.get_by_role("columnheader").all_inner_texts()
+        return self.table_headers.all_inner_texts()
 
     @staticmethod
     def _to_model(headers: list[str], row: Locator) -> RoomRowModel:

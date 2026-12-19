@@ -7,7 +7,7 @@ from api.clients.get_rooms_client import GetRoomsClient
 from api.models.requests.user_request import UserRequest
 from api.models.responses.room_response import RoomResponse
 from assertions.rooms_page_assertions import RoomsPageAssertions
-from data_builders.room_builder import RoomBuilder
+from data_builders.room_builder import RoomBuilder, build_room_row
 from pages.models.room_form_model import RoomForm
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage
@@ -60,7 +60,7 @@ def test_adding_room_replaces_empty_row(
     rooms_page.add_room(room)
 
     # Then
-    RoomsPageAssertions(rooms_page).has_room_row(room)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(room))
     expect(rooms_page.empty_cell).to_have_count(0)
     expect(rooms_page.rows).to_have_count(_HEADER_AND_ONE_ROW)
 
@@ -78,7 +78,7 @@ def test_tab_moves_from_add_to_first_room_action(
     room: RoomForm = RoomBuilder().build_form()
     created_room_numbers.append(room.number)
     rooms_page.add_room(room)
-    RoomsPageAssertions(rooms_page).has_room_row(room)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(room))
 
     # When
     rooms_page.add_button.focus()
@@ -101,7 +101,7 @@ def test_deleting_last_room_restores_empty_row(
     room: RoomForm = RoomBuilder().build_form()
     created_room_numbers.append(room.number)
     rooms_page.add_room(room)
-    RoomsPageAssertions(rooms_page).has_room_row(room)
+    RoomsPageAssertions(rooms_page).has_room_row(build_room_row(room))
 
     # When
     rooms_page.delete_room(room.number)

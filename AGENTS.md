@@ -47,7 +47,7 @@
   │   │   └── models/
   │   │       ├── requests/        # API request models, one class per file
   │   │       └── responses/       # API response models, one class per file
-  │   ├── assertions/              # Reusable web-first checks, one class per page or component
+  │   ├── assertions/              # Reusable checks, one class per page or component
   │   ├── data_builders/           # Builders that make test data, and spec constants
   │   └── pages/
   │       ├── base_page.py         # Shared page behavior

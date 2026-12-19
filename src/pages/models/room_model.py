@@ -13,6 +13,8 @@ class RoomColumn(StrEnum):
     TYPE = "Type"
     PRICE = "Price"
     ACCESSIBLE = "Accessible"
+    MAX_GUESTS = "Max guests"
+    AMENITIES = "Amenities"
     ACTIONS = "Actions"
 
 
@@ -35,14 +37,14 @@ class RoomRowModel:
     type: str
     price: str
     accessible: Accessible
-
-    # the text of the Actions cell, which holds the "Delete" button
-    actions: str
+    max_guests: str
+    amenities: str
+    actions: str | None
 
     @classmethod
     def from_dict(cls, row: dict[str, str]) -> RoomRowModel:
         """
-        Build a row from the cell texts keyed by column header, in any column order
+        Build a row from cell texts keyed by header; Actions is absent in the read-only view
         """
 
         return cls(
@@ -50,5 +52,7 @@ class RoomRowModel:
             type=row[RoomColumn.TYPE],
             price=row[RoomColumn.PRICE],
             accessible=Accessible(row[RoomColumn.ACCESSIBLE]),
-            actions=row[RoomColumn.ACTIONS],
+            max_guests=row[RoomColumn.MAX_GUESTS],
+            amenities=row[RoomColumn.AMENITIES],
+            actions=row.get(RoomColumn.ACTIONS),
         )
