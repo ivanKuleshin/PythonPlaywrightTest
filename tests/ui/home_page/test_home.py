@@ -16,14 +16,15 @@ from pages.public.login_page import LoginPage
 
 
 @pytest.mark.smoke
-@pytest.mark.usefixtures("admin_rooms_page")
-def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
+def test_signed_in_user_sees_logout_and_rooms_on_home_page(
+    admin_rooms_page: AdminRoomsPage,
+) -> None:
     """
     Test that a signed-in user sees "Log out" and "Rooms", not "Sign-in", on the home page
     """
 
     # When
-    home_page: HomePage = HomePage(page)
+    home_page: HomePage = HomePage(admin_rooms_page.page)
     home_page.open()
 
     # Then
@@ -32,23 +33,22 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(page: Page) -> None:
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("admin_rooms_page")
 def test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header(
-    page: Page,
+    admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
     Test that "Log out" on the home page stays on that page and shows the signed-out header
     """
 
     # Given
-    home_page: HomePage = HomePage(page)
+    home_page: HomePage = HomePage(admin_rooms_page.page)
     home_page.open()
 
     # When
     home_page.header.logout()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
     PublicPageAssertions(home_page).has_signed_out_header()
 
 

@@ -1,6 +1,7 @@
 """Hooks and browser fixtures shared by all framework tests."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from playwright.sync_api import BrowserContext, expect
@@ -68,21 +69,15 @@ def base_url() -> str:
 
 
 @pytest.fixture
-def context(context: BrowserContext) -> BrowserContext:
+def new_context(new_context: CreateContextCallback) -> CreateContextCallback:
     """
-    Wrap pytest-playwright's fresh per-test context and shorten its action timeout
-    """
-
-    context.set_default_timeout(ACTION_TIMEOUT_MS)
-    return context
-
-
-@pytest.fixture
-def second_context(new_context: CreateContextCallback) -> BrowserContext:
-    """
-    Another browser session with its own cookies, for tests with two signed-in users
+    Wrap pytest-playwright's context factory, which also builds `context`, to shorten the
+    action timeout of every browser session
     """
 
-    second_context: BrowserContext = new_context()
-    second_context.set_default_timeout(ACTION_TIMEOUT_MS)
-    return second_context
+    def _new_context(*args: Any, **kwargs: Any) -> BrowserContext:
+        context: BrowserContext = new_context(*args, **kwargs)
+        context.set_default_timeout(ACTION_TIMEOUT_MS)
+        return context
+
+    return _new_context

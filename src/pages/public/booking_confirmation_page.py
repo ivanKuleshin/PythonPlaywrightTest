@@ -49,14 +49,6 @@ class BookingConfirmationPage(PublicPage):
 
     # getters
 
-    def _get_value(self, term: str) -> Locator:
-        # the value of a <dl> entry: the <dd> after the <dt> with this text
-        return (
-            self.page.get_by_role("term")
-            .filter(has_text=term)
-            .locator("xpath=following-sibling::*[1]")
-        )
-
     def get_copied_text(self) -> str:
         """
         Return the text written to the stubbed clipboard (empty before "Copy reference")
@@ -64,3 +56,11 @@ class BookingConfirmationPage(PublicPage):
 
         copied: str | None = self.page.evaluate("window.copiedText")
         return copied or ""
+
+    def _get_value(self, term: str) -> Locator:
+        # the value of a <dl> entry: the <dd> after the <dt> with this text
+        return (
+            self.page.get_by_role("term")
+            .filter(has_text=term)
+            .locator("xpath=following-sibling::*[1]")
+        )

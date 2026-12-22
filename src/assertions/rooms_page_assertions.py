@@ -58,16 +58,6 @@ class RoomsPageAssertions:
 
         expect(self.rooms_page.error).to_have_text(text)
 
-    def _has_row_model(self, expected: RoomRowModel) -> None:
-        row: Locator = self.rooms_page.get_row(expected.number)
-        expect(row).to_have_count(1)
-        # the old row can still be shown while the table reloads after a save,
-        # so wait (web-first, with retries) for the new values before reading the row once
-        for text in (expected.type, expected.price, expected.max_guests, expected.amenities):
-            expect(row.filter(has_text=text)).to_have_count(1)
-        actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
-        assert actual == expected, f"Expected room row {expected!r}, got {actual!r}"
-
     def has_no_messages(self) -> None:
         """
         Check that neither an error nor a status message is shown
@@ -87,3 +77,13 @@ class RoomsPageAssertions:
         # both appear only after the server has answered, so later "hidden" checks mean something
         expect(self.rooms_page.header.current_user).to_be_visible()
         expect(self.rooms_page.body_rows.first).to_be_visible()
+
+    def _has_row_model(self, expected: RoomRowModel) -> None:
+        row: Locator = self.rooms_page.get_row(expected.number)
+        expect(row).to_have_count(1)
+        # the old row can still be shown while the table reloads after a save,
+        # so wait (web-first, with retries) for the new values before reading the row once
+        for text in (expected.type, expected.price, expected.max_guests, expected.amenities):
+            expect(row.filter(has_text=text)).to_have_count(1)
+        actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
+        assert actual == expected, f"Expected room row {expected!r}, got {actual!r}"

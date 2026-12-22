@@ -23,10 +23,6 @@ _NIGHTS: str = "2"
 _ACTIONS: str = "EditCancel booking"
 
 
-def _room_label(room: RoomResponse) -> str:
-    return _ROOM_LABEL.format(number=room.number, type=room.type)
-
-
 @pytest.mark.smoke
 def test_added_booking_shows_in_the_table(
     api_room: RoomResponse, admin_bookings_page: BookingsPage
@@ -214,3 +210,7 @@ def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     # Then
     expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
     expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
+
+
+def _room_label(room: RoomResponse) -> str:
+    return _ROOM_LABEL.format(number=room.number, type=room.type)

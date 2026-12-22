@@ -5,7 +5,7 @@ from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import BrowserContext, Cookie, Locator, Page, expect
+from playwright.sync_api import Cookie, Locator, Page, expect
 
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
@@ -352,9 +352,7 @@ def test_password_stays_masked(login_page: LoginPage) -> None:
 
 
 @pytest.mark.regression
-def test_invalid_login_cookie_is_not_accepted(
-    login_page: LoginPage, context: BrowserContext
-) -> None:
+def test_invalid_login_cookie_is_not_accepted(login_page: LoginPage) -> None:
     """
     Test that a made-up token cookie does not open the rooms page
     """
@@ -362,7 +360,9 @@ def test_invalid_login_cookie_is_not_accepted(
     # Given
     _GARBAGE_TOKEN: str = "garbage"
     # noinspection PyTypeChecker
-    context.add_cookies([{"name": "token", "value": _GARBAGE_TOKEN, "url": settings.base_url}])
+    login_page.page.context.add_cookies(
+        [{"name": "token", "value": _GARBAGE_TOKEN, "url": settings.base_url}]
+    )
 
     # When
     RoomsPage(login_page.page).open()
@@ -385,15 +385,13 @@ def test_login_survives_reload(admin_rooms_page: AdminRoomsPage) -> None:
 
 
 @pytest.mark.regression
-def test_login_is_shared_with_a_new_tab(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext
-) -> None:
+def test_login_is_shared_with_a_new_tab(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that a second tab of the same browser opens the rooms page without signing in
     """
 
     # Given
-    new_admin_rooms_page: AdminRoomsPage = AdminRoomsPage(context.new_page())
+    new_admin_rooms_page: AdminRoomsPage = AdminRoomsPage(admin_rooms_page.page.context.new_page())
 
     # When
     new_admin_rooms_page.open()
@@ -404,9 +402,7 @@ def test_login_is_shared_with_a_new_tab(
 
 
 @pytest.mark.regression
-def test_logout_removes_the_token_cookie(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext
-) -> None:
+def test_logout_removes_the_token_cookie(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that "Log out" removes the token cookie from the browser
     """
@@ -418,26 +414,26 @@ def test_logout_removes_the_token_cookie(
     LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
     # Playwright has no web-first assertion for cookies, so this plain check comes after the page
     # check above, which waits until the server has answered the logout
-    cookies: list[Cookie] = context.cookies(settings.base_url)
+    cookies: list[Cookie] = admin_rooms_page.page.context.cookies(settings.base_url)
     assert [cookie for cookie in cookies if cookie["name"] == "token"] == []
 
 
 @pytest.mark.regression
-def test_old_login_cookie_is_rejected_after_logout(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext
-) -> None:
+def test_old_login_cookie_is_rejected_after_logout(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the token of a logged-out session is no longer accepted
     """
 
     # Given
     old_cookies: list[Cookie] = [
-        cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
+        cookie
+        for cookie in admin_rooms_page.page.context.cookies(settings.base_url)
+        if cookie["name"] == "token"
     ]
     admin_rooms_page.header.logout()
     LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
     # noinspection PyTypeChecker
-    context.add_cookies(old_cookies)
+    admin_rooms_page.page.context.add_cookies(old_cookies)
 
     # When
     admin_rooms_page.open()
@@ -446,30 +442,29 @@ def test_old_login_cookie_is_rejected_after_logout(
     LoginPageAssertions(LoginPage(admin_rooms_page.page)).is_shown_for_next(RoomsPage.PATH)
     # without this check the test would also pass if the old cookie was never put back;
     # add_cookies() is synchronous and cookies have no web-first assertion, so a plain check
-    restored: list[Cookie] = context.cookies(settings.base_url)
+    restored: list[Cookie] = admin_rooms_page.page.context.cookies(settings.base_url)
     assert [c["value"] for c in restored] == [c["value"] for c in old_cookies]
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("admin_rooms_page")
-def test_login_page_redirects_signed_in_user_to_rooms(page: Page) -> None:
+def test_login_page_redirects_signed_in_user_to_rooms(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that a signed-in user who opens the sign-in page lands on the rooms page
     """
 
     # When
-    login_page: LoginPage = LoginPage(page)
+    login_page: LoginPage = LoginPage(admin_rooms_page.page)
     login_page.open()
 
     # Then
     # the header goes first: the URL check alone passes at once while the page is still /login
-    RoomsPageAssertions(RoomsPage(page)).has_header()
+    RoomsPageAssertions(RoomsPage(admin_rooms_page.page)).has_header()
     expect(login_page.username_input).to_have_count(0)
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
 
 
 @pytest.mark.regression
-def test_login_cookie_attributes(admin_rooms_page: AdminRoomsPage, context: BrowserContext) -> None:
+def test_login_cookie_attributes(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the token cookie is HttpOnly, SameSite=Strict, for "/" and ends with the session
     """
@@ -479,7 +474,7 @@ def test_login_cookie_attributes(admin_rooms_page: AdminRoomsPage, context: Brow
     _SESSION_EXPIRES: int = -1
 
     # When
-    cookies: list[Cookie] = context.cookies(admin_rooms_page.page.url)
+    cookies: list[Cookie] = admin_rooms_page.page.context.cookies(admin_rooms_page.page.url)
 
     # Then
     # cookies have no web-first assertion; the signed-in page already shows the cookie is set
@@ -492,15 +487,15 @@ def test_login_cookie_attributes(admin_rooms_page: AdminRoomsPage, context: Brow
 
 
 @pytest.mark.regression
-def test_login_cookie_is_hidden_from_page_scripts(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext
-) -> None:
+def test_login_cookie_is_hidden_from_page_scripts(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that document.cookie does not list the token cookie
     """
 
     # Given
-    cookie_names: list[str] = [c["name"] for c in context.cookies(settings.base_url)]
+    cookie_names: list[str] = [
+        c["name"] for c in admin_rooms_page.page.context.cookies(settings.base_url)
+    ]
     assert "token" in cookie_names
 
     # When
@@ -511,16 +506,16 @@ def test_login_cookie_is_hidden_from_page_scripts(
 
 
 @pytest.mark.regression
-def test_web_storage_holds_no_token_or_password(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext
-) -> None:
+def test_web_storage_holds_no_token_or_password(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that local and session storage hold neither the token nor the password
     """
 
     # Given
     tokens: list[str] = [
-        c["value"] for c in context.cookies(settings.base_url) if c["name"] == "token"
+        c["value"]
+        for c in admin_rooms_page.page.context.cookies(settings.base_url)
+        if c["name"] == "token"
     ]
     assert len(tokens) == 1
 
