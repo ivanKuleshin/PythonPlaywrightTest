@@ -94,7 +94,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                            |
 | Source     | README (Rooms page) and Observed                 |
 | Technique  | CRUD                                             |
-| Automation | Automated by `test_add_room_with_all_fields` (`tests/ui/test_rooms.py`) |
+| Automation | Automated by `test_add_room_and_reset_form` (`tests/ui/test_rooms.py`) |
 
 ### Preconditions
 
@@ -288,7 +288,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                               |
 | Source     | Observed                                 |
 | Technique  | Error guessing                           |
-| Automation | Automated by `test_room_description_markup_remains_text` (`tests/ui/test_rooms_medium_add.py`); Escape is covered by `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_room_description_special_characters_are_preserved` (`tests/ui/test_rooms_medium_add.py`); Escape is covered by `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 

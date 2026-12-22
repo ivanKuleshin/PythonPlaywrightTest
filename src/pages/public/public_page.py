@@ -19,6 +19,8 @@ class PublicPage(BasePage):
         super().__init__(page)
         self.header: PublicHeader = PublicHeader(page.get_by_role("banner"))
         self.heading: Locator = page.get_by_role("heading", level=1)
+        # the theme switcher sets its data-theme attribute on the <html> element
+        self.page_root: Locator = page.locator("html")
 
     # actions
 

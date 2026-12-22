@@ -9,7 +9,12 @@ from api.models.responses.room_response import RoomResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
 from data_builders.room_builder import RoomBuilder, build_room_row
-from data_builders.room_constants import PRICE_TOO_LOW
+from data_builders.room_constants import (
+    CONFIRM_DELETE_ROOM,
+    MESSAGE_ROOM_EXISTS,
+    MESSAGE_ROOM_UPDATED,
+    PRICE_TOO_LOW,
+)
 from known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
@@ -17,12 +22,11 @@ from pages.private.admin_rooms_page import AdminRoomsPage
 
 
 @pytest.mark.regression
-@MACOS_WEBKIT_DIALOG_FOCUS
 @pytest.mark.parametrize(
     "use_escape",
     [
-        pytest.param(False, id="cancel"),
-        pytest.param(True, id="escape"),
+        pytest.param(False, id="cancel", marks=MACOS_WEBKIT_DIALOG_FOCUS),
+        pytest.param(True, id="escape", marks=MACOS_WEBKIT_DIALOG_FOCUS),
     ],
 )
 def test_discarding_edit_preserves_room_and_focus(
@@ -131,7 +135,7 @@ def test_invalid_edit_can_be_corrected_and_saved(
     # Then
     expect(dialog.root).to_have_count(0)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(f"Room {existing_room.number} updated")
+    rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=existing_room.number))
     rooms.has_room_row(build_room_row(corrected))
 
 
@@ -154,7 +158,7 @@ def test_edit_to_existing_room_number_is_rejected(
     # Then
     dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     expect(dialog.root).to_be_visible()
-    expect(dialog.error).to_have_text(f"room {other_room.number} already exists")
+    expect(dialog.error).to_have_text(MESSAGE_ROOM_EXISTS.format(number=other_room.number))
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_room_row(build_room_row(original))
     rooms.has_room_row(build_room_row(other))
@@ -175,7 +179,7 @@ def test_dismissing_delete_keeps_room(
     confirmation: str = admin_rooms_page.delete_room(existing_room.number, accept=False)
 
     # Then
-    assert confirmation == f"Delete room {existing_room.number}?"
+    assert confirmation == CONFIRM_DELETE_ROOM.format(number=existing_room.number)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_room_row(build_room_row(original))
     rooms.has_no_messages()

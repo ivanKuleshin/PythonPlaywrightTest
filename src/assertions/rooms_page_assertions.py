@@ -1,6 +1,6 @@
 """Reusable assertions for the rooms page, for every role."""
 
-from playwright.sync_api import expect
+from playwright.sync_api import Locator, expect
 
 from assertions.header_assertions import HeaderAssertions
 from pages.models.room_model import RoomRowModel
@@ -59,7 +59,12 @@ class RoomsPageAssertions:
         expect(self.rooms_page.error).to_have_text(text)
 
     def _has_row_model(self, expected: RoomRowModel) -> None:
-        expect(self.rooms_page.get_row(expected.number)).to_have_count(1)
+        row: Locator = self.rooms_page.get_row(expected.number)
+        expect(row).to_have_count(1)
+        # the old row can still be shown while the table reloads after a save,
+        # so wait (web-first, with retries) for the new values before reading the row once
+        for text in (expected.type, expected.price, expected.max_guests, expected.amenities):
+            expect(row.filter(has_text=text)).to_have_count(1)
         actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
         assert actual == expected, f"Expected room row {expected!r}, got {actual!r}"
 

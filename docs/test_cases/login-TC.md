@@ -531,7 +531,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | smoke (steps 1 and 4), regression (steps 2 and 3) |
 | Source     | README (public header); decision after the former suspected defects |
 | Technique  | State transition |
-| Automation | Automated for each of the Home, About and Contact pages (`tests/ui/test_home.py`, `test_about.py`, `test_contact.py`): step 1 by `test_signed_in_user_sees_logout_and_rooms_on_<page>_page`, step 2 by `test_logout_on_<page>_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_<page>_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_<page>_page` |
+| Automation | Automated for the Home page (`tests/ui/test_home.py`: `test_signed_in_user_sees_logout_and_rooms_on_home_page`, `test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header`, `test_rooms_page_redirects_after_logout_on_home_page`, `test_signed_out_visitor_sees_sign_in_on_home_page`) and for the About and Contact pages (`tests/ui/test_info_pages.py`, cases `about` and `contact`: step 1 by `test_signed_in_user_sees_logout_and_rooms_on_info_page`, step 2 by `test_logout_on_info_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_info_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_info_page`) |
 
 ### Preconditions
 

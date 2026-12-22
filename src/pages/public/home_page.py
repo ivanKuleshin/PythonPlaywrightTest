@@ -1,7 +1,8 @@
 """Page object for the public home page (/)."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, Response
 
+from api.constants.endpoints import Endpoints
 from pages.public.public_page import PublicPage
 
 
@@ -22,7 +23,16 @@ class HomePage(PublicPage):
 
     def search(self) -> None:
         """
-        Click "Search" with the dates and guests that the form has by default
+        Click "Search" with the dates and guests that the form has by default and wait for
+        the availability response that this click triggers
         """
 
-        self.search_button.click()
+        # one search also runs on page load, so wait for the response to this click
+        with self.page.expect_response(self._is_availability_response):
+            self.search_button.click()
+
+    # getters
+
+    @staticmethod
+    def _is_availability_response(response: Response) -> bool:
+        return Endpoints.AVAILABILITY in response.url and response.request.method == "GET"

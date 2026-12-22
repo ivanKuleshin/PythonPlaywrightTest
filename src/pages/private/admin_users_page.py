@@ -18,12 +18,22 @@ class AdminUsersPage(UsersPage):
         super().__init__(page)
         self.username_input: Locator = page.get_by_label("Username")
         self.password_input: Locator = page.get_by_label("Password")
+        self.receptionist_radio: Locator = page.get_by_role("radio", name="Receptionist")
         self.add_button: Locator = page.get_by_role("button", name="Add user")
         self.status: Locator = page.get_by_role("status")
         self.error: Locator = page.get_by_role("alert")
         self.table: Locator = page.get_by_role("table")
 
     # actions
+
+    def add_user(self, username: str, password: str) -> None:
+        """
+        Fill in the "Add user" form with the default role (Receptionist) and submit it
+        """
+
+        self.username_input.fill(username)
+        self.password_input.fill(password)
+        self.add_button.click()
 
     def set_active(self, username: str, active: bool) -> None:
         """
@@ -40,7 +50,7 @@ class AdminUsersPage(UsersPage):
         """
 
         self.page.once("dialog", lambda dialog: dialog.accept())
-        self.get_row(username).get_by_role("button", name="Delete").click()
+        self.get_delete_button(username).click()
 
     # getters
 
@@ -52,6 +62,13 @@ class AdminUsersPage(UsersPage):
         return self.table.get_by_role("row").filter(
             has=self.page.get_by_role("cell", name=username, exact=True)
         )
+
+    def get_delete_button(self, username: str) -> Locator:
+        """
+        Return the "Delete" button in the user's row
+        """
+
+        return self.get_row(username).get_by_role("button", name="Delete")
 
     def get_active_switch(self, username: str) -> Locator:
         """

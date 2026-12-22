@@ -364,7 +364,7 @@ keep their traces:
 
 ```sh
 .venv/bin/pytest --tracing=on \
-  tests/ui/test_about.py -k "signed_in_user_sees or signed_out_visitor_sees"
+  tests/ui/test_info_pages.py -k "signed_in_user_sees or signed_out_visitor_sees"
 ```
 
 The tests run headless. `-k` selects tests by name.

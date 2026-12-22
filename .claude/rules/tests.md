@@ -88,6 +88,27 @@ paths:
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
 - Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 
+## Pitfalls
+
+Mistakes that pass on a fast machine and fail on a slow one. Check each when you write or review a test.
+
+- **A snapshot after a partial signal.** A status message, a closed dialog or an existing row does not mean the page has finished updating. The Hotel app shows "Room R-1 updated" first and reloads the table afterwards, so for a moment the message is new and the row is old. Wait for the new value itself, then read once.
+
+  ```python
+  # Wrong: the old row already satisfies the count, so the snapshot can still be the old row.
+  expect(rooms_page.get_row(number)).to_have_count(1)
+  assert rooms_page.get_row_model(number) == expected
+
+  # Right: wait (with retries) for the new values, then read.
+  expect(row.filter(has_text="$260")).to_have_count(1)
+  assert rooms_page.get_row_model(number) == expected
+  ```
+
+- **A check that is already true.** If the condition holds before the action (a count of 1 that does not change, an empty error text, a "no rooms available" message that is also shown on load), the check proves nothing about the action. Make the checked value change, or wait for the response the action causes.
+- **A click that sends a request.** When the result depends on the server, wait for that one response (`page.expect_response`) in the page object, as `HomePage.search()` does. Do not rely on the next assertion happening to be late enough.
+- **A one-time read.** `assert`, `inner_text()` and `all_inner_texts()` read once and never retry. Use them only after a web-first `expect(...)` has shown that the page is ready.
+- **Fixing it by waiting longer.** A `sleep`, a higher timeout or a retry hides the race and slows every run. Find the signal the page gives when the update is done.
+
 ## Browsers
 
 - Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.

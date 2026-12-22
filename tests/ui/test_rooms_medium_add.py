@@ -14,12 +14,12 @@ from data_builders.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_GUESTS_RANGE,
     MAX_PRICE,
+    MESSAGE_ROOM_ADDED,
     MIN_PRICE,
 )
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 
-_MESSAGE_ROOM_ADDED: str = "Room {number} added"
 _SPECIAL_DESCRIPTION: str = "O'Brien <b>x</b> <img src=x onerror=alert(1)> 😀 Номер"
 
 
@@ -74,9 +74,10 @@ def test_add_room_with_required_fields_uses_defaults(
     admin_rooms_page.add_button.click()
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
     expect(admin_rooms_page.error).to_be_empty()
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
 
@@ -121,9 +122,10 @@ def test_add_room_at_field_limits(
     admin_rooms_page.add_room(room)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
     expect(admin_rooms_page.error).to_be_empty()
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
 
@@ -140,7 +142,7 @@ def test_maximum_length_description_is_preserved(
     created_room_numbers.append(room.number)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_status(
-        _MESSAGE_ROOM_ADDED.format(number=room.number)
+        MESSAGE_ROOM_ADDED.format(number=room.number)
     )
 
     # When
@@ -165,16 +167,17 @@ def test_empty_room_form_shows_validation_errors(admin_rooms_page: AdminRoomsPag
     admin_rooms_page.add_button.click()
 
     # Then
-    AdminRoomsPageAssertions(admin_rooms_page).has_error(error)
     expect(admin_rooms_page.status).to_be_empty()
+
+    AdminRoomsPageAssertions(admin_rooms_page).has_error(error)
 
 
 @pytest.mark.regression
-def test_room_description_markup_remains_text(
+def test_room_description_special_characters_are_preserved(
     admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
 ) -> None:
     """
-    Test that special characters and markup are retained without opening a browser alert
+    Test that special characters and markup in the description are kept as text
     """
 
     # Given
@@ -191,7 +194,7 @@ def test_room_description_markup_remains_text(
     admin_rooms_page.page.on("dialog", dismiss_dialog)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_status(
-        _MESSAGE_ROOM_ADDED.format(number=room.number)
+        MESSAGE_ROOM_ADDED.format(number=room.number)
     )
 
     # When
@@ -215,7 +218,7 @@ def test_added_room_and_amenities_survive_reload(
     created_room_numbers.append(room.number)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     admin_rooms_page.add_room(room)
-    rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
+    rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
     # When
@@ -252,9 +255,11 @@ def test_double_click_adds_one_room(
     pending.pop(0).continue_()
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
     assert len(requests) == 1
     expect(admin_rooms_page.error).to_be_empty()
     expect(admin_rooms_page.get_row(room.number)).to_have_count(1)
     expect(admin_rooms_page.add_button).to_be_enabled()
+
+    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+        MESSAGE_ROOM_ADDED.format(number=room.number)
+    )

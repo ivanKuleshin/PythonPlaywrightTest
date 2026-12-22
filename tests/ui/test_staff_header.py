@@ -3,7 +3,7 @@
 from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
@@ -30,9 +30,7 @@ def test_staff_header_shows_bookings_users_and_the_signed_in_user(
 
 
 @pytest.mark.regression
-def test_bookings_link_opens_the_bookings_page(
-    admin_rooms_page: AdminRoomsPage, page: Page
-) -> None:
+def test_bookings_link_opens_the_bookings_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the "Bookings" link opens the bookings page
     """
@@ -41,11 +39,12 @@ def test_bookings_link_opens_the_bookings_page(
     admin_rooms_page.header.open_bookings()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
+    expect(BookingsPage(admin_rooms_page.page).heading).to_be_visible()
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
 
 
 @pytest.mark.regression
-def test_users_link_opens_the_users_page(admin_rooms_page: AdminRoomsPage, page: Page) -> None:
+def test_users_link_opens_the_users_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the "Users" link opens the users page for an admin
     """
@@ -54,12 +53,13 @@ def test_users_link_opens_the_users_page(admin_rooms_page: AdminRoomsPage, page:
     admin_rooms_page.header.open_users()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
+    expect(UsersPage(admin_rooms_page.page).heading).to_be_visible()
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
 
 
 @pytest.mark.regression
 def test_rooms_link_opens_the_rooms_page_from_another_staff_page(
-    admin_rooms_page: AdminRoomsPage, page: Page
+    admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
     Test that the "Rooms" link opens the rooms page when another staff page is open
@@ -67,11 +67,11 @@ def test_rooms_link_opens_the_rooms_page_from_another_staff_page(
 
     # Given
     admin_rooms_page.header.open_bookings()
-    expect(page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
 
     # When
     admin_rooms_page.header.open_rooms()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
     AdminRoomsPageAssertions(admin_rooms_page).has_admin_view()

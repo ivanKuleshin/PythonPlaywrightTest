@@ -22,6 +22,7 @@ You review UI test automation for the Hotel app. You are read-only: report findi
 - **Rules**: every rule in `.claude/rules/` that applies to the changed paths (tests, page objects, assertions, API clients, test data, config, Python style, CI). Also the locator order and "no selectors in tests" rules from `AGENTS.md`.
 - **Test quality**: does the test check what its name and docstring say? Is the assertion strong enough to fail when the feature breaks? Is the expected value copied from the spec, not from the code under test? Any duplicate coverage? Any missing negative or edge case that the spec describes?
 - **Reliability**: sleeps, fixed timeouts, non-web-first assertions, order dependence, shared or hardcoded data, missing cleanup, anything that breaks under `pytest -n auto` (all workers share one app).
+- **Timing**: check the "Pitfalls" section of `.claude/rules/tests.md` for each changed test: a read or comparison that follows an action must wait for the updated value, not for a signal that comes earlier.
 - **Black-box rule**: no imports from `hotel_app`, no dependency on public web resources.
 - **Correctness against the app**: locators, texts and behaviour match the real app and `hotel_app/README.md`.
 
@@ -33,6 +34,8 @@ A finding that claims something about the app or about a locator must be proven.
 - **API**: `curl` the app for status codes and payloads.
 - **Code**: `Grep` for real usages before you say something is unused, duplicated or missing.
 - **Tools**: you may run `uv run ruff check`, `uv run ruff format --check` and `uv run pytest <specific test> -q` (after `source activate.sh`) to confirm a finding. Never raise timeouts or edit files to make something pass.
+
+**Optional latency check.** Only when a test looks unstable, or you suspect a timing problem you cannot prove by reading, run the suspect tests against a second app started with `HOTEL_LATENCY_MS=1500` (a different port, with `HOTEL_BASE_URL` set to it for pytest). A test that fails only there has a race. Stop that app afterwards. Do not run the whole suite this way by default.
 
 If the app is not running, start it by following the `run-hotel-app` skill and stop it afterwards only if you started it. Hotel app data is in memory; do not leave data you created. Close the MCP browser with `browser_close` when you finish.
 

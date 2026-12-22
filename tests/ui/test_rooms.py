@@ -15,9 +15,14 @@ from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageA
 from assertions.room_form_assertions import RoomFormAssertions
 from data_builders.room_builder import RoomBuilder, build_room_row, unique_room_number
 from data_builders.room_constants import (
+    CONFIRM_DELETE_ROOM,
     MAX_DESCRIPTION_LENGTH,
     MAX_NUMBER_LENGTH,
     MAX_PRICE,
+    MESSAGE_ROOM_ADDED,
+    MESSAGE_ROOM_DELETED,
+    MESSAGE_ROOM_EXISTS,
+    MESSAGE_ROOM_UPDATED,
     PRICE_TOO_LOW,
     ROOM_NUMBER_WITH_SPACE,
     TOO_LONG_ROOM_NUMBER,
@@ -28,11 +33,6 @@ from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 
-_MESSAGE_ROOM_ADDED: str = "Room {number} added"
-_MESSAGE_ROOM_UPDATED: str = "Room {number} updated"
-_MESSAGE_ROOM_DELETED: str = "Room {number} deleted"
-_MESSAGE_ROOM_EXISTS: str = "room {number} already exists"
-_CONFIRM_DELETE: str = "Delete room {number}?"
 _ERROR_ROOM_HAS_BOOKINGS: str = "room has bookings"
 _PRICE_TOO_HIGH: str = f"Price: Input should be less than or equal to {MAX_PRICE}"
 _NUMBER_TOO_LONG: str = f"Number: String should have at most {MAX_NUMBER_LENGTH} characters"
@@ -47,16 +47,13 @@ _DESCRIPTION_TOO_LONG: str = (
 @pytest.mark.smoke
 def test_rooms_page_shows_main_elements_on_start(admin_rooms_page: AdminRoomsPage) -> None:
     """
-    Test that the freshly opened rooms page shows the header, an empty add-room form
-    and the table
+    Test that the freshly opened rooms page shows an empty add-room form and no messages
     """
 
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_header()
     rooms.has_empty_form()
     rooms.has_no_messages()
-    rooms.has_admin_view()
 
 
 @pytest.mark.smoke
@@ -79,44 +76,70 @@ def test_add_room_and_reset_form(
     expect(admin_rooms_page.error).to_be_empty()
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_ADDED.format(number=room.number))
+    rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
     rooms.has_empty_form()
 
 
-# Alternative approach: ids supplied separately and pytest.param is not used
-# @pytest.mark.only_browser("webkit") - will run only on Safari browser if enabled
 @pytest.mark.regression
 @pytest.mark.parametrize(
     ("changes", "alert"),
     [
-        ({"price": "0"}, PRICE_TOO_LOW),
-        ({"price": "-5"}, PRICE_TOO_LOW),
-        ({"price": str(MAX_PRICE + 1)}, _PRICE_TOO_HIGH),
-        ({"price": ""}, PRICE_TOO_LOW),
-        ({"number": TOO_LONG_ROOM_NUMBER}, _NUMBER_TOO_LONG),
-        ({"number": ROOM_NUMBER_WITH_SPACE}, _NUMBER_BAD_PATTERN),
-        ({"number": "   "}, _NUMBER_BAD_PATTERN),
-        ({"number": f" {unique_room_number(length=4)} "}, _NUMBER_BAD_PATTERN),
-        ({"max_guests": "0"}, _MAX_GUESTS_TOO_LOW),
-        ({"max_guests": "7"}, _MAX_GUESTS_TOO_HIGH),
-        (
+        pytest.param(
+            {"price": "0"},
+            PRICE_TOO_LOW,
+            id="price-zero",
+        ),
+        pytest.param(
+            {"price": "-5"},
+            PRICE_TOO_LOW,
+            id="price-negative",
+        ),
+        pytest.param(
+            {"price": str(MAX_PRICE + 1)},
+            _PRICE_TOO_HIGH,
+            id="price-above-maximum",
+        ),
+        pytest.param(
+            {"price": ""},
+            PRICE_TOO_LOW,
+            id="price-empty",
+        ),
+        pytest.param(
+            {"number": TOO_LONG_ROOM_NUMBER},
+            _NUMBER_TOO_LONG,
+            id="number-too-long",
+        ),
+        pytest.param(
+            {"number": ROOM_NUMBER_WITH_SPACE},
+            _NUMBER_BAD_PATTERN,
+            id="number-with-space",
+        ),
+        pytest.param(
+            {"number": "   "},
+            _NUMBER_BAD_PATTERN,
+            id="number-only-spaces",
+        ),
+        pytest.param(
+            {"number": f" {unique_room_number(length=4)} "},
+            _NUMBER_BAD_PATTERN,
+            id="number-with-surrounding-spaces",
+        ),
+        pytest.param(
+            {"max_guests": "0"},
+            _MAX_GUESTS_TOO_LOW,
+            id="max-guests-zero",
+        ),
+        pytest.param(
+            {"max_guests": "7"},
+            _MAX_GUESTS_TOO_HIGH,
+            id="max-guests-seven",
+        ),
+        pytest.param(
             {"description": "x" * (MAX_DESCRIPTION_LENGTH + 1)},
             _DESCRIPTION_TOO_LONG,
+            id="description-too-long",
         ),
-    ],
-    ids=[
-        "price-zero",
-        "price-negative",
-        "price-above-maximum",
-        "price-empty",
-        "number-too-long",
-        "number-with-space",
-        "number-only-spaces",
-        "number-with-surrounding-spaces",
-        "max-guests-zero",
-        "max-guests-seven",
-        "description-too-long",
     ],
 )
 def test_invalid_room_is_rejected_and_input_is_kept(
@@ -138,9 +161,10 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     admin_rooms_page.add_room(room)
 
     # Then
+    expect(admin_rooms_page.status).to_be_empty()
+
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_error(alert)
-    expect(admin_rooms_page.status).to_be_empty()
     RoomFormAssertions(admin_rooms_page.form).has_values(room)
     rooms.has_no_room_row(room.number)
 
@@ -161,11 +185,12 @@ def test_duplicate_room_number_is_rejected(
     admin_rooms_page.add_room(duplicate)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_error(_MESSAGE_ROOM_EXISTS.format(number=existing_room.number))
     expect(admin_rooms_page.status).to_be_empty()
-    RoomFormAssertions(admin_rooms_page.form).has_values(duplicate)
     expect(admin_rooms_page.get_row(existing_room.number)).to_have_count(1)
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=existing_room.number))
+    RoomFormAssertions(admin_rooms_page.form).has_values(duplicate)
 
 
 @pytest.mark.smoke
@@ -215,11 +240,12 @@ def test_saved_edit_updates_the_row(
     admin_rooms_page.edit_room(detailed_room.number, changed)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     expect(admin_rooms_page.edit_dialog.root).to_have_count(0)
-    rooms.has_status(_MESSAGE_ROOM_UPDATED.format(number=detailed_room.number))
-    rooms.has_room_row(build_room_row(changed))
     expect(admin_rooms_page.get_edit_button(detailed_room.number)).to_be_focused()
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=detailed_room.number))
+    rooms.has_room_row(build_room_row(changed))
 
 
 @pytest.mark.smoke
@@ -233,11 +259,12 @@ def test_delete_room(existing_room: RoomResponse, admin_rooms_page: AdminRoomsPa
     confirmation: str = admin_rooms_page.delete_room(existing_room.number)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    assert confirmation == _CONFIRM_DELETE.format(number=existing_room.number)
-    rooms.has_status(_MESSAGE_ROOM_DELETED.format(number=existing_room.number))
-    rooms.has_no_room_row(existing_room.number)
+    assert confirmation == CONFIRM_DELETE_ROOM.format(number=existing_room.number)
     expect(admin_rooms_page.form.number_input).to_be_focused()
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=existing_room.number))
+    rooms.has_no_room_row(existing_room.number)
 
 
 @pytest.mark.regression
@@ -254,9 +281,10 @@ def test_room_with_booking_cannot_be_deleted(
     admin_rooms_page.delete_room(existing_room.number, expected_status=409)
 
     # Then
+    expect(admin_rooms_page.get_row(existing_room.number)).to_have_count(1)
+
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_error(_ERROR_ROOM_HAS_BOOKINGS)
-    expect(admin_rooms_page.get_row(existing_room.number)).to_have_count(1)
 
 
 @pytest.mark.regression
@@ -277,9 +305,10 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
     admin_rooms_page.delete_room(existing_room.number)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_DELETED.format(number=existing_room.number))
     expect(admin_rooms_page.error).to_be_empty()
+
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=existing_room.number))
     rooms.has_no_room_row(existing_room.number)
 
 
@@ -326,7 +355,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
 
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_error(_MESSAGE_ROOM_EXISTS.format(number=variant.number))
+    rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=variant.number))
     rooms.has_no_room_row(variant.number)
     RoomFormAssertions(admin_rooms_page.form).has_values(variant)
 
@@ -354,7 +383,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     # Then
     expect(admin_rooms_page.edit_dialog.root).to_be_visible()
     expect(admin_rooms_page.edit_dialog.error).to_have_text(
-        _MESSAGE_ROOM_EXISTS.format(number=variant),
+        MESSAGE_ROOM_EXISTS.format(number=variant),
     )
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(
         build_room_row(RoomBuilder.from_room(existing_room).build_form())
@@ -382,5 +411,5 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
 
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(_MESSAGE_ROOM_UPDATED.format(number=renamed.number))
+    rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=renamed.number))
     rooms.has_room_row(build_room_row(renamed))

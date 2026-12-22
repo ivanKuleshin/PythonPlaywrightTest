@@ -53,15 +53,13 @@ def test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header(
 
 
 @pytest.mark.regression
-def test_rooms_page_redirects_after_logout_on_home_page(
-    admin_rooms_page: AdminRoomsPage, page: Page
-) -> None:
+def test_rooms_page_redirects_after_logout_on_home_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that after "Log out" on the home page the rooms page redirects to sign in
     """
 
     # Given
-    home_page: HomePage = HomePage(page)
+    home_page: HomePage = HomePage(admin_rooms_page.page)
     home_page.open()
     home_page.header.logout()
     PublicPageAssertions(home_page).has_signed_out_header()
@@ -70,7 +68,7 @@ def test_rooms_page_redirects_after_logout_on_home_page(
     admin_rooms_page.open()
 
     # Then
-    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).is_shown_for_next(RoomsPage.PATH)
 
 
 @pytest.mark.smoke
@@ -89,9 +87,7 @@ def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
 
 
 @pytest.mark.smoke
-def test_staff_home_link_opens_the_public_home_page(
-    admin_rooms_page: AdminRoomsPage, page: Page
-) -> None:
+def test_staff_home_link_opens_the_public_home_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that "Home" in the staff header opens the public home page, still signed in
     """
@@ -100,8 +96,8 @@ def test_staff_home_link_opens_the_public_home_page(
     admin_rooms_page.header.open_home()
 
     # Then
-    home_page: HomePage = HomePage(page)
-    expect(page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
+    home_page: HomePage = HomePage(admin_rooms_page.page)
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, HomePage.PATH))
     HomePageAssertions(home_page).is_ready()
     PublicPageAssertions(home_page).has_signed_in_header()
 

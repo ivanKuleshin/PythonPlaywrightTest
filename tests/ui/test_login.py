@@ -87,7 +87,7 @@ def test_login_with_invalid_credentials(
 
 
 @pytest.mark.smoke
-def test_login_with_valid_credentials(login_page: LoginPage, page: Page) -> None:
+def test_login_with_valid_credentials(login_page: LoginPage) -> None:
     """
     Test that valid credentials open the rooms page
     """
@@ -101,8 +101,8 @@ def test_login_with_valid_credentials(login_page: LoginPage, page: Page) -> None
 
     # Then
     # the header goes first: the URL check alone passes at once while the page is still /login
-    RoomsPageAssertions(RoomsPage(page)).has_header()
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(RoomsPage(login_page.page)).has_header()
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
 
 
 @pytest.mark.smoke
@@ -137,21 +137,20 @@ def test_signed_out_visitor_is_sent_to_login(page: Page, query: str) -> None:
         pytest.param("x=1", id="address-with-query"),
     ],
 )
-def test_login_returns_to_the_requested_page(login_page: LoginPage, page: Page, query: str) -> None:
+def test_login_returns_to_the_requested_page(login_page: LoginPage, query: str) -> None:
     """
     Test that signing in after the redirect opens the rooms page
     """
 
     # Given
-    RoomsPage(page).open(query)
-    login_page: LoginPage = LoginPage(page)
+    RoomsPage(login_page.page).open(query)
 
     # When
     login_page.login(settings.admin_username, settings.admin_password)
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(RoomsPage(login_page.page)).has_header()
 
 
 @pytest.mark.regression
@@ -164,9 +163,7 @@ def test_login_returns_to_the_requested_page(login_page: LoginPage, page: Page, 
         pytest.param("", id="empty"),
     ],
 )
-def test_login_ignores_external_next_address(
-    login_page: LoginPage, page: Page, next_path: str
-) -> None:
+def test_login_ignores_external_next_address(login_page: LoginPage, next_path: str) -> None:
     """
     Test that an external `next` address is ignored and the rooms page opens after login
     """
@@ -178,12 +175,12 @@ def test_login_ignores_external_next_address(
     login_page.login(settings.admin_username, settings.admin_password)
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(RoomsPage(page)).has_header()
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(RoomsPage(login_page.page)).has_header()
 
 
 @pytest.mark.smoke
-def test_logout_opens_the_login_page(admin_rooms_page: AdminRoomsPage, page: Page) -> None:
+def test_logout_opens_the_login_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that "Log out" opens the sign-in page
     """
@@ -192,49 +189,47 @@ def test_logout_opens_the_login_page(admin_rooms_page: AdminRoomsPage, page: Pag
     admin_rooms_page.header.logout()
 
     # Then
-    expect(page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
-    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
 
 
 @pytest.mark.smoke
-def test_back_after_logout_shows_the_login_page(
-    admin_rooms_page: AdminRoomsPage, page: Page
-) -> None:
+def test_back_after_logout_shows_the_login_page(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the browser's Back button after logout does not show the rooms page
     """
 
     # Given
     admin_rooms_page.header.logout()
-    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
 
     # When
-    page.go_back()
+    admin_rooms_page.page.go_back()
 
     # Then
-    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).is_shown_for_next(RoomsPage.PATH)
     expect(admin_rooms_page.table).to_have_count(0)
 
 
 @pytest.mark.smoke
-def test_rooms_page_redirects_after_logout(admin_rooms_page: AdminRoomsPage, page: Page) -> None:
+def test_rooms_page_redirects_after_logout(admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the rooms page redirects to sign in after logout
     """
 
     # Given
     admin_rooms_page.header.logout()
-    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
 
     # When
     admin_rooms_page.open()
 
     # Then
-    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).is_shown_for_next(RoomsPage.PATH)
 
 
 @pytest.mark.smoke
-def test_failed_login_does_not_grant_access(login_page: LoginPage, page: Page) -> None:
+def test_failed_login_does_not_grant_access(login_page: LoginPage) -> None:
     """
     Test that after a failed login the rooms page still redirects to the sign-in page
     """
@@ -244,14 +239,14 @@ def test_failed_login_does_not_grant_access(login_page: LoginPage, page: Page) -
     LoginPageAssertions(login_page).has_error(INVALID_CREDENTIALS_MESSAGE)
 
     # When
-    RoomsPage(page).open()
+    RoomsPage(login_page.page).open()
 
     # Then
     LoginPageAssertions(login_page).is_shown_for_next(RoomsPage.PATH)
 
 
 @pytest.mark.regression
-def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> None:
+def test_login_works_after_failed_attempt(login_page: LoginPage) -> None:
     """
     Test that a correct login succeeds right after a failed one
     """
@@ -265,8 +260,8 @@ def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> 
 
     # Then
     # the header goes first: the URL check alone passes at once while the page is still /login
-    RoomsPageAssertions(RoomsPage(page)).has_header()
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(RoomsPage(login_page.page)).has_header()
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
 
 
 @pytest.mark.regression
@@ -289,7 +284,6 @@ def test_login_works_after_failed_attempt(login_page: LoginPage, page: Page) -> 
 )
 def test_tab_moves_through_the_login_form_in_order(
     login_page: LoginPage,
-    page: Page,
     start: Callable[[LoginPage], Locator],
     expected_next: Callable[[LoginPage], Locator],
 ) -> None:
@@ -302,7 +296,7 @@ def test_tab_moves_through_the_login_form_in_order(
     start(login_page).focus()
 
     # When
-    page.keyboard.press("Tab")
+    login_page.page.keyboard.press("Tab")
 
     # Then
     assert_focused(expected_next(login_page))
@@ -319,7 +313,7 @@ def test_tab_moves_through_the_login_form_in_order(
     ],
 )
 def test_login_with_keyboard_only(
-    login_page: LoginPage, page: Page, submit_key: str, focus_target: str
+    login_page: LoginPage, submit_key: str, focus_target: str
 ) -> None:
     """
     Test that each keyboard way of submitting the filled form signs in
@@ -332,12 +326,12 @@ def test_login_with_keyboard_only(
     target.focus()
 
     # When
-    page.keyboard.press(submit_key)
+    login_page.page.keyboard.press(submit_key)
 
     # Then
     # the header goes first: the URL check alone passes at once while the page is still /login
-    RoomsPageAssertions(RoomsPage(page)).has_header()
-    expect(page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    RoomsPageAssertions(RoomsPage(login_page.page)).has_header()
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
 
 
 @pytest.mark.regression
@@ -359,7 +353,7 @@ def test_password_stays_masked(login_page: LoginPage) -> None:
 
 @pytest.mark.regression
 def test_invalid_login_cookie_is_not_accepted(
-    login_page: LoginPage, context: BrowserContext, page: Page
+    login_page: LoginPage, context: BrowserContext
 ) -> None:
     """
     Test that a made-up token cookie does not open the rooms page
@@ -371,7 +365,7 @@ def test_invalid_login_cookie_is_not_accepted(
     context.add_cookies([{"name": "token", "value": _GARBAGE_TOKEN, "url": settings.base_url}])
 
     # When
-    RoomsPage(page).open()
+    RoomsPage(login_page.page).open()
 
     # Then
     LoginPageAssertions(login_page).is_shown_for_next(RoomsPage.PATH)
@@ -411,7 +405,7 @@ def test_login_is_shared_with_a_new_tab(
 
 @pytest.mark.regression
 def test_logout_removes_the_token_cookie(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext, page: Page
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext
 ) -> None:
     """
     Test that "Log out" removes the token cookie from the browser
@@ -421,7 +415,7 @@ def test_logout_removes_the_token_cookie(
     admin_rooms_page.header.logout()
 
     # Then
-    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
     # Playwright has no web-first assertion for cookies, so this plain check comes after the page
     # check above, which waits until the server has answered the logout
     cookies: list[Cookie] = context.cookies(settings.base_url)
@@ -430,7 +424,7 @@ def test_logout_removes_the_token_cookie(
 
 @pytest.mark.regression
 def test_old_login_cookie_is_rejected_after_logout(
-    admin_rooms_page: AdminRoomsPage, context: BrowserContext, page: Page
+    admin_rooms_page: AdminRoomsPage, context: BrowserContext
 ) -> None:
     """
     Test that the token of a logged-out session is no longer accepted
@@ -441,7 +435,7 @@ def test_old_login_cookie_is_rejected_after_logout(
         cookie for cookie in context.cookies(settings.base_url) if cookie["name"] == "token"
     ]
     admin_rooms_page.header.logout()
-    LoginPageAssertions(LoginPage(page)).has_usable_form()
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).has_usable_form()
     # noinspection PyTypeChecker
     context.add_cookies(old_cookies)
 
@@ -449,7 +443,7 @@ def test_old_login_cookie_is_rejected_after_logout(
     admin_rooms_page.open()
 
     # Then
-    LoginPageAssertions(LoginPage(page)).is_shown_for_next(RoomsPage.PATH)
+    LoginPageAssertions(LoginPage(admin_rooms_page.page)).is_shown_for_next(RoomsPage.PATH)
     # without this check the test would also pass if the old cookie was never put back;
     # add_cookies() is synchronous and cookies have no web-first assertion, so a plain check
     restored: list[Cookie] = context.cookies(settings.base_url)

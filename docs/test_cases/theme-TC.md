@@ -99,7 +99,7 @@ browser's light/dark setting (in Chrome DevTools: Rendering → Emulate CSS `pre
 | Suite      | smoke            |
 | Source     | README           |
 | Technique  | State transition |
-| Automation | Not automated    |
+| Automation | Partly automated by `test_theme_switcher_moves_to_the_next_theme` and `test_theme_switcher_returns_to_auto_after_dark` (`tests/ui/test_theme.py`); it runs on the public home page, not on Rooms, and checks the button text and the `data-theme` attribute, not the appearance |
 
 ### Preconditions
 
@@ -127,7 +127,7 @@ browser's light/dark setting (in Chrome DevTools: Rendering → Emulate CSS `pre
 | Suite      | smoke          |
 | Source     | README         |
 | Technique  | Decision table |
-| Automation | Not automated  |
+| Automation | Partly automated by `test_chosen_theme_is_kept_after_reload` (`tests/ui/test_theme.py`); it runs on the public home page and checks the button text and the `data-theme` attribute |
 
 ### Preconditions
 

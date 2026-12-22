@@ -98,13 +98,12 @@ def test_shift_tab_moves_from_delete_to_edit(
 
 
 @pytest.mark.regression
-@MACOS_WEBKIT_TAB_FOCUS
 @pytest.mark.parametrize(
     ("start", "end"),
     [
-        pytest.param(0, 1, id="price-to-accessible"),
-        pytest.param(2, 3, id="last-amenity-to-save"),
-        pytest.param(3, 4, id="save-to-cancel"),
+        pytest.param(0, 1, id="price-to-accessible", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(2, 3, id="last-amenity-to-save", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(3, 4, id="save-to-cancel", marks=MACOS_WEBKIT_TAB_FOCUS),
     ],
 )
 def test_tab_moves_to_the_next_edit_dialog_control(

@@ -96,7 +96,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Priority   | High                                      |
 | Suite      | smoke                                     |
 | Source     | README (Contact page)                     |
-| Automation | Not automated                             |
+| Automation | Partly automated: steps 1 and 2 by `test_valid_message_is_sent_and_form_is_reset` (`tests/ui/test_contact_form.py`); step 3 (stored message content) is not checked |
 
 ### Preconditions
 
@@ -127,7 +127,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Priority   | High                                      |
 | Suite      | smoke                                     |
 | Source     | README (Contact page)                     |
-| Automation | Not automated                             |
+| Automation | Automated by `test_empty_form_shows_an_error_under_every_field_and_sends_nothing` (`tests/ui/test_contact_form.py`) |
 
 ### Preconditions
 
@@ -154,7 +154,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Suite      | regression                                             |
 | Source     | README (name 2-60); the "at most 60" text is Observed  |
 | Technique  | Boundary values                                        |
-| Automation | Not automated                                          |
+| Automation | Partly automated: rows `A` and three spaces by `test_invalid_value_shows_only_its_own_error` cases `name-too-short`, `name-only-spaces` (`tests/ui/test_contact_form.py`); the sent rows (2, 60 characters) and the 61-character row are not automated |
 
 ### Preconditions
 
@@ -194,7 +194,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Suite      | regression                                             |
 | Source     | README (message 10-1000, trimmed); the "at most 1000" text is Observed |
 | Technique  | Boundary values                                        |
-| Automation | Not automated                                          |
+| Automation | Partly automated: the 9-character row and a space-padded short message by cases `message-short`, `message-trimmed` of `test_invalid_value_shows_only_its_own_error` (`tests/ui/test_contact_form.py`); the sent rows and the 1000/1001-character rows are not automated |
 
 ### Preconditions
 
@@ -230,7 +230,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Suite      | regression                                |
 | Source     | README (email `x@y.z`, no spaces)         |
 | Technique  | Equivalence partitions                    |
-| Automation | Not automated                             |
+| Automation | Partly automated: rows `a@b` and a missing `@` by cases `email-no-dot`, `email-no-at` of `test_invalid_value_shows_only_its_own_error` (`tests/ui/test_contact_form.py`); the other rows are not automated |
 
 ### Preconditions
 
@@ -295,7 +295,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Priority   | Medium                                    |
 | Suite      | regression                                |
 | Source     | README                                    |
-| Automation | Not automated                             |
+| Automation | Partly automated: step 1 by case `topic-missing` of `test_invalid_value_shows_only_its_own_error` (`tests/ui/test_contact_form.py`); step 2 (each topic is accepted) is not automated |
 
 ### Preconditions
 
@@ -387,7 +387,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Priority   | Low                                       |
 | Suite      | regression                                |
 | Source     | README                                    |
-| Automation | Not automated                             |
+| Automation | Partly automated: step 1 by `test_contact_us_link_opens_the_contact_page` (`tests/ui/test_about_faq.py`); step 2 (main navigation link) is not automated |
 
 ### Preconditions
 

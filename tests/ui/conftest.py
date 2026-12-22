@@ -4,15 +4,19 @@ import contextlib
 from collections.abc import Iterator
 
 import pytest
-from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright
+from playwright.sync_api import APIRequestContext, BrowserContext, Page, Playwright, expect
 
 from api.clients.create_booking_client import CreateBookingClient
 from api.clients.create_room_client import CreateRoomClient
 from api.clients.create_user_client import CreateUserClient
 from api.clients.delete_booking_client import DeleteBookingClient
+from api.clients.delete_contact_message_client import DeleteContactMessageClient
 from api.clients.delete_room_client import DeleteRoomClient
 from api.clients.delete_user_client import DeleteUserClient
+from api.clients.get_bookings_client import GetBookingsClient
+from api.clients.get_contact_messages_client import GetContactMessagesClient
 from api.clients.get_room_by_number_client import GetRoomByNumberClient
+from api.clients.get_users_client import GetUsersClient
 from api.clients.login_client import LoginClient
 from api.clients.logout_client import LogoutClient
 from api.clients.update_user_client import UpdateUserClient
@@ -21,6 +25,7 @@ from api.models.requests.create_booking_request import CreateBookingRequest
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
+from api.models.responses.contact_message_response import ContactMessageResponse
 from api.models.responses.room_response import RoomResponse
 from api.models.responses.user_response import UserResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
@@ -35,6 +40,7 @@ from data_builders.user_builder import UserBuilder
 from pages.models.room_form_model import Amenity, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.admin_users_page import AdminUsersPage
+from pages.private.bookings_page import BookingsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
@@ -247,6 +253,23 @@ def booked_room(
 
 
 @pytest.fixture
+def booked_other_room(
+    api_request: APIRequestContext, auth_token: str, other_room: RoomResponse
+) -> Iterator[BookingResponse]:
+    """
+    Book the second room through the API and delete the booking before the room is deleted
+    """
+
+    booking_request: CreateBookingRequest = BookingBuilder(other_room.id).build()
+    booking: BookingResponse = CreateBookingClient(api_request).create_booking(booking_request)
+
+    yield booking
+
+    with contextlib.suppress(NotFound):
+        DeleteBookingClient(api_request).delete_booking(booking.id, auth_token)
+
+
+@pytest.fixture
 def new_receptionist() -> CreateUserRequest:
     """
     The data of a receptionist with a unique username; `receptionist_user` creates the user
@@ -300,3 +323,88 @@ def disabled_receptionist(
         receptionist_user.id, UserBuilder().with_active(False).build_update(), auth_token
     )
     return receptionist
+
+
+@pytest.fixture
+def created_contact_names(api_request: APIRequestContext, auth_token: str) -> Iterator[list[str]]:
+    """
+    Collect the sender names of contact messages a test sends through the UI and delete them
+    afterwards
+    """
+
+    names: list[str] = []
+
+    yield names
+
+    messages: list[ContactMessageResponse] = GetContactMessagesClient(
+        api_request
+    ).get_contact_messages(auth_token)
+    for message in messages:
+        if message.name in names:
+            with contextlib.suppress(NotFound):
+                DeleteContactMessageClient(api_request).delete_contact_message(
+                    message.id, auth_token
+                )
+
+
+@pytest.fixture
+def room_bookings_cleanup(
+    api_request: APIRequestContext, auth_token: str, existing_room: RoomResponse
+) -> Iterator[RoomResponse]:
+    """
+    Return the existing room and, after the test, delete every booking made for it,
+    so the room itself can be deleted (a room with bookings answers 409)
+    """
+
+    yield existing_room
+
+    bookings: list[BookingResponse] = GetBookingsClient(api_request).get_bookings(
+        existing_room.id, auth_token
+    )
+    for booking in bookings:
+        with contextlib.suppress(NotFound):
+            DeleteBookingClient(api_request).delete_booking(booking.id, auth_token)
+
+
+@pytest.fixture
+def admin_bookings_page(admin_rooms_page: AdminRoomsPage) -> BookingsPage:
+    """
+    Open the bookings page as a signed-in admin.
+
+    Request it after the fixtures that create rooms: the room list is loaded once.
+    """
+
+    admin_rooms_page.header.open_bookings()
+    bookings_page: BookingsPage = BookingsPage(admin_rooms_page.page)
+    expect(bookings_page.heading).to_be_visible()
+    expect(bookings_page.add_button).to_be_enabled()
+    return bookings_page
+
+
+@pytest.fixture
+def created_usernames(api_request: APIRequestContext, auth_token: str) -> Iterator[list[str]]:
+    """
+    Collect the usernames a test adds through the UI and delete those users afterwards
+    """
+
+    usernames: list[str] = []
+
+    yield usernames
+
+    users: list[UserResponse] = GetUsersClient(api_request).get_users(auth_token)
+    for user in users:
+        if user.username in usernames:
+            with contextlib.suppress(NotFound):
+                DeleteUserClient(api_request).delete_user(user.id, auth_token)
+
+
+@pytest.fixture
+def signed_in_admin_users_page(admin_rooms_page: AdminRoomsPage) -> AdminUsersPage:
+    """
+    Open the users page as the signed-in admin of the test
+    """
+
+    admin_rooms_page.header.open_users()
+    users_page: AdminUsersPage = AdminUsersPage(admin_rooms_page.page)
+    AdminUsersPageAssertions(users_page).is_ready()
+    return users_page

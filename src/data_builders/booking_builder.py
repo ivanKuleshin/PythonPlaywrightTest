@@ -4,6 +4,7 @@ from typing import Self
 from uuid import uuid4
 
 from api.models.requests.create_booking_request import CreateBookingRequest
+from pages.models.booking_form_model import BookingForm
 
 _GUEST_NAME_PREFIX: str = "Guest-"
 
@@ -40,6 +41,18 @@ class BookingBuilder:
         return CreateBookingRequest(
             room_id=self._room_id,
             guest_name=self._guest_name,
+            checkin=self._checkin,
+            checkout=self._checkout,
+        )
+
+    def build_form(self, room_label: str) -> BookingForm:
+        """
+        Return the UI form values; room_label is the option text "Room <number> (<type>)"
+        """
+
+        return BookingForm(
+            room=room_label,
+            guest=self._guest_name,
             checkin=self._checkin,
             checkout=self._checkout,
         )
