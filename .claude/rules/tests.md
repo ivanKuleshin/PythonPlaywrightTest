@@ -15,14 +15,14 @@ paths:
       Test that POST /api/rooms creates a room
       """
 
-      room: RoomResponse = create_room_client.create_room(RoomBuilder().build())
+      room: RoomResponse = create_room_client.create_room(RoomBuilder().build_request())
   ```
 
 - Insert a blank line between the docstring and the first line of test code.
 - Mark the parts of every test body with the bare comments `# Given`, `# When` and `# Then`, with no description. Leave out `# Given` when there is no setup in the test body (a fixture did it). `# Then` holds only assertions. Separate the blocks with a blank line.
 - An assertion in `# Given` is allowed when it verifies a prerequisite needed to proceed.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
-- When several tests in a file start from the same page, put that setup in a fixture that opens the page and returns its page object (`logged_in_about_page`) instead of repeating `AboutPage(page)` and `open()` in each test. A setup used by one test stays in that test's `# Given` or `# When`; do not make a fixture for it. Reach Playwright's `Page` through the page object (`logged_in_about_page.page`); do not request `page` only for that. A fixture that depends on `login_page` returns the value with `return`, not `yield`, because `open_login_page`, which it builds on, already signs out after the test.
+- When several tests in a file start from the same page, put that setup in a fixture that opens the page and returns its page object (`logged_in_about_page`) instead of repeating `AboutPage(page)` and `open()` in each test. A setup used by one test stays in that test's `# Given` or `# When`; do not make a fixture for it. Reach Playwright's `Page` through the page object (`logged_in_about_page.page`); do not request `page` only for that. A fixture that depends on `login_page` returns the value with `return`, not `yield`, because `open_login_page`, which it builds on, already signs out after the test. A fixture with cleanup of its own still uses `yield`.
 - Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `admin_rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("admin_rooms_page")` instead. Setup and cleanup run the same way in both cases.
 
   ```python
@@ -123,7 +123,7 @@ def test_edit_to_existing_room_number_is_rejected(
 
 - Use web-first assertions for page state: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout. Room row checks are an exception: after waiting for the row, they compare an actual and an expected `RoomRowModel` once. Wait for an update to finish before calling them.
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
-- Default timeouts are short (actions 10 s, `expect` 5 s, set in `tests/conftest.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
+- Default timeouts are short (actions 10 s, `expect` 5 s, set in `src/config.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 
 ## Pitfalls
 
@@ -150,7 +150,7 @@ Mistakes that pass on a fast machine and fail on a slow one. Check each when you
 
 - Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
 - Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Prefer fixing cross-browser failures. A documented known failure may instead use a strict, browser-specific `xfail`, so it still runs and an unexpected pass is noticed.
-- Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `src/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The existing markers use `assert_focused` for this distinction and apply only to macOS WebKit.
+- Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `../../src/api/constants/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The existing markers use `assert_focused` for this distinction and apply only to macOS WebKit.
 
 ## Parallel safety (`pytest -n auto`)
 
@@ -163,9 +163,9 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Clean up what you create, even on failure.** Register each created entity in a fixture finalizer (`yield`, then delete). Delete bookings before their room: deleting a room that has bookings returns 409. Cleanup ignores 404, because the test may already have deleted the entity.
 - **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
 - **Auth in UI tests.** A test that needs a signed-in admin requests the `admin_rooms_page` fixture (`receptionist_rooms_page` for a receptionist). It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
-- **A signed-in session is reached only through its page object.** `login_page`, and every fixture built on it (`admin_rooms_page`, `receptionist_rooms_page`, ...), opens in a browser context of its own. Pytest-playwright's `page` and `context` are a different, signed-out session, so never combine them with these fixtures: use `admin_rooms_page.page` and `admin_rooms_page.page.context` (cookies, new tabs, routes). Mixing them can make a test pass while it checks the wrong session. Use `page` and `context` only in tests of a signed-out visitor, or when the test signs in itself in that tab.
-- **Several signed-in users.** A test that needs more users signed in at the same time calls the `open_login_page` factory once per user (`admin_users_page` uses it for the admin). Each call opens a separate browser context with its own login, and all of them are signed out after the test.
-- **Sign-out cleanup.** The `open_login_page` factory, which `login_page` and both role fixtures build on, signs out every session it opened after the test through the "Log out" button of a public page (`HomePage(page).logout_if_signed_in()`), when the browser is still signed in. A test that signs in through the form must use `login_page` or a role fixture, or its token stays valid in the app. When the test already logged out, the cleanup finds no button and does nothing.
+- **Sessions.** `login_page`, and both role fixtures built on it, use the test's own tab, so `page` and `context` are the same session as `admin_rooms_page.page`.
+- **Several signed-in users.** Call the `open_login_page` factory once per extra user (`admin_users_page` uses it for the admin). Each call opens a new browser context, which `page` and `context` do not reach: use the returned page object's `.page` and `.page.context`. `new_session=False` means the test's own tab; only `login_page` needs it.
+- **Sign-out cleanup.** `open_login_page`, which `login_page` builds on, signs out every session it opened after the test by sending that session's `token` cookie to `LogoutClient`. It does not touch the tab, so a failure screenshot shows where the test stopped. A test that signs in through the form must use one of these fixtures, or its token stays valid in the app.
 - **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginClient` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.

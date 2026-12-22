@@ -235,7 +235,7 @@ marked instead:
 - `name`: public, part of the module's or class's interface.
 - `_name`: internal. Other code should not use it, and `from module import *` skips it.
 - `__name`: name mangling (see "Underscores in names"). Not real privacy either.
-- `NAME` in capitals: a constant by convention, for example `ACTION_TIMEOUT_MS`.
+- `NAME` in capitals: a constant by convention, for example `HEADER_AND_ONE_ROW`.
 
 ### Example: `settings` in `src/config.py`
 

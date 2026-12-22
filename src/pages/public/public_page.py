@@ -32,18 +32,3 @@ class PublicPage(BasePage):
         # "Log out" is added after this answer, so a check for its absence needs the answer first
         with self.page.expect_response(urljoin(settings.base_url, Endpoints.ME)):
             super().open()
-
-    def logout_if_signed_in(self) -> bool:
-        """
-        Open the page and click "Log out" only when the server says the user is signed in
-
-        Returns True when "Log out" was clicked, so the caller can check the signed-out header.
-        """
-
-        with self.page.expect_response(urljoin(settings.base_url, Endpoints.ME)) as response_info:
-            self.page.goto(self.PATH)
-        # the button is added after this answer, so the click waits for it
-        if not response_info.value.ok:
-            return False
-        self.header.logout()
-        return True

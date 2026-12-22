@@ -19,7 +19,7 @@ deterministically and offline.
 Local development is **macOS-only**:
 
 - `activate.sh` uses POSIX shell and macOS `.venv/bin/activate`.
-- The macOS WebKit markers in `src/known_issues.py` do not apply on Windows or Linux.
+- The macOS WebKit markers in `src/api/constants/known_issues.py` do not apply on Windows or Linux.
 - CI uses Ubuntu.
 
 ## The Hotel app

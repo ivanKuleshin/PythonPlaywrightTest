@@ -82,7 +82,7 @@
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
-  - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`build_form()` the UI model). Spec limits and invalid values are named constants there too.
+  - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`RoomBuilder` calls it `build_request()`; `build_form()` returns the UI model). Spec limits and invalid values are named constants there too.
   - Dependency direction: `data_builders/` imports the model folders; `api/` may use the builders (the steps in `api/steps/` do); `pages/` and `assertions/` never import `data_builders/`. Tests, fixtures and steps use the builders. Steps create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
 - API exceptions live in `src/api/constants/exceptions.py`. Request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Name request models after the client action, for example `from api.models.requests.create_room_request import CreateRoomRequest`. Response names describe the returned data, for example `RoomResponse`.
@@ -142,7 +142,7 @@ Run `uv run pytest` from the repository root. Browsers run headless by default; 
 - Locally: run `source activate.sh webkit` before `uv run pytest --browser webkit`; both default to Chromium when the browser is omitted.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
-- `src/known_issues.py` defines strict `xfail` markers for the observed macOS WebKit Tab and
+- `src/api/constants/known_issues.py` defines strict `xfail` markers for the observed macOS WebKit Tab and
   edit-dialog focus findings. Only the affected tests or parameter cases use them. They run
   normally on Chromium and on other operating systems. The markers expect a specific focus
   assertion failure; other failures still fail the test. An unexpected pass (`XPASS`) also

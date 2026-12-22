@@ -3,58 +3,62 @@
 from collections.abc import Callable, Iterator
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import APIRequestContext, BrowserContext, Page, expect
 from pytest_playwright.pytest_playwright import CreateContextCallback
 
+from api.clients.auth.logout_client import LogoutClient
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.user_response import UserResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
-from assertions.public_page_assertions import PublicPageAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
+from config import settings
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.admin_users_page import AdminUsersPage
 from pages.private.bookings_page import BookingsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
-from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
 
-type OpenLoginPage = Callable[[], LoginPage]
+type OpenLoginPage = Callable[..., LoginPage]
 
 
 @pytest.fixture
 def login_page(open_login_page: OpenLoginPage) -> LoginPage:
     """
-    Open the login page in a browser session of its own and verify it is ready.
-
-    Its tab is not `page` or `context`: reach it through `login_page.page`.
+    Open the login page in the test's own tab and verify it is ready
     """
 
-    return open_login_page()
+    return open_login_page(new_session=False)
 
 
 @pytest.fixture
-def open_login_page(new_context: CreateContextCallback) -> Iterator[OpenLoginPage]:
+def open_login_page(
+    page: Page, new_context: CreateContextCallback, api_request: APIRequestContext
+) -> Iterator[OpenLoginPage]:
     """
-    Open the login page in a new browser session with its own cookies on each call.
-    After the test, log out of every session that is still signed in.
+    Open the login page and verify it is ready. After the test, sign out every session used.
+
+    By default, each call opens a new browser session with its own cookies, for another user.
+    `new_session=False` uses the test's own tab, the same one as `page`.
     """
 
-    opened: list[LoginPage] = []
+    opened: list[BrowserContext] = []
 
-    def _open() -> LoginPage:
-        login_page: LoginPage = LoginPage(new_context().new_page())
-        login_page.open()
-        LoginPageAssertions(login_page).is_ready()
-        opened.append(login_page)
-        return login_page
+    def _open(new_session: bool = True) -> LoginPage:
+        main_page: Page = new_context().new_page() if new_session else page
+        opened.append(main_page.context)
 
-    # requesting new_context above keeps the sessions open until this teardown is done
+        session_page: LoginPage = LoginPage(main_page)
+        session_page.open()
+        LoginPageAssertions(session_page).is_ready()
+
+        return session_page
+
     yield _open
 
-    for opened_page in opened:
-        _sign_out(opened_page.page)
+    for context in opened:
+        _sign_out(context, api_request)
 
 
 @pytest.fixture
@@ -131,8 +135,8 @@ def signed_in_admin_users_page(admin_rooms_page: AdminRoomsPage) -> AdminUsersPa
     return users_page
 
 
-def _sign_out(page: Page) -> None:
-    # wait for the signed-out header, so the logout reaches the server before the browser closes
-    home_page: HomePage = HomePage(page)
-    if home_page.logout_if_signed_in():
-        PublicPageAssertions(home_page).has_signed_out_header()
+def _sign_out(context: BrowserContext, api_request: APIRequestContext) -> None:
+    # through the API, so the tab stays where the test left it for the failure screenshot
+    for cookie in context.cookies(settings.base_url):
+        if cookie["name"] == "token":
+            LogoutClient(api_request).logout(cookie["value"])

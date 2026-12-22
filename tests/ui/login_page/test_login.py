@@ -7,13 +7,13 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import Cookie, Locator, Page, expect
 
+from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from data_builders.user_builder import INVALID_CREDENTIALS_MESSAGE, WRONG_PASSWORD
-from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage

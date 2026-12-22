@@ -3,9 +3,9 @@
 import pytest
 from playwright.sync_api import Locator, expect
 
+from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
 from api.models.responses.room_response import RoomResponse
 from assertions.common_assertions import assert_focused
-from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity
 from pages.private.admin_rooms_page import AdminRoomsPage

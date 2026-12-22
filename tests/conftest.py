@@ -9,12 +9,6 @@ from pytest_playwright.pytest_playwright import CreateContextCallback
 
 from config import settings
 
-# Short timeouts make a broken page fail fast instead of hanging for Playwright's 30 s default.
-# Max wait for actions such as click() and fill().
-ACTION_TIMEOUT_MS: int = 10_000
-# Max wait for web-first assertions such as expect(locator).to_be_visible().
-EXPECT_TIMEOUT_MS: int = 5_000
-
 # Test folders whose name is also a marker registered in pyproject.toml.
 _LAYER_MARKERS: tuple[str, ...] = ("api", "ui", "e2e")
 
@@ -23,7 +17,7 @@ _DEFAULT_HTML: str = "resources/reports/pytest-report.html"
 _DEFAULT_OUTPUT: str = "resources/playwright-results"
 
 # Runs once when pytest loads this file; applies to every expect(...) in the session.
-expect.set_options(timeout=EXPECT_TIMEOUT_MS)
+expect.set_options(timeout=settings.expect_timeout_ms)
 
 
 @pytest.hookimpl(tryfirst=True)
@@ -77,7 +71,7 @@ def new_context(new_context: CreateContextCallback) -> CreateContextCallback:
 
     def _new_context(*args: Any, **kwargs: Any) -> BrowserContext:
         context: BrowserContext = new_context(*args, **kwargs)
-        context.set_default_timeout(ACTION_TIMEOUT_MS)
+        context.set_default_timeout(settings.action_timeout_ms)
         return context
 
     return _new_context

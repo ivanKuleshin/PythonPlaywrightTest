@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 from playwright.sync_api import expect
 
+from api.constants.known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from api.models.responses.room_response import RoomResponse
 from api.steps.room_steps import RoomSteps
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
@@ -16,7 +17,6 @@ from data_builders.room_constants import (
     MESSAGE_ROOM_UPDATED,
     PRICE_TOO_LOW,
 )
-from known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage

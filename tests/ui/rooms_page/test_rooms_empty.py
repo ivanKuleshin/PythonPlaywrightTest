@@ -9,6 +9,7 @@ from playwright.sync_api import APIRequestContext, Frame, Page, Route, expect
 
 from api.clients.rooms.get_rooms_client import GetRoomsClient
 from api.constants.endpoints import Endpoints
+from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
 from api.models.responses.room_response import RoomResponse
 from api.steps.room_steps import RoomSteps
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
@@ -17,7 +18,6 @@ from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageA
 from assertions.rooms_page_assertions import HEADER_AND_ONE_ROW
 from config import settings
 from data_builders.room_builder import RoomBuilder, build_room_row
-from known_issues import MACOS_WEBKIT_TAB_FOCUS
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
