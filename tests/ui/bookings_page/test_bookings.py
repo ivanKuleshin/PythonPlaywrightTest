@@ -5,11 +5,12 @@ from playwright.sync_api import expect
 
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
+from api.steps.booking_steps import BookingSteps
+from api.steps.room_steps import RoomSteps
 from data_builders.booking_builder import BookingBuilder
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
 from pages.private.bookings_page import BookingsPage
-from steps.hotel_steps import HotelSteps
 
 _ROOM_LABEL: str = "Room {number} ({type})"
 _MESSAGE_ADDED: str = "Booking for {guest} added"
@@ -165,7 +166,8 @@ def test_discarded_booking_edit_is_not_saved(
 def test_room_filter_shows_only_the_bookings_of_that_room(
     api_booking: BookingResponse,
     api_room: RoomResponse,
-    hotel: HotelSteps,
+    room_steps: RoomSteps,
+    booking_steps: BookingSteps,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -173,8 +175,8 @@ def test_room_filter_shows_only_the_bookings_of_that_room(
     """
 
     # Given
-    other_room: RoomResponse = hotel.create_room()
-    other_booking: BookingResponse = hotel.create_booking(other_room.id)
+    other_room: RoomResponse = room_steps.create_room()
+    other_booking: BookingResponse = booking_steps.create_booking(other_room.id)
     admin_bookings_page.reload()
     expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
 
@@ -190,7 +192,8 @@ def test_room_filter_shows_only_the_bookings_of_that_room(
 def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     api_booking: BookingResponse,
     api_room: RoomResponse,
-    hotel: HotelSteps,
+    room_steps: RoomSteps,
+    booking_steps: BookingSteps,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -198,8 +201,8 @@ def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     """
 
     # Given
-    other_room: RoomResponse = hotel.create_room()
-    other_booking: BookingResponse = hotel.create_booking(other_room.id)
+    other_room: RoomResponse = room_steps.create_room()
+    other_booking: BookingResponse = booking_steps.create_booking(other_room.id)
     admin_bookings_page.reload()
     expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
     admin_bookings_page.filter_by_room(_room_label(api_room))

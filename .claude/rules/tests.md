@@ -33,28 +33,37 @@ paths:
 
 ## Fixture names
 
-- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. A factory is `api_create_<thing>`. Rooms and bookings have no factory: use the `hotel` steps (see Steps and factories).
+- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. There are no factory fixtures: use the steps (see Steps).
 - A fixture that only builds data, without creating it, ends in `_data` (`receptionist_data`).
-- Fixtures that open pages (`admin_rooms_page`) or clean up (`created_usernames`) have no prefix.
+- Fixtures that open pages (`admin_rooms_page`) have no prefix. A steps fixture ends in `_steps` (`room_steps`).
 
-## Steps and factories
+## Steps
 
-- Rooms and bookings are prepared by `HotelSteps` (`src/steps/hotel_steps.py`), which the `hotel` fixture gives a test: `hotel.create_room()`, `hotel.create_booking(room.id)`, `hotel.track_room(number)` for a room added through the UI. It deletes the rooms and all their bookings after the test.
-- `api_room` and `api_booking` are one-line fixtures over `hotel`, for data that must exist before a page is opened.
-- Need a second room or booking? Call `hotel` in the test body. A second user? Call `api_create_user`. Never write two fixtures with the same body.
+Data is prepared and cleaned up by steps classes (`src/api/steps/`, one per domain). A test gets them from the fixtures in `tests/fixtures/api_fixtures.py`:
+
+| Fixture | Methods | Cleanup |
+|---|---|---|
+| `room_steps` | `create_room()`, `track_room(number)` | the rooms and all their bookings |
+| `booking_steps` | `create_booking(room_id)` | with the room, so book only rooms of `room_steps` |
+| `user_steps` | `create_user()`, `disable_user(user_id)`, `track_user(username)` | the users |
+| `contact_steps` | `track_message(sender_name)` | the messages |
+
+- `track_*` registers data the test adds through the UI.
+- `api_room`, `api_booking` and `api_receptionist` are thin fixtures over the steps, for data that must exist before a page is opened.
+- Need a second room, booking or user? Call the steps in the test body. Never write two fixtures with the same body.
 - Add a method to the steps only when a test needs it. The call a test is checking stays a client call in the test, not a step.
 - After creating data that the test checks on the page, call `reload()` on the page object and wait for the new row in `# Given`.
 
 ```python
 def test_edit_to_existing_room_number_is_rejected(
-    api_room: RoomResponse, hotel: HotelSteps, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, room_steps: RoomSteps, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an exact duplicate room number is rejected without changing either room
     """
 
     # Given
-    other_room: RoomResponse = hotel.create_room()
+    other_room: RoomResponse = room_steps.create_room()
     admin_rooms_page.reload()
     expect(admin_rooms_page.get_row(other_room.number)).to_have_count(1)
 ```

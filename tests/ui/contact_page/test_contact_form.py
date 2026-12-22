@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 from playwright.sync_api import Page, expect
 
+from api.steps.contact_steps import ContactSteps
 from assertions.contact_page_assertions import ContactPageAssertions
 from data_builders.contact_builder import ContactBuilder
 from data_builders.contact_constants import (
@@ -33,7 +34,7 @@ def contact_page(page: Page) -> ContactPage:
 
 @pytest.mark.smoke
 def test_valid_message_is_sent_and_form_is_reset(
-    contact_page: ContactPage, created_contact_names: list[str]
+    contact_page: ContactPage, contact_steps: ContactSteps
 ) -> None:
     """
     Test that a valid message shows the thank-you text and clears the form
@@ -41,7 +42,7 @@ def test_valid_message_is_sent_and_form_is_reset(
 
     # Given
     form: ContactForm = ContactBuilder().build_form()
-    created_contact_names.append(form.name)
+    contact_steps.track_message(form.name)
 
     # When
     contact_page.send_message(form)

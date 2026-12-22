@@ -10,6 +10,7 @@ from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
+from api.steps.room_steps import RoomSteps
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
@@ -33,7 +34,6 @@ from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
-from steps.hotel_steps import HotelSteps
 
 _ERROR_ROOM_HAS_BOOKINGS: str = "room has bookings"
 _PRICE_TOO_HIGH: str = f"Price: Input should be less than or equal to {MAX_PRICE}"
@@ -47,7 +47,7 @@ _DESCRIPTION_TOO_LONG: str = (
 
 
 @pytest.fixture
-def api_detailed_room(hotel: HotelSteps) -> RoomResponse:
+def api_detailed_room(room_steps: RoomSteps) -> RoomResponse:
     """
     Create a room through the API with every field set to a non-default value
     """
@@ -62,7 +62,7 @@ def api_detailed_room(hotel: HotelSteps) -> RoomResponse:
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
         .build_request()
     )
-    return hotel.create_room(request)
+    return room_steps.create_room(request)
 
 
 @pytest.mark.smoke
@@ -78,14 +78,14 @@ def test_rooms_page_shows_main_elements_on_start(admin_rooms_page: AdminRoomsPag
 
 
 @pytest.mark.smoke
-def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, hotel: HotelSteps) -> None:
+def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps) -> None:
     """
     Test that an added room shows in the table and the form is cleared
     """
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    hotel.track_room(room.number)
+    room_steps.track_room(room.number)
 
     # When
     admin_rooms_page.add_room(room)
@@ -161,7 +161,7 @@ def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, hotel: HotelS
     ],
 )
 def test_invalid_room_is_rejected_and_input_is_kept(
-    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps, changes: dict[str, str], alert: str
+    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps, changes: dict[str, str], alert: str
 ) -> None:
     """
     Test that an invalid value shows an error, keeps the typed input and adds no room
@@ -170,7 +170,7 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     # Given
     room: RoomForm = replace(RoomBuilder().build_form(), **changes)
     # a regression would create the room, so it must be cleaned up
-    hotel.track_room(room.number)
+    room_steps.track_room(room.number)
 
     # When
     admin_rooms_page.add_room(room)
@@ -372,7 +372,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
 
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
-    api_room: RoomResponse, hotel: HotelSteps, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, room_steps: RoomSteps, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that renaming a room to a letter-case variant of another room's number is
@@ -380,7 +380,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     """
 
     # Given
-    other_room: RoomResponse = hotel.create_room()
+    other_room: RoomResponse = room_steps.create_room()
     variant: str = other_room.number.swapcase()
 
     # When

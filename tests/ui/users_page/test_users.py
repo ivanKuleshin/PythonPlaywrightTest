@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import expect
 
 from api.models.requests.create_user_request import CreateUserRequest
+from api.steps.user_steps import UserSteps
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from config import settings
 from data_builders.user_builder import UserBuilder
@@ -15,7 +16,7 @@ _ERROR_DUPLICATE: str = "user {username} already exists"
 
 @pytest.mark.smoke
 def test_added_user_shows_in_the_table(
-    signed_in_admin_users_page: AdminUsersPage, created_usernames: list[str]
+    signed_in_admin_users_page: AdminUsersPage, user_steps: UserSteps
 ) -> None:
     """
     Test that a user added through the form shows in the table, with a message
@@ -24,7 +25,7 @@ def test_added_user_shows_in_the_table(
     # Given
     new_user: CreateUserRequest = UserBuilder().build()
     user: str = new_user.username
-    created_usernames.append(user)
+    user_steps.track_user(user)
 
     # When
     signed_in_admin_users_page.add_user(user, new_user.password)
@@ -40,7 +41,7 @@ def test_added_user_shows_in_the_table(
 
 @pytest.mark.regression
 def test_duplicate_username_is_rejected(
-    signed_in_admin_users_page: AdminUsersPage, created_usernames: list[str]
+    signed_in_admin_users_page: AdminUsersPage, user_steps: UserSteps
 ) -> None:
     """
     Test that adding a username that already exists shows an error and keeps one row
@@ -49,7 +50,7 @@ def test_duplicate_username_is_rejected(
     # Given
     new_user: CreateUserRequest = UserBuilder().build()
     user: str = new_user.username
-    created_usernames.append(user)
+    user_steps.track_user(user)
     signed_in_admin_users_page.add_user(user, new_user.password)
     expect(signed_in_admin_users_page.status).to_have_text(_MESSAGE_ADDED.format(username=user))
 
@@ -63,7 +64,7 @@ def test_duplicate_username_is_rejected(
 
 @pytest.mark.regression
 def test_deleted_user_leaves_the_table(
-    signed_in_admin_users_page: AdminUsersPage, created_usernames: list[str]
+    signed_in_admin_users_page: AdminUsersPage, user_steps: UserSteps
 ) -> None:
     """
     Test that deleting a user removes the row and shows the "deleted" message
@@ -72,7 +73,7 @@ def test_deleted_user_leaves_the_table(
     # Given
     new_user: CreateUserRequest = UserBuilder().build()
     user: str = new_user.username
-    created_usernames.append(user)
+    user_steps.track_user(user)
     signed_in_admin_users_page.add_user(user, new_user.password)
     AdminUsersPageAssertions(signed_in_admin_users_page).has_user(user)
 

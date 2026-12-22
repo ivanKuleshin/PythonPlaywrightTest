@@ -10,6 +10,7 @@ from playwright.sync_api import APIRequestContext, Frame, Page, Route, expect
 from api.clients.rooms.get_rooms_client import GetRoomsClient
 from api.constants.endpoints import Endpoints
 from api.models.responses.room_response import RoomResponse
+from api.steps.room_steps import RoomSteps
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
@@ -21,7 +22,6 @@ from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.public.login_page import LoginPage
-from steps.hotel_steps import HotelSteps
 
 _PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
 _EMPTY_ROOMS_JSON: Path = _PROJECT_ROOT / "src/resources/json/responses/empty_rooms.json"
@@ -31,7 +31,7 @@ _RECEPTIONIST_COLSPAN: str = "6"
 
 @pytest.fixture
 def isolate_room_list(
-    login_page: LoginPage, hotel: HotelSteps, api_request: APIRequestContext
+    login_page: LoginPage, room_steps: RoomSteps, api_request: APIRequestContext
 ) -> Iterator[None]:
     """
     Show only this test's rooms and pass writes through to the app unchanged
@@ -50,9 +50,9 @@ def isolate_room_list(
 
         # Read the live list only after the test registers a room number.
         owned_rooms: list[RoomResponse] = []
-        if hotel.room_numbers:
+        if room_steps.room_numbers:
             all_rooms: list[RoomResponse] = GetRoomsClient(api_request).get_rooms()
-            owned_rooms = [room for room in all_rooms if room.number in hotel.room_numbers]
+            owned_rooms = [room for room in all_rooms if room.number in room_steps.room_numbers]
 
         if owned_rooms:
             route.fulfill(json=[room.model_dump(mode="json") for room in owned_rooms])
@@ -86,7 +86,7 @@ def test_empty_room_table_for_admin(admin_rooms_page: AdminRoomsPage) -> None:
 @pytest.mark.empty_state
 @pytest.mark.usefixtures("isolate_room_list")
 def test_adding_room_replaces_empty_row(
-    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
+    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
 ) -> None:
     """
     Test that adding the first room replaces the empty row
@@ -94,7 +94,7 @@ def test_adding_room_replaces_empty_row(
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    hotel.track_room(room.number)
+    room_steps.track_room(room.number)
     expect(admin_rooms_page.empty_cell).to_be_visible()
 
     # When
@@ -111,7 +111,7 @@ def test_adding_room_replaces_empty_row(
 @pytest.mark.usefixtures("isolate_room_list")
 @MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_add_to_first_room_action(
-    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
+    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
 ) -> None:
     """
     Test that Tab moves from Add room to the first room's Edit button
@@ -119,7 +119,7 @@ def test_tab_moves_from_add_to_first_room_action(
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    hotel.track_room(room.number)
+    room_steps.track_room(room.number)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(room))
     expect(admin_rooms_page.add_button).to_be_enabled()
@@ -136,7 +136,7 @@ def test_tab_moves_from_add_to_first_room_action(
 @pytest.mark.empty_state
 @pytest.mark.usefixtures("isolate_room_list")
 def test_deleting_last_room_restores_empty_row(
-    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
+    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
 ) -> None:
     """
     Test that deleting the last room restores the empty row without a reload
@@ -144,7 +144,7 @@ def test_deleting_last_room_restores_empty_row(
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    hotel.track_room(room.number)
+    room_steps.track_room(room.number)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(build_room_row(room))
     expect(admin_rooms_page.empty_cell).to_have_count(0)

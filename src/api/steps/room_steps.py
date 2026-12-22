@@ -1,10 +1,9 @@
-"""Steps that prepare rooms and bookings in the app and remove them after a test."""
+"""Steps that prepare rooms and remove them, with their bookings, after a test."""
 
 import contextlib
 
 from playwright.sync_api import APIRequestContext
 
-from api.clients.bookings.create_booking_client import CreateBookingClient
 from api.clients.bookings.delete_booking_client import DeleteBookingClient
 from api.clients.bookings.get_bookings_client import GetBookingsClient
 from api.clients.rooms.create_room_client import CreateRoomClient
@@ -14,13 +13,12 @@ from api.constants.exceptions import NotFound, ValidationFailed
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
-from data_builders.booking_builder import BookingBuilder
 from data_builders.room_builder import RoomBuilder
 
 
-class HotelSteps:
+class RoomSteps:
     """
-    Create rooms and bookings for one test and delete them all with `cleanup()`
+    Create rooms for one test and delete them, with their bookings, with `cleanup()`
     """
 
     def __init__(self, request: APIRequestContext, token: str) -> None:
@@ -55,13 +53,6 @@ class HotelSteps:
         """
 
         self._room_numbers.append(number)
-
-    def create_booking(self, room_id: int) -> BookingResponse:
-        """
-        Book a room; the booking is deleted together with its room
-        """
-
-        return CreateBookingClient(self._request).create_booking(BookingBuilder(room_id).build())
 
     def cleanup(self) -> None:
         """
