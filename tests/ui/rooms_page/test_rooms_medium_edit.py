@@ -4,7 +4,6 @@ from dataclasses import replace
 
 import pytest
 from playwright.sync_api import expect
-from tests.fixtures.rooms_fixtures import CreateRoom
 
 from api.models.responses.room_response import RoomResponse
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
@@ -20,6 +19,7 @@ from known_issues import MACOS_WEBKIT_DIALOG_FOCUS
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
+from steps.hotel_steps import HotelSteps
 
 
 @pytest.mark.regression
@@ -142,14 +142,14 @@ def test_invalid_edit_can_be_corrected_and_saved(
 
 @pytest.mark.regression
 def test_edit_to_existing_room_number_is_rejected(
-    api_room: RoomResponse, api_create_room: CreateRoom, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, hotel: HotelSteps, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an exact duplicate room number is rejected without changing either room
     """
 
     # Given
-    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    other_room: RoomResponse = hotel.create_room()
     admin_rooms_page.reload()
     expect(admin_rooms_page.get_row(other_room.number)).to_have_count(1)
     original: RoomForm = RoomBuilder.from_room(api_room).build_form()

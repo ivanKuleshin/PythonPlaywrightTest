@@ -17,7 +17,6 @@ _ROOM_NOT_FOUND: str = "Room not found"
 
 
 @pytest.mark.smoke
-@pytest.mark.usefixtures("room_bookings_cleanup")
 def test_guest_books_a_room_and_sees_the_confirmation(page: Page, api_room: RoomResponse) -> None:
     """
     Test that a guest who books a room is sent to a confirmation with the booking details
@@ -59,7 +58,7 @@ def test_room_page_prefills_the_dates_from_the_address(page: Page, api_room: Roo
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("room_bookings_cleanup", "api_booking")
+@pytest.mark.usefixtures("api_booking")
 def test_booking_overlapping_dates_shows_an_error(page: Page, api_room: RoomResponse) -> None:
     """
     Test that booking dates that overlap an existing booking shows an error and stays on the page

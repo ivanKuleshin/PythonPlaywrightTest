@@ -42,13 +42,14 @@
   ├── src/                         # Framework code
   │   ├── config.py                # Framework settings
   │   ├── api/
-  │   │   ├── clients/             # API clients (one per endpoint) and the base client
+  │   │   ├── clients/             # Base client and one client per endpoint, in domain folders
   │   │   ├── constants/           # endpoints.py and exceptions.py
   │   │   └── models/
   │   │       ├── requests/        # API request models, one class per file
   │   │       └── responses/       # API response models, one class per file
   │   ├── assertions/              # Reusable checks, one class per page or component
   │   ├── data_builders/           # Builders that make test data, and spec constants
+  │   ├── steps/                   # Setup steps that create test data and clean it up
   │   ├── resources/json/responses/ # Captured HTTP response bodies used by tests
   │   └── pages/
   │       ├── base_page.py         # Shared page behavior
@@ -77,7 +78,7 @@
   └── uv.lock                      # Locked framework dependencies
   ```
 
-- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, one `<domain>_fixtures.py` module per domain (the suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. A fixture used by one test file stays in that file. To create a room with particular values, or a second room, booking or user inside a test, call the `api_create_room`, `api_create_booking` or `api_create_user` factory fixture (see `.claude/rules/tests.md`, Factories). Generated `resources/` subfolders may not exist until they are used.
+- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, one `<domain>_fixtures.py` module per domain (the suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. A fixture used by one test file stays in that file. To create a room with particular values, or a second room, booking or user inside a test, use the `hotel` steps (`src/steps/hotel_steps.py`, which also clean up rooms and bookings) or the `api_create_user` factory fixture (see `.claude/rules/tests.md`, Steps and factories). Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.

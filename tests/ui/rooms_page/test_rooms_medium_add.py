@@ -19,6 +19,7 @@ from data_builders.room_constants import (
 )
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
+from steps.hotel_steps import HotelSteps
 
 _SPECIAL_DESCRIPTION: str = "O'Brien <b>x</b> <img src=x onerror=alert(1)> 😀 Номер"
 
@@ -58,7 +59,7 @@ def held_room_creations(
 
 @pytest.mark.regression
 def test_add_room_with_required_fields_uses_defaults(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
 ) -> None:
     """
     Test that entering only the number and price leaves the other fields at their defaults
@@ -66,7 +67,7 @@ def test_add_room_with_required_fields_uses_defaults(
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
 
     # When
     admin_rooms_page.form.number_input.fill(room.number)
@@ -97,7 +98,7 @@ def test_add_room_with_required_fields_uses_defaults(
 )
 def test_add_room_at_field_limits(
     admin_rooms_page: AdminRoomsPage,
-    created_room_numbers: list[str],
+    hotel: HotelSteps,
     room_type: RoomType,
     price: int,
     max_guests: int,
@@ -116,7 +117,7 @@ def test_add_room_at_field_limits(
         .with_description("x" * description_length)
         .build_form()
     )
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
 
     # When
     admin_rooms_page.add_room(room)
@@ -131,7 +132,7 @@ def test_add_room_at_field_limits(
 
 @pytest.mark.regression
 def test_maximum_length_description_is_preserved(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
 ) -> None:
     """
     Test that a maximum-length description can be read back after adding a room
@@ -139,7 +140,7 @@ def test_maximum_length_description_is_preserved(
 
     # Given
     room: RoomForm = RoomBuilder().with_description("x" * MAX_DESCRIPTION_LENGTH).build_form()
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
     admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(admin_rooms_page).has_status(
         MESSAGE_ROOM_ADDED.format(number=room.number)
@@ -174,7 +175,7 @@ def test_empty_room_form_shows_validation_errors(admin_rooms_page: AdminRoomsPag
 
 @pytest.mark.regression
 def test_room_description_special_characters_are_preserved(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
 ) -> None:
     """
     Test that special characters and markup in the description are kept as text
@@ -184,7 +185,7 @@ def test_room_description_special_characters_are_preserved(
     room: RoomForm = (
         RoomBuilder().with_price(50).with_description(_SPECIAL_DESCRIPTION).build_form()
     )
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
     dialogs: list[str] = []
 
     def dismiss_dialog(dialog: Dialog) -> None:
@@ -207,7 +208,7 @@ def test_room_description_special_characters_are_preserved(
 
 @pytest.mark.regression
 def test_added_room_and_amenities_survive_reload(
-    admin_rooms_page: AdminRoomsPage, created_room_numbers: list[str]
+    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps
 ) -> None:
     """
     Test that an added room and all its amenities remain in the table after reload
@@ -215,7 +216,7 @@ def test_added_room_and_amenities_survive_reload(
 
     # Given
     room: RoomForm = RoomBuilder().with_price(75).with_amenities(*Amenity).build_form()
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     admin_rooms_page.add_room(room)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
@@ -231,7 +232,7 @@ def test_added_room_and_amenities_survive_reload(
 @pytest.mark.regression
 def test_double_click_adds_one_room(
     admin_rooms_page: AdminRoomsPage,
-    created_room_numbers: list[str],
+    hotel: HotelSteps,
     held_room_creations: tuple[list[Request], list[Route]],
 ) -> None:
     """
@@ -240,7 +241,7 @@ def test_double_click_adds_one_room(
 
     # Given
     room: RoomForm = RoomBuilder().with_price(10).build_form()
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
     admin_rooms_page.form.fill(room)
     requests: list[Request] = held_room_creations[0]
     pending: list[Route] = held_room_creations[1]

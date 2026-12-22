@@ -3,7 +3,7 @@
 import pytest
 from playwright.sync_api import APIRequestContext, Page, Response, expect
 
-from api.clients.get_room_by_number_client import GetRoomByNumberClient
+from api.clients.rooms.get_room_by_number_client import GetRoomByNumberClient
 from api.models.responses.room_response import RoomResponse
 from pages.public.room_details_page import RoomDetailsPage
 

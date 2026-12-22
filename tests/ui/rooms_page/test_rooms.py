@@ -4,9 +4,8 @@ from dataclasses import replace
 
 import pytest
 from playwright.sync_api import APIRequestContext, expect
-from tests.fixtures.rooms_fixtures import CreateRoom
 
-from api.clients.delete_booking_client import DeleteBookingClient
+from api.clients.bookings.delete_booking_client import DeleteBookingClient
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
@@ -34,6 +33,7 @@ from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
+from steps.hotel_steps import HotelSteps
 
 _ERROR_ROOM_HAS_BOOKINGS: str = "room has bookings"
 _PRICE_TOO_HIGH: str = f"Price: Input should be less than or equal to {MAX_PRICE}"
@@ -47,7 +47,7 @@ _DESCRIPTION_TOO_LONG: str = (
 
 
 @pytest.fixture
-def api_detailed_room(api_create_room: CreateRoom) -> RoomResponse:
+def api_detailed_room(hotel: HotelSteps) -> RoomResponse:
     """
     Create a room through the API with every field set to a non-default value
     """
@@ -62,7 +62,7 @@ def api_detailed_room(api_create_room: CreateRoom) -> RoomResponse:
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
         .build_request()
     )
-    return api_create_room(request)
+    return hotel.create_room(request)
 
 
 @pytest.mark.smoke
@@ -78,17 +78,14 @@ def test_rooms_page_shows_main_elements_on_start(admin_rooms_page: AdminRoomsPag
 
 
 @pytest.mark.smoke
-def test_add_room_and_reset_form(
-    admin_rooms_page: AdminRoomsPage,
-    created_room_numbers: list[str],
-) -> None:
+def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, hotel: HotelSteps) -> None:
     """
     Test that an added room shows in the table and the form is cleared
     """
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
 
     # When
     admin_rooms_page.add_room(room)
@@ -164,10 +161,7 @@ def test_add_room_and_reset_form(
     ],
 )
 def test_invalid_room_is_rejected_and_input_is_kept(
-    admin_rooms_page: AdminRoomsPage,
-    created_room_numbers: list[str],
-    changes: dict[str, str],
-    alert: str,
+    admin_rooms_page: AdminRoomsPage, hotel: HotelSteps, changes: dict[str, str], alert: str
 ) -> None:
     """
     Test that an invalid value shows an error, keeps the typed input and adds no room
@@ -176,7 +170,7 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     # Given
     room: RoomForm = replace(RoomBuilder().build_form(), **changes)
     # a regression would create the room, so it must be cleaned up
-    created_room_numbers.append(room.number)
+    hotel.track_room(room.number)
 
     # When
     admin_rooms_page.add_room(room)
@@ -192,8 +186,7 @@ def test_invalid_room_is_rejected_and_input_is_kept(
 
 @pytest.mark.regression
 def test_duplicate_room_number_is_rejected(
-    api_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that adding a room with an existing number shows an error and keeps the input
@@ -216,8 +209,7 @@ def test_duplicate_room_number_is_rejected(
 
 @pytest.mark.smoke
 def test_edit_dialog_opens_prefilled(
-    api_detailed_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_detailed_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that "Edit" opens a dialog with the room's values and focus in the Number field
@@ -239,8 +231,7 @@ def test_edit_dialog_opens_prefilled(
 
 @pytest.mark.smoke
 def test_saved_edit_updates_the_row(
-    api_detailed_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_detailed_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that saving an edit closes the dialog, shows the new values and focuses the
@@ -291,8 +282,7 @@ def test_delete_room(api_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -
 @pytest.mark.regression
 @pytest.mark.usefixtures("api_booking")
 def test_room_with_booking_cannot_be_deleted(
-    api_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that deleting a room with a booking shows an error and keeps the room
@@ -360,8 +350,7 @@ def test_receptionist_sees_rooms_read_only(
 
 @pytest.mark.regression
 def test_room_number_is_unique_ignoring_letter_case_when_adding(
-    api_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that adding a number that differs only in letter case is rejected like an
@@ -383,9 +372,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
 
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
-    api_room: RoomResponse,
-    api_create_room: CreateRoom,
-    admin_rooms_page: AdminRoomsPage,
+    api_room: RoomResponse, hotel: HotelSteps, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that renaming a room to a letter-case variant of another room's number is
@@ -393,7 +380,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     """
 
     # Given
-    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    other_room: RoomResponse = hotel.create_room()
     variant: str = other_room.number.swapcase()
 
     # When
@@ -414,8 +401,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
 
 @pytest.mark.regression
 def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
-    api_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that a room does not clash with itself, so a case-only rename is saved

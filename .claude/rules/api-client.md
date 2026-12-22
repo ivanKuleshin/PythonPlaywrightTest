@@ -5,10 +5,10 @@ paths:
 
 # API client
 
-- **Clients are a facade over HTTP.** A test calls an intent-level method (`create_room(room)`) and never deals with paths, headers, status codes or JSON. All clients live in `src/api/clients/`, in files named `<action>_client.py`.
+- **Clients are a facade over HTTP.** A test calls an intent-level method (`create_room(room)`) and never deals with paths, headers, status codes or JSON. All clients live in `src/api/clients/`, in files named `<action>_client.py`, grouped into one folder per domain: `auth/`, `rooms/`, `bookings/`, `users/` and `contact/`. Only `base_client.py` stays directly in `clients/`.
 - **One client class per endpoint a test uses**, named after the call (`LoginClient`, `CreateRoomClient`, `DeleteRoomClient`), each in its own file with one public method. Add a class only when a test needs the endpoint. All inherit `BaseClient` (`src/api/clients/base_client.py`). Tests call methods such as `CreateRoomClient(request).create_room(room) -> RoomResponse`, never `APIRequestContext` directly.
 - **Layers:** test → endpoint class (`LoginClient`) → `BaseClient._check` → Playwright `APIRequestContext`.
-- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add any needed request and response models, one class per file, to `src/api/models/requests/` and `src/api/models/responses/`, (3) add a class in its own file that inherits `BaseClient`, with one public method.
+- **Adding an endpoint:** (1) add the path to `Endpoints`, (2) add any needed request and response models, one class per file, to `src/api/models/requests/` and `src/api/models/responses/`, (3) add a class in its own file in the matching domain folder of `src/api/clients/`; it inherits `BaseClient` and has one public method.
 - **Paths live only in `src/api/constants/endpoints.py`** (`Endpoints.LOGIN`, `Endpoints.ROOM.format(id=room_id)`). Never write a path string in a client or a test; add a new path there first.
 - **Playwright only**: requests go through `APIRequestContext` (`playwright.request.new_context(base_url=settings.base_url)`). Do not add `requests` or `httpx`.
 - The caller creates the context and disposes it (`request.dispose()`, in a `finally` or fixture finalizer). Clients never create or dispose it.

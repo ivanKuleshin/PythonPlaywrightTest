@@ -33,25 +33,28 @@ paths:
 
 ## Fixture names
 
-- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. A factory is `api_create_<thing>`.
+- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. A factory is `api_create_<thing>`. Rooms and bookings have no factory: use the `hotel` steps (see Steps and factories).
 - A fixture that only builds data, without creating it, ends in `_data` (`receptionist_data`).
-- Fixtures that open pages (`admin_rooms_page`) or clean up (`created_room_numbers`, `room_bookings_cleanup`) have no prefix.
+- Fixtures that open pages (`admin_rooms_page`) or clean up (`created_usernames`) have no prefix.
 
-## Factories
+## Steps and factories
 
-- Need a second instance of any data (room, booking, user)? Call its factory in the test body. Never write two fixtures with the same body.
+- Rooms and bookings are prepared by `HotelSteps` (`src/steps/hotel_steps.py`), which the `hotel` fixture gives a test: `hotel.create_room()`, `hotel.create_booking(room.id)`, `hotel.track_room(number)` for a room added through the UI. It deletes the rooms and all their bookings after the test.
+- `api_room` and `api_booking` are one-line fixtures over `hotel`, for data that must exist before a page is opened.
+- Need a second room or booking? Call `hotel` in the test body. A second user? Call `api_create_user`. Never write two fixtures with the same body.
+- Add a method to the steps only when a test needs it. The call a test is checking stays a client call in the test, not a step.
 - After creating data that the test checks on the page, call `reload()` on the page object and wait for the new row in `# Given`.
 
 ```python
 def test_edit_to_existing_room_number_is_rejected(
-    api_room: RoomResponse, api_create_room: CreateRoom, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, hotel: HotelSteps, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an exact duplicate room number is rejected without changing either room
     """
 
     # Given
-    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    other_room: RoomResponse = hotel.create_room()
     admin_rooms_page.reload()
     expect(admin_rooms_page.get_row(other_room.number)).to_have_count(1)
 ```

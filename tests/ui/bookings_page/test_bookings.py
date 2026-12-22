@@ -2,16 +2,14 @@
 
 import pytest
 from playwright.sync_api import expect
-from tests.fixtures.bookings_fixtures import CreateBooking
-from tests.fixtures.rooms_fixtures import CreateRoom
 
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from data_builders.booking_builder import BookingBuilder
-from data_builders.room_builder import RoomBuilder
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
 from pages.private.bookings_page import BookingsPage
+from steps.hotel_steps import HotelSteps
 
 _ROOM_LABEL: str = "Room {number} ({type})"
 _MESSAGE_ADDED: str = "Booking for {guest} added"
@@ -29,7 +27,6 @@ def _room_label(room: RoomResponse) -> str:
 
 
 @pytest.mark.smoke
-@pytest.mark.usefixtures("room_bookings_cleanup")
 def test_added_booking_shows_in_the_table(
     api_room: RoomResponse, admin_bookings_page: BookingsPage
 ) -> None:
@@ -52,11 +49,8 @@ def test_added_booking_shows_in_the_table(
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("room_bookings_cleanup")
 def test_overlapping_booking_is_rejected(
-    api_booking: BookingResponse,
-    api_room: RoomResponse,
-    admin_bookings_page: BookingsPage,
+    api_booking: BookingResponse, api_room: RoomResponse, admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that a booking whose dates overlap an existing booking of the room is rejected
@@ -171,8 +165,7 @@ def test_discarded_booking_edit_is_not_saved(
 def test_room_filter_shows_only_the_bookings_of_that_room(
     api_booking: BookingResponse,
     api_room: RoomResponse,
-    api_create_room: CreateRoom,
-    api_create_booking: CreateBooking,
+    hotel: HotelSteps,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -180,8 +173,8 @@ def test_room_filter_shows_only_the_bookings_of_that_room(
     """
 
     # Given
-    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
-    other_booking: BookingResponse = api_create_booking(other_room.id)
+    other_room: RoomResponse = hotel.create_room()
+    other_booking: BookingResponse = hotel.create_booking(other_room.id)
     admin_bookings_page.reload()
     expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
 
@@ -197,8 +190,7 @@ def test_room_filter_shows_only_the_bookings_of_that_room(
 def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     api_booking: BookingResponse,
     api_room: RoomResponse,
-    api_create_room: CreateRoom,
-    api_create_booking: CreateBooking,
+    hotel: HotelSteps,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -206,8 +198,8 @@ def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     """
 
     # Given
-    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
-    other_booking: BookingResponse = api_create_booking(other_room.id)
+    other_room: RoomResponse = hotel.create_room()
+    other_booking: BookingResponse = hotel.create_booking(other_room.id)
     admin_bookings_page.reload()
     expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
     admin_bookings_page.filter_by_room(_room_label(api_room))

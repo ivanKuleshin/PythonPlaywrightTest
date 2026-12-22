@@ -6,8 +6,8 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from api.clients.delete_contact_message_client import DeleteContactMessageClient
-from api.clients.get_contact_messages_client import GetContactMessagesClient
+from api.clients.contact.delete_contact_message_client import DeleteContactMessageClient
+from api.clients.contact.get_contact_messages_client import GetContactMessagesClient
 from api.constants.exceptions import NotFound
 from api.models.responses.contact_message_response import ContactMessageResponse
 

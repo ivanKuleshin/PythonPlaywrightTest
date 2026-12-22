@@ -5,8 +5,8 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright
 
-from api.clients.login_client import LoginClient
-from api.clients.logout_client import LogoutClient
+from api.clients.auth.login_client import LoginClient
+from api.clients.auth.logout_client import LogoutClient
 from config import settings
 
 

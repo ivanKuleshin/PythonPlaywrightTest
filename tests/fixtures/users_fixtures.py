@@ -6,10 +6,10 @@ from collections.abc import Callable, Iterator
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from api.clients.create_user_client import CreateUserClient
-from api.clients.delete_user_client import DeleteUserClient
-from api.clients.get_users_client import GetUsersClient
-from api.clients.update_user_client import UpdateUserClient
+from api.clients.users.create_user_client import CreateUserClient
+from api.clients.users.delete_user_client import DeleteUserClient
+from api.clients.users.get_users_client import GetUsersClient
+from api.clients.users.update_user_client import UpdateUserClient
 from api.constants.exceptions import NotFound
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.user_response import UserResponse
