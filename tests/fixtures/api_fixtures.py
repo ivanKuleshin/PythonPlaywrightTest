@@ -17,6 +17,7 @@ from api.steps.room_steps import RoomSteps
 from api.steps.user_steps import UserSteps
 from config import settings
 from data_builders.user_builder import UserBuilder
+from models.user_model import UserModel
 
 # --- API context and token ---
 
@@ -123,48 +124,29 @@ def api_booking(booking_steps: BookingSteps, api_room: RoomResponse) -> BookingR
 
 
 @pytest.fixture
-def receptionist_data() -> CreateUserRequest:
-    """
-    The data of a receptionist with a unique username; `api_receptionist` creates the user
-    """
-
-    return UserBuilder().build()
-
-
-@pytest.fixture
-def api_receptionist(receptionist_data: CreateUserRequest, user_steps: UserSteps) -> UserResponse:
+def api_receptionist(user_steps: UserSteps) -> UserModel:
     """
     A receptionist that exists before the pages are opened.
-
-    Request it, or a fixture built on it, before `login_page`, so the browser signs out before
-    the user is deleted.
-    """
-
-    return user_steps.create_user(receptionist_data)
-
-
-@pytest.fixture
-def api_receptionist_credentials(
-    receptionist_data: CreateUserRequest, api_receptionist: UserResponse
-) -> CreateUserRequest:
-    """
-    The credentials of an existing receptionist.
 
     Request it before `login_page`, so the browser signs out before the user is deleted.
     """
 
-    return receptionist_data
+    data: CreateUserRequest = UserBuilder().build()
+    created: UserResponse = user_steps.create_user(data)
+    return UserModel(
+        id=created.id,
+        username=created.username,
+        password=data.password,
+        role=created.role,
+        read_active=lambda: user_steps.get_user(created.id).active,
+    )
 
 
 @pytest.fixture
-def api_disabled_receptionist_credentials(
-    api_receptionist_credentials: CreateUserRequest,
-    api_receptionist: UserResponse,
-    user_steps: UserSteps,
-) -> CreateUserRequest:
+def api_disabled_receptionist(api_receptionist: UserModel, user_steps: UserSteps) -> UserModel:
     """
-    The credentials of a receptionist whose account is turned off
+    A receptionist whose account is turned off
     """
 
     user_steps.disable_user(api_receptionist.id)
-    return api_receptionist_credentials
+    return api_receptionist

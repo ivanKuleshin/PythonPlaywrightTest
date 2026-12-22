@@ -35,6 +35,14 @@ class UserSteps:
         self.track_user(created.username)
         return created
 
+    def get_user(self, user_id: int) -> UserResponse:
+        """
+        Return the user as the app has it now
+        """
+
+        users: list[UserResponse] = GetUsersClient(self._request).get_users(self._token)
+        return next(user for user in users if user.id == user_id)
+
     def disable_user(self, user_id: int) -> None:
         """
         Turn a user's account off
@@ -43,6 +51,7 @@ class UserSteps:
         UpdateUserClient(self._request).update_user(
             user_id, UserBuilder().with_active(False).build_update(), self._token
         )
+        assert self.get_user(user_id).active == False
 
     def track_user(self, username: str) -> None:
         """

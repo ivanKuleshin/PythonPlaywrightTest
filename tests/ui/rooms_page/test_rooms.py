@@ -7,7 +7,6 @@ from playwright.sync_api import APIRequestContext, expect
 
 from api.clients.bookings.delete_booking_client import DeleteBookingClient
 from api.models.requests.create_room_request import CreateRoomRequest
-from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.room_steps import RoomSteps
@@ -30,6 +29,7 @@ from data_builders.room_constants import (
     TOO_LONG_ROOM_NUMBER,
 )
 from data_builders.user_builder import RECEPTIONIST_ROLE_LABEL
+from models.user_model import UserModel
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
@@ -325,7 +325,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
 
 @pytest.mark.regression
 def test_receptionist_sees_rooms_read_only(
-    api_receptionist_credentials: CreateUserRequest,
+    api_receptionist: UserModel,
     api_room: RoomResponse,
     receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:
@@ -336,7 +336,7 @@ def test_receptionist_sees_rooms_read_only(
 
     # Then
     header: PrivateHeaderAssertions = PrivateHeaderAssertions(receptionist_rooms_page.header)
-    header.has_current_user(api_receptionist_credentials.username, RECEPTIONIST_ROLE_LABEL)
+    header.has_current_user(api_receptionist.username, RECEPTIONIST_ROLE_LABEL)
     header.has_bookings_link_only()
 
     rooms: ReceptionistRoomsPageAssertions = ReceptionistRoomsPageAssertions(

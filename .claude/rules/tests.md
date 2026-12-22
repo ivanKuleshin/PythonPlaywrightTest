@@ -33,8 +33,8 @@ paths:
 
 ## Fixture names
 
-- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. There are no factory fixtures: use the steps (see Steps).
-- A fixture that only builds data, without creating it, ends in `_data` (`receptionist_data`).
+- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist` (a `UserModel`: id, username and password). There are no factory fixtures: use the steps (see Steps).
+- A fixture that only builds data, without creating it, ends in `_data` (`room_data`).
 - Fixtures that open pages (`admin_rooms_page`) have no prefix. A steps fixture ends in `_steps` (`room_steps`).
 
 ## Steps
@@ -164,7 +164,7 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
 - **Auth in UI tests.** A test that needs a signed-in admin requests the `admin_rooms_page` fixture (`receptionist_rooms_page` for a receptionist). It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
 - **Sessions.** `login_page`, and both role fixtures built on it, use the test's own tab, so `page` and `context` are the same session as `admin_rooms_page.page`.
-- **Several signed-in users.** Call the `open_login_page` factory once per extra user (`admin_users_page` uses it for the admin). Each call opens a new browser context, which `page` and `context` do not reach: use the returned page object's `.page` and `.page.context`. `new_session=False` means the test's own tab; only `login_page` needs it.
+- **Several signed-in users.** Call the `open_login_page` factory once per extra user (for example, a fixture that signs in an admin while the test's own tab belongs to another user). Each call opens a new browser context, which `page` and `context` do not reach: use the returned page object's `.page` and `.page.context`. `new_session=False` means the test's own tab; only `login_page` needs it.
 - **Sign-out cleanup.** `open_login_page`, which `login_page` builds on, signs out every session it opened after the test by sending that session's `token` cookie to `LogoutClient`. It does not touch the tab, so a failure screenshot shows where the test stopped. A test that signs in through the form must use one of these fixtures, or its token stays valid in the app.
 - **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginClient` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.

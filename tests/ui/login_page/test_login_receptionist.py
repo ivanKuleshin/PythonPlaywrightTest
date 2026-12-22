@@ -4,8 +4,9 @@ from urllib.parse import urljoin
 
 import pytest
 from playwright.sync_api import Page, expect
+from tests.fixtures.pages_fixtures import OpenLoginPage
 
-from api.models.requests.create_user_request import CreateUserRequest
+from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from assertions.bookings_page_assertions import BookingsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
@@ -20,6 +21,8 @@ from data_builders.user_builder import (
     RECEPTIONIST_ROLE_LABEL,
     WRONG_PASSWORD,
 )
+from models.user_model import UserModel
+from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.admin_users_page import AdminUsersPage
 from pages.private.bookings_page import BookingsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
@@ -29,33 +32,53 @@ from pages.private.users_page import UsersPage
 from pages.public.login_page import LoginPage
 
 
+@pytest.fixture
+def new_admin_users_page(
+    api_receptionist: UserModel, open_login_page: OpenLoginPage
+) -> AdminUsersPage:
+    """
+    Sign in as admin in a second browser session and open the users page.
+
+    It is loaded once, so request it after the fixtures that change the receptionist.
+    """
+
+    session_page: LoginPage = open_login_page()
+    session_page.login()
+    AdminRoomsPageAssertions(AdminRoomsPage(session_page.page)).is_ready()
+
+    new_admin_users_page: AdminUsersPage = AdminUsersPage(session_page.page)
+    new_admin_users_page.open()
+    users_page_assertions: AdminUsersPageAssertions = AdminUsersPageAssertions(new_admin_users_page)
+    users_page_assertions.is_ready()
+    users_page_assertions.has_user(api_receptionist.username)
+    return new_admin_users_page
+
+
 @pytest.mark.smoke
-def test_receptionist_signs_in(
-    api_receptionist_credentials: CreateUserRequest, login_page: LoginPage
-) -> None:
+def test_receptionist_signs_in(api_receptionist: UserModel, login_page: LoginPage) -> None:
     """
     Test that a receptionist's credentials open the rooms page under the receptionist's name
     """
 
     # When
-    login_page.login(api_receptionist_credentials.username, api_receptionist_credentials.password)
+    login_page.login(api_receptionist.username, api_receptionist.password)
 
     # Then
     ReceptionistRoomsPageAssertions(
         ReceptionistRoomsPage(login_page.page)
-    ).has_signed_in_receptionist(api_receptionist_credentials.username, RECEPTIONIST_ROLE_LABEL)
+    ).has_signed_in_receptionist(api_receptionist.username, RECEPTIONIST_ROLE_LABEL)
 
 
 @pytest.mark.regression
 def test_receptionist_wrong_password_is_rejected(
-    api_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that a receptionist's wrong password shows an error and keeps the sign-in page
     """
 
     # When
-    login_page.login(api_receptionist_credentials.username, WRONG_PASSWORD)
+    login_page.login(api_receptionist.username, WRONG_PASSWORD)
 
     # Then
     LoginPageAssertions(login_page).has_rejected_login(INVALID_CREDENTIALS_MESSAGE)
@@ -63,14 +86,14 @@ def test_receptionist_wrong_password_is_rejected(
 
 @pytest.mark.regression
 def test_receptionist_wrong_password_does_not_grant_access(
-    api_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that after a receptionist's failed login the rooms page still asks to sign in
     """
 
     # Given
-    login_page.login(api_receptionist_credentials.username, WRONG_PASSWORD)
+    login_page.login(api_receptionist.username, WRONG_PASSWORD)
     LoginPageAssertions(login_page).has_error(INVALID_CREDENTIALS_MESSAGE)
 
     # When
@@ -82,7 +105,7 @@ def test_receptionist_wrong_password_does_not_grant_access(
 
 @pytest.mark.regression
 def test_disabled_receptionist_cannot_sign_in(
-    api_disabled_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_disabled_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that a disabled account with the correct password shows "account is disabled"
@@ -90,8 +113,8 @@ def test_disabled_receptionist_cannot_sign_in(
 
     # When
     login_page.login(
-        api_disabled_receptionist_credentials.username,
-        api_disabled_receptionist_credentials.password,
+        api_disabled_receptionist.username,
+        api_disabled_receptionist.password,
     )
 
     # Then
@@ -100,7 +123,7 @@ def test_disabled_receptionist_cannot_sign_in(
 
 @pytest.mark.regression
 def test_disabled_receptionist_gets_no_access(
-    api_disabled_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_disabled_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that after a disabled receptionist's login attempt the rooms page still asks to sign in
@@ -108,8 +131,8 @@ def test_disabled_receptionist_gets_no_access(
 
     # Given
     login_page.login(
-        api_disabled_receptionist_credentials.username,
-        api_disabled_receptionist_credentials.password,
+        api_disabled_receptionist.username,
+        api_disabled_receptionist.password,
     )
     LoginPageAssertions(login_page).has_error(ACCOUNT_DISABLED_MESSAGE)
 
@@ -122,20 +145,23 @@ def test_disabled_receptionist_gets_no_access(
 
 @pytest.mark.regression
 def test_re_enabled_receptionist_can_sign_in(
-    api_disabled_receptionist_credentials: CreateUserRequest,
+    api_disabled_receptionist: UserModel,
     login_page: LoginPage,
-    admin_users_page: AdminUsersPage,
+    new_admin_users_page: AdminUsersPage,
 ) -> None:
     """
     Test that the same filled form signs in once an admin turns the account on again
     """
 
     # Given
-    username: str = api_disabled_receptionist_credentials.username
-    login_page.login(username, api_disabled_receptionist_credentials.password)
+    username: str = api_disabled_receptionist.username
+    login_page.login(username, api_disabled_receptionist.password)
     LoginPageAssertions(login_page).has_error(ACCOUNT_DISABLED_MESSAGE)
-    admin_users_page.set_active(username, True)
-    AdminUsersPageAssertions(admin_users_page).has_active_state(username, True)
+
+    # re-enable the receptionist user
+    new_admin_users_page.set_active(username, True)
+    assert api_disabled_receptionist.read_active() == True
+    AdminUsersPageAssertions(new_admin_users_page).has_active_state(username, True)
 
     # When
     login_page.sign_in_button.click()
@@ -148,18 +174,18 @@ def test_re_enabled_receptionist_can_sign_in(
 
 @pytest.mark.regression
 def test_disabling_a_receptionist_revokes_the_session(
-    api_receptionist_credentials: CreateUserRequest,
+    api_receptionist: UserModel,
     receptionist_rooms_page: ReceptionistRoomsPage,
-    admin_users_page: AdminUsersPage,
+    new_admin_users_page: AdminUsersPage,
 ) -> None:
     """
     Test that a signed-in receptionist whom an admin disables is asked to sign in after a reload
     """
 
     # Given
-    admin_users_page.set_active(api_receptionist_credentials.username, False)
-    AdminUsersPageAssertions(admin_users_page).has_active_state(
-        api_receptionist_credentials.username, False
+    new_admin_users_page.set_active(api_receptionist.username, False)
+    AdminUsersPageAssertions(new_admin_users_page).has_active_state(
+        api_receptionist.username, False
     )
 
     # When
@@ -171,20 +197,20 @@ def test_disabling_a_receptionist_revokes_the_session(
 
 @pytest.mark.regression
 def test_re_enabling_does_not_restore_a_revoked_session(
-    api_receptionist_credentials: CreateUserRequest,
+    api_receptionist: UserModel,
     receptionist_rooms_page: ReceptionistRoomsPage,
-    admin_users_page: AdminUsersPage,
+    new_admin_users_page: AdminUsersPage,
 ) -> None:
     """
     Test that the old session stays revoked after an admin turns the account on again
     """
 
     # Given
-    users: AdminUsersPageAssertions = AdminUsersPageAssertions(admin_users_page)
-    admin_users_page.set_active(api_receptionist_credentials.username, False)
-    users.has_active_state(api_receptionist_credentials.username, False)
-    admin_users_page.set_active(api_receptionist_credentials.username, True)
-    users.has_active_state(api_receptionist_credentials.username, True)
+    users: AdminUsersPageAssertions = AdminUsersPageAssertions(new_admin_users_page)
+    new_admin_users_page.set_active(api_receptionist.username, False)
+    users.has_active_state(api_receptionist.username, False)
+    new_admin_users_page.set_active(api_receptionist.username, True)
+    users.has_active_state(api_receptionist.username, True)
 
     # When
     receptionist_rooms_page.open()
@@ -220,7 +246,7 @@ def test_signed_out_visitor_of_a_staff_page_is_sent_to_login(
 
 @pytest.mark.regression
 def test_receptionist_is_denied_the_users_page(
-    api_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that signing in from the users page redirect shows "Access denied" to a receptionist
@@ -232,13 +258,13 @@ def test_receptionist_is_denied_the_users_page(
     LoginPageAssertions(login_page).is_shown_for_next(UsersPage.PATH)
 
     # When
-    login_page.login(api_receptionist_credentials.username, api_receptionist_credentials.password)
+    login_page.login(api_receptionist.username, api_receptionist.password)
 
     # Then
     ReceptionistUsersPageAssertions(users_page).has_access_denied_view()
     header: PrivateHeaderAssertions = PrivateHeaderAssertions(users_page.header)
     # the name goes first: "Users" is also hidden while the role is unknown
-    header.has_current_user(api_receptionist_credentials.username, RECEPTIONIST_ROLE_LABEL)
+    header.has_current_user(api_receptionist.username, RECEPTIONIST_ROLE_LABEL)
     header.has_bookings_link_only()
     expect(login_page.page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
 
@@ -266,7 +292,7 @@ def test_receptionist_goes_back_to_rooms_from_access_denied(
 
 @pytest.mark.regression
 def test_receptionist_returns_to_bookings_after_sign_in(
-    api_receptionist_credentials: CreateUserRequest, login_page: LoginPage
+    api_receptionist: UserModel, login_page: LoginPage
 ) -> None:
     """
     Test that signing in after the redirect from the bookings page opens the bookings page
@@ -278,11 +304,11 @@ def test_receptionist_returns_to_bookings_after_sign_in(
     LoginPageAssertions(login_page).is_shown_for_next(BookingsPage.PATH)
 
     # When
-    login_page.login(api_receptionist_credentials.username, api_receptionist_credentials.password)
+    login_page.login(api_receptionist.username, api_receptionist.password)
 
     # Then
     BookingsPageAssertions(bookings_page).has_signed_in_user(
-        api_receptionist_credentials.username, RECEPTIONIST_ROLE_LABEL
+        api_receptionist.username, RECEPTIONIST_ROLE_LABEL
     )
 
 
@@ -345,19 +371,17 @@ def test_receptionist_cannot_open_bookings_after_logout(
 
 @pytest.mark.regression
 def test_deleting_a_receptionist_revokes_the_session(
-    api_receptionist_credentials: CreateUserRequest,
+    api_receptionist: UserModel,
     receptionist_rooms_page: ReceptionistRoomsPage,
-    admin_users_page: AdminUsersPage,
+    new_admin_users_page: AdminUsersPage,
 ) -> None:
     """
     Test that a signed-in receptionist whom an admin deletes is asked to sign in
     """
 
     # Given
-    admin_users_page.delete_user(api_receptionist_credentials.username)
-    AdminUsersPageAssertions(admin_users_page).has_deleted_user(
-        api_receptionist_credentials.username
-    )
+    new_admin_users_page.delete_user(api_receptionist.username)
+    AdminUsersPageAssertions(new_admin_users_page).has_deleted_user(api_receptionist.username)
 
     # When
     receptionist_rooms_page.open()
@@ -368,9 +392,9 @@ def test_deleting_a_receptionist_revokes_the_session(
 
 @pytest.mark.regression
 def test_deleted_receptionist_cannot_sign_in_again(
-    api_receptionist_credentials: CreateUserRequest,
+    api_receptionist: UserModel,
     receptionist_rooms_page: ReceptionistRoomsPage,
-    admin_users_page: AdminUsersPage,
+    new_admin_users_page: AdminUsersPage,
 ) -> None:
     """
     Test that the former credentials of a deleted receptionist are rejected
@@ -378,15 +402,13 @@ def test_deleted_receptionist_cannot_sign_in_again(
 
     # Given
     login_page: LoginPage = LoginPage(receptionist_rooms_page.page)
-    admin_users_page.delete_user(api_receptionist_credentials.username)
-    AdminUsersPageAssertions(admin_users_page).has_deleted_user(
-        api_receptionist_credentials.username
-    )
+    new_admin_users_page.delete_user(api_receptionist.username)
+    AdminUsersPageAssertions(new_admin_users_page).has_deleted_user(api_receptionist.username)
     receptionist_rooms_page.open()
     LoginPageAssertions(login_page).is_shown_for_next(RoomsPage.PATH)
 
     # When
-    login_page.login(api_receptionist_credentials.username, api_receptionist_credentials.password)
+    login_page.login(api_receptionist.username, api_receptionist.password)
 
     # Then
     login: LoginPageAssertions = LoginPageAssertions(login_page)

@@ -169,7 +169,7 @@ def test_deleting_last_room_restores_empty_row(
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("api_receptionist_credentials", "isolate_room_list")
+@pytest.mark.usefixtures("isolate_room_list")
 def test_empty_room_table_for_receptionist(receptionist_rooms_page: ReceptionistRoomsPage) -> None:
     """
     Test that a receptionist sees the empty row spanning the six read-only columns
