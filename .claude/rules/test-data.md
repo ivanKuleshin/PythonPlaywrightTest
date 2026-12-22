@@ -13,7 +13,7 @@ paths:
 
   ```python
   room: CreateRoomRequest = RoomBuilder().with_price(250).build()
-  form: RoomForm = RoomBuilder.from_room(existing_room).with_number(variant).build_form()
+  form: RoomForm = RoomBuilder.from_room(api_room).with_number(variant).build_form()
   ```
 
 - Builders make valid data only. For a wrong value typed in the UI (an empty price), change the built form with `dataclasses.replace(RoomBuilder().build_form(), price="")`.

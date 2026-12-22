@@ -31,6 +31,31 @@ paths:
   def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> None:
   ```
 
+## Fixture names
+
+- A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist`. A factory is `api_create_<thing>`.
+- A fixture that only builds data, without creating it, ends in `_data` (`receptionist_data`).
+- Fixtures that open pages (`admin_rooms_page`) or clean up (`created_room_numbers`, `room_bookings_cleanup`) have no prefix.
+
+## Factories
+
+- Need a second instance of any data (room, booking, user)? Call its factory in the test body. Never write two fixtures with the same body.
+- After creating data that the test checks on the page, call `reload()` on the page object and wait for the new row in `# Given`.
+
+```python
+def test_edit_to_existing_room_number_is_rejected(
+    api_room: RoomResponse, api_create_room: CreateRoom, admin_rooms_page: AdminRoomsPage
+) -> None:
+    """
+    Test that an exact duplicate room number is rejected without changing either room
+    """
+
+    # Given
+    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    admin_rooms_page.reload()
+    expect(admin_rooms_page.get_row(other_room.number)).to_have_count(1)
+```
+
 ## Parametrized tests
 
 - Give every case a readable `id` with `pytest.param(..., id="wrong-password")`, so a failure names the case instead of showing `username0-password0`.

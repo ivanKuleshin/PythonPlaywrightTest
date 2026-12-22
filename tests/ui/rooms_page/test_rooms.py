@@ -4,8 +4,10 @@ from dataclasses import replace
 
 import pytest
 from playwright.sync_api import APIRequestContext, expect
+from tests.fixtures.rooms_fixtures import CreateRoom
 
 from api.clients.delete_booking_client import DeleteBookingClient
+from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
@@ -42,6 +44,25 @@ _MAX_GUESTS_TOO_HIGH: str = "Max guests: Input should be less than or equal to 6
 _DESCRIPTION_TOO_LONG: str = (
     f"Description: String should have at most {MAX_DESCRIPTION_LENGTH} characters"
 )
+
+
+@pytest.fixture
+def api_detailed_room(api_create_room: CreateRoom) -> RoomResponse:
+    """
+    Create a room through the API with every field set to a non-default value
+    """
+
+    request: CreateRoomRequest = (
+        RoomBuilder()
+        .with_type(RoomType.SUITE)
+        .with_price(250)
+        .with_accessible(True)
+        .with_description("Test room")
+        .with_max_guests(4)
+        .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
+        .build_request()
+    )
+    return api_create_room(request)
 
 
 @pytest.mark.smoke
@@ -171,7 +192,7 @@ def test_invalid_room_is_rejected_and_input_is_kept(
 
 @pytest.mark.regression
 def test_duplicate_room_number_is_rejected(
-    existing_room: RoomResponse,
+    api_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -179,23 +200,23 @@ def test_duplicate_room_number_is_rejected(
     """
 
     # Given
-    duplicate: RoomForm = RoomBuilder().with_number(existing_room.number).build_form()
+    duplicate: RoomForm = RoomBuilder().with_number(api_room.number).build_form()
 
     # When
     admin_rooms_page.add_room(duplicate)
 
     # Then
     expect(admin_rooms_page.status).to_be_empty()
-    expect(admin_rooms_page.get_row(existing_room.number)).to_have_count(1)
+    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=existing_room.number))
+    rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=api_room.number))
     RoomFormAssertions(admin_rooms_page.form).has_values(duplicate)
 
 
 @pytest.mark.smoke
 def test_edit_dialog_opens_prefilled(
-    detailed_room: RoomResponse,
+    api_detailed_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -203,14 +224,14 @@ def test_edit_dialog_opens_prefilled(
     """
 
     # When
-    admin_rooms_page.open_editor(detailed_room.number)
+    admin_rooms_page.open_editor(api_detailed_room.number)
 
     # Then
     dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     expect(dialog.root).to_be_visible()
     expect(dialog.number_input).to_be_focused()
     RoomFormAssertions(dialog).has_values(
-        RoomBuilder.from_room(detailed_room).build_form(),
+        RoomBuilder.from_room(api_detailed_room).build_form(),
     )
     expect(dialog.save_button).to_be_visible()
     expect(dialog.cancel_button).to_be_visible()
@@ -218,7 +239,7 @@ def test_edit_dialog_opens_prefilled(
 
 @pytest.mark.smoke
 def test_saved_edit_updates_the_row(
-    detailed_room: RoomResponse,
+    api_detailed_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -228,7 +249,7 @@ def test_saved_edit_updates_the_row(
 
     # Given
     changed: RoomForm = (
-        RoomBuilder.from_room(detailed_room)
+        RoomBuilder.from_room(api_detailed_room)
         .with_type(RoomType.FAMILY)
         .with_price(260)
         .with_accessible(False)
@@ -237,40 +258,40 @@ def test_saved_edit_updates_the_row(
     )
 
     # When
-    admin_rooms_page.edit_room(detailed_room.number, changed)
+    admin_rooms_page.edit_room(api_detailed_room.number, changed)
 
     # Then
     expect(admin_rooms_page.edit_dialog.root).to_have_count(0)
-    expect(admin_rooms_page.get_edit_button(detailed_room.number)).to_be_focused()
+    expect(admin_rooms_page.get_edit_button(api_detailed_room.number)).to_be_focused()
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=detailed_room.number))
+    rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=api_detailed_room.number))
     rooms.has_room_row(build_room_row(changed))
 
 
 @pytest.mark.smoke
-def test_delete_room(existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -> None:
+def test_delete_room(api_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that accepting the confirmation deletes the room and moves focus to the add
     form
     """
 
     # When
-    confirmation: str = admin_rooms_page.delete_room(existing_room.number)
+    confirmation: str = admin_rooms_page.delete_room(api_room.number)
 
     # Then
-    assert confirmation == CONFIRM_DELETE_ROOM.format(number=existing_room.number)
+    assert confirmation == CONFIRM_DELETE_ROOM.format(number=api_room.number)
     expect(admin_rooms_page.form.number_input).to_be_focused()
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=existing_room.number))
-    rooms.has_no_room_row(existing_room.number)
+    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=api_room.number))
+    rooms.has_no_room_row(api_room.number)
 
 
 @pytest.mark.regression
-@pytest.mark.usefixtures("booked_room")
+@pytest.mark.usefixtures("api_booking")
 def test_room_with_booking_cannot_be_deleted(
-    existing_room: RoomResponse,
+    api_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -278,10 +299,10 @@ def test_room_with_booking_cannot_be_deleted(
     """
 
     # When
-    admin_rooms_page.delete_room(existing_room.number, expected_status=409)
+    admin_rooms_page.delete_room(api_room.number, expected_status=409)
 
     # Then
-    expect(admin_rooms_page.get_row(existing_room.number)).to_have_count(1)
+    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
     rooms.has_error(_ERROR_ROOM_HAS_BOOKINGS)
@@ -289,8 +310,8 @@ def test_room_with_booking_cannot_be_deleted(
 
 @pytest.mark.regression
 def test_room_can_be_deleted_after_its_booking_is_deleted(
-    booked_room: BookingResponse,
-    existing_room: RoomResponse,
+    api_booking: BookingResponse,
+    api_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
     api_request: APIRequestContext,
     auth_token: str,
@@ -300,22 +321,22 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
     """
 
     # When
-    admin_rooms_page.delete_room(existing_room.number, expected_status=409)
-    DeleteBookingClient(api_request).delete_booking(booked_room.id, auth_token)
-    admin_rooms_page.delete_room(existing_room.number)
+    admin_rooms_page.delete_room(api_room.number, expected_status=409)
+    DeleteBookingClient(api_request).delete_booking(api_booking.id, auth_token)
+    admin_rooms_page.delete_room(api_room.number)
 
     # Then
     expect(admin_rooms_page.error).to_be_empty()
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=existing_room.number))
-    rooms.has_no_room_row(existing_room.number)
+    rooms.has_status(MESSAGE_ROOM_DELETED.format(number=api_room.number))
+    rooms.has_no_room_row(api_room.number)
 
 
 @pytest.mark.regression
 def test_receptionist_sees_rooms_read_only(
-    receptionist: CreateUserRequest,
-    existing_room: RoomResponse,
+    api_receptionist_credentials: CreateUserRequest,
+    api_room: RoomResponse,
     receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:
     """
@@ -325,7 +346,7 @@ def test_receptionist_sees_rooms_read_only(
 
     # Then
     header: PrivateHeaderAssertions = PrivateHeaderAssertions(receptionist_rooms_page.header)
-    header.has_current_user(receptionist.username, RECEPTIONIST_ROLE_LABEL)
+    header.has_current_user(api_receptionist_credentials.username, RECEPTIONIST_ROLE_LABEL)
     header.has_bookings_link_only()
 
     rooms: ReceptionistRoomsPageAssertions = ReceptionistRoomsPageAssertions(
@@ -333,13 +354,13 @@ def test_receptionist_sees_rooms_read_only(
     )
     rooms.has_read_only_view()
     rooms.has_read_only_room_row(
-        build_room_row(RoomBuilder.from_room(existing_room).build_form(), read_only=True)
+        build_room_row(RoomBuilder.from_room(api_room).build_form(), read_only=True)
     )
 
 
 @pytest.mark.regression
 def test_room_number_is_unique_ignoring_letter_case_when_adding(
-    existing_room: RoomResponse,
+    api_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -348,7 +369,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
     """
 
     # Given
-    variant: RoomForm = RoomBuilder().with_number(existing_room.number.swapcase()).build_form()
+    variant: RoomForm = RoomBuilder().with_number(api_room.number.swapcase()).build_form()
 
     # When
     admin_rooms_page.add_room(variant)
@@ -362,8 +383,8 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
 
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
-    existing_room: RoomResponse,
-    other_room: RoomResponse,
+    api_room: RoomResponse,
+    api_create_room: CreateRoom,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -372,12 +393,13 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     """
 
     # Given
+    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
     variant: str = other_room.number.swapcase()
 
     # When
     admin_rooms_page.edit_room(
-        existing_room.number,
-        RoomBuilder.from_room(existing_room).with_number(variant).build_form(),
+        api_room.number,
+        RoomBuilder.from_room(api_room).with_number(variant).build_form(),
     )
 
     # Then
@@ -386,13 +408,13 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
         MESSAGE_ROOM_EXISTS.format(number=variant),
     )
     AdminRoomsPageAssertions(admin_rooms_page).has_room_row(
-        build_room_row(RoomBuilder.from_room(existing_room).build_form())
+        build_room_row(RoomBuilder.from_room(api_room).build_form())
     )
 
 
 @pytest.mark.regression
 def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
-    existing_room: RoomResponse,
+    api_room: RoomResponse,
     admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
@@ -401,13 +423,11 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
 
     # Given
     renamed: RoomForm = (
-        RoomBuilder.from_room(existing_room)
-        .with_number(existing_room.number.swapcase())
-        .build_form()
+        RoomBuilder.from_room(api_room).with_number(api_room.number.swapcase()).build_form()
     )
 
     # When
-    admin_rooms_page.edit_room(existing_room.number, renamed)
+    admin_rooms_page.edit_room(api_room.number, renamed)
 
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)

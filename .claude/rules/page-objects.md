@@ -39,7 +39,7 @@ paths:
 
 - Page objects must not contain assertions: no `expect(...)` and no `assert` statements. They describe the page (locators, actions, and methods that return values). Assertions belong in tests or in fixtures.
 - Keep navigation-only methods such as `open()` free of checks. Do not add a title or visibility check there.
-- Put the "page is ready" check in a fixture in `tests/conftest.py` or the folder's `conftest.py`, such as an `admin_rooms_page` fixture. The fixture calls the page's assertion class (`AdminRoomsPageAssertions(admin_rooms_page).is_ready()`, see `assertions.md`) instead of listing `expect(...)` calls. Tests request the fixture and do not repeat the check.
+- Put the "page is ready" check in a fixture in `tests/fixtures/pages_fixtures.py`, or in the test file when only that file uses it, such as an `admin_rooms_page` fixture. The fixture calls the page's assertion class (`AdminRoomsPageAssertions(admin_rooms_page).is_ready()`, see `assertions.md`) instead of listing `expect(...)` calls. Tests request the fixture and do not repeat the check.
 - A title check alone is not enough to call a page ready: the title can be right while the form is still missing or broken. Ready means the page's main elements are usable: inputs are visible and editable (`to_be_visible()`, `to_be_editable()`), and the main buttons are visible and enabled (`to_be_visible()`, `to_be_enabled()`). A title or URL check may be added on top, never instead. Find which elements are main by exploring the page with the Playwright MCP (see "Explore the page first").
 - Do not repeat the same check in several tests. If a check is needed in many places, move it into a fixture.
 

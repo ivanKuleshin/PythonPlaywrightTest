@@ -66,35 +66,35 @@ def test_tab_moves_to_the_next_rooms_control(admin_rooms_page: AdminRoomsPage, i
 @pytest.mark.regression
 @MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_edit_to_delete(
-    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that Tab moves from a room's Edit button to its Delete button
     """
 
     # When
-    admin_rooms_page.get_edit_button(existing_room.number).focus()
+    admin_rooms_page.get_edit_button(api_room.number).focus()
     admin_rooms_page.page.keyboard.press("Tab")
 
     # Then
-    assert_focused(admin_rooms_page.get_delete_button(existing_room.number))
+    assert_focused(admin_rooms_page.get_delete_button(api_room.number))
 
 
 @pytest.mark.regression
 @MACOS_WEBKIT_TAB_FOCUS
 def test_shift_tab_moves_from_delete_to_edit(
-    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that Shift+Tab moves from a room's Delete button back to its Edit button
     """
 
     # When
-    admin_rooms_page.get_delete_button(existing_room.number).focus()
+    admin_rooms_page.get_delete_button(api_room.number).focus()
     admin_rooms_page.page.keyboard.press("Shift+Tab")
 
     # Then
-    assert_focused(admin_rooms_page.get_edit_button(existing_room.number))
+    assert_focused(admin_rooms_page.get_edit_button(api_room.number))
 
 
 @pytest.mark.regression
@@ -107,14 +107,14 @@ def test_shift_tab_moves_from_delete_to_edit(
     ],
 )
 def test_tab_moves_to_the_next_edit_dialog_control(
-    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage, start: int, end: int
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage, start: int, end: int
 ) -> None:
     """
     Test that Tab reaches the edit dialog checkboxes and buttons in order
     """
 
     # Given
-    admin_rooms_page.open_editor(existing_room.number)
+    admin_rooms_page.open_editor(api_room.number)
     dialog: EditRoomDialog = admin_rooms_page.edit_dialog
     controls: list[Locator] = [
         dialog.price_input,
@@ -133,15 +133,13 @@ def test_tab_moves_to_the_next_edit_dialog_control(
 
 
 @pytest.mark.regression
-def test_enter_opens_edit_dialog(
-    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
-) -> None:
+def test_enter_opens_edit_dialog(api_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that Enter opens the Edit dialog and focuses its Number field
     """
 
     # When
-    admin_rooms_page.get_edit_button(existing_room.number).focus()
+    admin_rooms_page.get_edit_button(api_room.number).focus()
     admin_rooms_page.page.keyboard.press("Enter")
 
     # Then
@@ -151,14 +149,14 @@ def test_enter_opens_edit_dialog(
 
 @pytest.mark.regression
 def test_escape_returns_focus_after_opening_edit_with_enter(
-    existing_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that Escape returns focus to Edit after opening the dialog with Enter
     """
 
     # Given
-    admin_rooms_page.get_edit_button(existing_room.number).focus()
+    admin_rooms_page.get_edit_button(api_room.number).focus()
     admin_rooms_page.page.keyboard.press("Enter")
     expect(admin_rooms_page.edit_dialog.number_input).to_be_focused()
 
@@ -167,4 +165,4 @@ def test_escape_returns_focus_after_opening_edit_with_enter(
 
     # Then
     expect(admin_rooms_page.edit_dialog.root).to_have_count(0)
-    expect(admin_rooms_page.get_edit_button(existing_room.number)).to_be_focused()
+    expect(admin_rooms_page.get_edit_button(api_room.number)).to_be_focused()

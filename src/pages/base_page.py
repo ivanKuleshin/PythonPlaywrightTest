@@ -22,6 +22,13 @@ class BasePage:
 
         self.page.goto(self.PATH)
 
+    def reload(self) -> None:
+        """
+        Reload the page, so its lists show the data created after it was opened
+        """
+
+        self.page.reload()
+
     # getters
 
     def get_script_cookies(self) -> str:

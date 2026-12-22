@@ -2,10 +2,13 @@
 
 import pytest
 from playwright.sync_api import expect
+from tests.fixtures.bookings_fixtures import CreateBooking
+from tests.fixtures.rooms_fixtures import CreateRoom
 
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from data_builders.booking_builder import BookingBuilder
+from data_builders.room_builder import RoomBuilder
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
 from pages.private.bookings_page import BookingsPage
@@ -26,16 +29,16 @@ def _room_label(room: RoomResponse) -> str:
 
 
 @pytest.mark.smoke
+@pytest.mark.usefixtures("room_bookings_cleanup")
 def test_added_booking_shows_in_the_table(
-    room_bookings_cleanup: RoomResponse, admin_bookings_page: BookingsPage
+    api_room: RoomResponse, admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that a booking added through the form shows its guest, room, dates and nights
     """
 
     # Given
-    room: RoomResponse = room_bookings_cleanup
-    booking: BookingForm = BookingBuilder(room.id).build_form(_room_label(room))
+    booking: BookingForm = BookingBuilder(api_room.id).build_form(_room_label(api_room))
 
     # When
     admin_bookings_page.add_booking(booking)
@@ -44,14 +47,15 @@ def test_added_booking_shows_in_the_table(
     expect(admin_bookings_page.error).to_be_empty()
     expect(admin_bookings_page.status).to_have_text(_MESSAGE_ADDED.format(guest=booking.guest))
     expect(admin_bookings_page.get_row_cells(booking.guest)).to_have_text(
-        [booking.guest, room.number, booking.checkin, booking.checkout, _NIGHTS, _ACTIONS]
+        [booking.guest, api_room.number, booking.checkin, booking.checkout, _NIGHTS, _ACTIONS]
     )
 
 
 @pytest.mark.regression
+@pytest.mark.usefixtures("room_bookings_cleanup")
 def test_overlapping_booking_is_rejected(
-    booked_room: BookingResponse,
-    room_bookings_cleanup: RoomResponse,
+    api_booking: BookingResponse,
+    api_room: RoomResponse,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -59,8 +63,7 @@ def test_overlapping_booking_is_rejected(
     """
 
     # Given
-    room: RoomResponse = room_bookings_cleanup
-    overlapping: BookingForm = BookingBuilder(room.id).build_form(_room_label(room))
+    overlapping: BookingForm = BookingBuilder(api_room.id).build_form(_room_label(api_room))
 
     # When
     admin_bookings_page.add_booking(overlapping)
@@ -69,56 +72,56 @@ def test_overlapping_booking_is_rejected(
     expect(admin_bookings_page.error).to_have_text(_ERROR_OVERLAP)
     expect(admin_bookings_page.status).to_be_empty()
     expect(admin_bookings_page.get_row(overlapping.guest)).to_have_count(0)
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(1)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
 
 
 @pytest.mark.regression
 def test_cancelled_booking_leaves_the_table(
-    booked_room: BookingResponse, admin_bookings_page: BookingsPage
+    api_booking: BookingResponse, admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that accepting the confirmation cancels the booking and removes its row
     """
 
     # When
-    confirmation: str = admin_bookings_page.cancel_booking(booked_room.guest_name)
+    confirmation: str = admin_bookings_page.cancel_booking(api_booking.guest_name)
 
     # Then
-    assert confirmation == _CONFIRM_CANCEL.format(guest=booked_room.guest_name)
+    assert confirmation == _CONFIRM_CANCEL.format(guest=api_booking.guest_name)
     expect(admin_bookings_page.status).to_have_text(
-        _MESSAGE_CANCELLED.format(guest=booked_room.guest_name)
+        _MESSAGE_CANCELLED.format(guest=api_booking.guest_name)
     )
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(0)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
 
 
 @pytest.mark.regression
 def test_dismissing_cancel_keeps_the_booking(
-    booked_room: BookingResponse, admin_bookings_page: BookingsPage
+    api_booking: BookingResponse, admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that dismissing the confirmation keeps the booking and shows no message
     """
 
     # When
-    admin_bookings_page.cancel_booking(booked_room.guest_name, accept=False)
+    admin_bookings_page.cancel_booking(api_booking.guest_name, accept=False)
 
     # Then
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(1)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
     expect(admin_bookings_page.status).to_be_empty()
     expect(admin_bookings_page.error).to_be_empty()
 
 
 @pytest.mark.regression
 def test_edited_booking_is_saved(
-    booked_room: BookingResponse, admin_bookings_page: BookingsPage
+    api_booking: BookingResponse, admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that renaming a guest in the Edit dialog saves the booking and updates its row
     """
 
     # Given
-    new_guest: str = booked_room.guest_name + "-new"
-    admin_bookings_page.open_editor(booked_room.guest_name)
+    new_guest: str = api_booking.guest_name + "-new"
+    admin_bookings_page.open_editor(api_booking.guest_name)
     dialog: EditBookingDialog = admin_bookings_page.edit_dialog
 
     # When
@@ -129,7 +132,7 @@ def test_edited_booking_is_saved(
     expect(dialog.root).to_have_count(0)
     expect(admin_bookings_page.status).to_have_text(_MESSAGE_UPDATED.format(guest=new_guest))
     expect(admin_bookings_page.get_row(new_guest)).to_have_count(1)
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(0)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
 
 
 @pytest.mark.regression
@@ -141,16 +144,16 @@ def test_edited_booking_is_saved(
     ],
 )
 def test_discarded_booking_edit_is_not_saved(
-    booked_room: BookingResponse, admin_bookings_page: BookingsPage, use_escape: bool
+    api_booking: BookingResponse, admin_bookings_page: BookingsPage, use_escape: bool
 ) -> None:
     """
     Test that closing the Edit dialog with Cancel or Escape keeps the booking unchanged
     """
 
     # Given
-    admin_bookings_page.open_editor(booked_room.guest_name)
+    admin_bookings_page.open_editor(api_booking.guest_name)
     dialog: EditBookingDialog = admin_bookings_page.edit_dialog
-    dialog.guest_input.fill(booked_room.guest_name + "-new")
+    dialog.guest_input.fill(api_booking.guest_name + "-new")
 
     # When
     if use_escape:
@@ -161,35 +164,41 @@ def test_discarded_booking_edit_is_not_saved(
     # Then
     expect(dialog.root).to_have_count(0)
     expect(admin_bookings_page.status).to_be_empty()
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(1)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
 
 
 @pytest.mark.regression
 def test_room_filter_shows_only_the_bookings_of_that_room(
-    booked_room: BookingResponse,
-    booked_other_room: BookingResponse,
-    existing_room: RoomResponse,
-    other_room: RoomResponse,
+    api_booking: BookingResponse,
+    api_room: RoomResponse,
+    api_create_room: CreateRoom,
+    api_create_booking: CreateBooking,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
     Test that "Filter by room" keeps only the bookings of the chosen room
     """
 
+    # Given
+    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    other_booking: BookingResponse = api_create_booking(other_room.id)
+    admin_bookings_page.reload()
+    expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
+
     # When
-    admin_bookings_page.filter_by_room(_room_label(existing_room))
+    admin_bookings_page.filter_by_room(_room_label(api_room))
 
     # Then
-    expect(admin_bookings_page.get_row(booked_other_room.guest_name)).to_have_count(0)
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(1)
+    expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(0)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
 
 
 @pytest.mark.regression
 def test_changing_the_room_filter_shows_the_other_rooms_bookings(
-    booked_room: BookingResponse,
-    booked_other_room: BookingResponse,
-    existing_room: RoomResponse,
-    other_room: RoomResponse,
+    api_booking: BookingResponse,
+    api_room: RoomResponse,
+    api_create_room: CreateRoom,
+    api_create_booking: CreateBooking,
     admin_bookings_page: BookingsPage,
 ) -> None:
     """
@@ -197,12 +206,16 @@ def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     """
 
     # Given
-    admin_bookings_page.filter_by_room(_room_label(existing_room))
-    expect(admin_bookings_page.get_row(booked_other_room.guest_name)).to_have_count(0)
+    other_room: RoomResponse = api_create_room(RoomBuilder().build_request())
+    other_booking: BookingResponse = api_create_booking(other_room.id)
+    admin_bookings_page.reload()
+    expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
+    admin_bookings_page.filter_by_room(_room_label(api_room))
+    expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(0)
 
     # When
     admin_bookings_page.filter_by_room(_room_label(other_room))
 
     # Then
-    expect(admin_bookings_page.get_row(booked_room.guest_name)).to_have_count(0)
-    expect(admin_bookings_page.get_row(booked_other_room.guest_name)).to_have_count(1)
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
+    expect(admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)

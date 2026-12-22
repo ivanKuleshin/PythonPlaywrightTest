@@ -237,7 +237,7 @@ the step's name. Hook names start with `pytest_`.
 - **`@pytest.hookimpl(tryfirst=True)`** asks pytest to run this function before other functions
   for the same hook. It is not required in this project; see "Is `tryfirst=True` needed?" below.
 
-This project's root `conftest.py` uses these pieces to fix the report location:
+This project's `tests/conftest.py` uses these pieces to fix the report location (simplified):
 
 ```python
 @pytest.hookimpl(tryfirst=True)
@@ -249,8 +249,9 @@ def pytest_configure(config: pytest.Config) -> None:
 
 - `config.rootpath` is the project root, found from `pyproject.toml`.
 - The `if` keeps the hook from doing anything when `--html` is not set.
-- The file sits at the root so pytest loads it on every run. A `conftest.py` inside a subfolder
-  is loaded only when pytest collects that folder, which can be after this step.
+- The file is at the top of `tests/`, which every run collects (`testpaths`), so pytest loads it
+  before this step. A `conftest.py` deeper down can be loaded after it. The other `conftest.py`, in
+  the repository root, only registers the fixture files in `tests/fixtures/`.
 - `tryfirst=True`: see the next section. It is not required here.
 
 Why the hook is needed: a relative `--html` path is resolved from the current working directory.
@@ -262,7 +263,7 @@ the report always goes to `resources/reports/` at the project root.
 **Short answer: no.** The hook works without it. We keep it only to make the order explicit.
 
 - **Why it is not needed:** pytest loads installed plugins, including pytest-html, before it
-  loads the root `conftest.py`. pluggy (pytest's hook system) calls the most recently registered
+  loads `tests/conftest.py`. pluggy (pytest's hook system) calls the most recently registered
   implementation first. So our hook already runs before pytest-html's `pytest_configure`.
 - **Why it is harmless:** `tryfirst=True` moves the hook to the front of the queue. It does not
   change the result here, because our hook already runs first.

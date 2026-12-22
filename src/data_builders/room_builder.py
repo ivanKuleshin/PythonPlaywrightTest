@@ -100,7 +100,7 @@ class RoomBuilder:
         self._amenities = list(amenities)
         return self
 
-    def build(self) -> CreateRoomRequest:
+    def build_request(self) -> CreateRoomRequest:
         """
         Return the room as the body of POST /api/rooms
         """

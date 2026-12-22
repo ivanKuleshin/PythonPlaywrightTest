@@ -1,4 +1,4 @@
-"""Root fixtures and hooks shared by all framework tests."""
+"""Hooks and browser fixtures shared by all framework tests."""
 
 from pathlib import Path
 
