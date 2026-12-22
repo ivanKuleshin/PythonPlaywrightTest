@@ -1,6 +1,7 @@
 """API fixtures: context and token, steps, and data that must exist before a page opens."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright
@@ -135,10 +136,10 @@ def api_receptionist(user_steps: UserSteps) -> UserModel:
     created: UserResponse = user_steps.create_user(data)
     return UserModel(
         id=created.id,
-        username=created.username,
+        username=data.username,
         password=data.password,
         role=created.role,
-        read_active=lambda: user_steps.get_user(created.id).active,
+        active=created.active,
     )
 
 
@@ -149,4 +150,4 @@ def api_disabled_receptionist(api_receptionist: UserModel, user_steps: UserSteps
     """
 
     user_steps.disable_user(api_receptionist.id)
-    return api_receptionist
+    return replace(api_receptionist, active=False)

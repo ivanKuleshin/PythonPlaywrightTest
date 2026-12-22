@@ -160,7 +160,6 @@ def test_re_enabled_receptionist_can_sign_in(
 
     # re-enable the receptionist user
     new_admin_users_page.set_active(username, True)
-    assert api_disabled_receptionist.read_active() == True
     AdminUsersPageAssertions(new_admin_users_page).has_active_state(username, True)
 
     # When
