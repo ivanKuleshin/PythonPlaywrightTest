@@ -22,7 +22,7 @@ from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.public.login_page import LoginPage
 
-_PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
+_PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
 _EMPTY_ROOMS_JSON: Path = _PROJECT_ROOT / "src/resources/json/responses/empty_rooms.json"
 _ADMIN_COLSPAN: str = "7"
 _RECEPTIONIST_COLSPAN: str = "6"

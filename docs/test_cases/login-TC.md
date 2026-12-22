@@ -89,7 +89,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README        |
-| Automation | Automated: step 2 by `test_login_with_valid_credentials`; step 1 (masked password) by `test_password_stays_masked` (`tests/ui/test_login.py`) |
+| Automation | Automated: step 2 by `test_login_with_valid_credentials`; step 1 (masked password) by `test_password_stays_masked` (`tests/ui/login_page/test_login.py`) |
 | Fault injection | Checked: `test_login_with_valid_credentials` (wrong password; click skipped; login URL expected) and `test_password_stays_masked` (`text` expected; valid credentials, no error). All failed. |
 
 ### Preconditions
@@ -116,7 +116,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High                                                                            |
 | Suite      | smoke                                                                           |
 | Source     | README (no access); Observed (message)                                          |
-| Automation | Automated: step 1 by row `valid-username-wrong-password` (`tests/ui/test_login.py`, marked `regression`); step 2 by `test_failed_login_does_not_grant_access` |
+| Automation | Automated: step 1 by row `valid-username-wrong-password` (`tests/ui/login_page/test_login.py`, marked `regression`); step 2 by `test_failed_login_does_not_grant_access` |
 | Fault injection | Checked: row `valid-username-wrong-password` (message changed; valid credentials used) and `test_failed_login_does_not_grant_access` (valid password; wrong `next` expected). All failed. |
 
 ### Preconditions
@@ -144,7 +144,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression                                                                                   |
 | Source     | Observed                                                                                     |
 | Technique  | Equivalence partitioning                                                                     |
-| Automation | Automated: all rows (`tests/ui/test_login.py`, `test_login_with_invalid_credentials`) |
+| Automation | Automated: all rows (`tests/ui/login_page/test_login.py`, `test_login_with_invalid_credentials`) |
 | Fault injection | Checked: original rows (message changed; valid credentials used; rooms URL expected) and the non-English rows (message changed; valid credentials used). All failed. |
 
 ### Preconditions
@@ -193,7 +193,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Automated (`tests/ui/test_login.py`, `test_login_works_after_failed_attempt`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_login_works_after_failed_attempt`) |
 | Fault injection | Checked: 2nd login with a wrong password; login URL expected. Both failed. |
 
 ### Preconditions
@@ -220,7 +220,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_tab_moves_through_the_login_form_in_order`, step 3 by `test_login_with_keyboard_only`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, step 1 by `test_tab_moves_through_the_login_form_in_order`, step 3 by `test_login_with_keyboard_only`) |
 | Fault injection | Checked: `test_login_with_keyboard_only` (Tab pressed instead of the submit key; wrong password; login URL expected) and `test_tab_moves_through_the_login_form_in_order` (extra Tab; wrong field expected). All failed. |
 
 ### Preconditions
@@ -261,7 +261,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Automated (`tests/ui/test_login.py`, `test_password_stays_masked`; step 1 is the same check on the unchanged field type) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_password_stays_masked`; step 1 is the same check on the unchanged field type) |
 | Fault injection | Checked: `text` expected instead of `password`; valid credentials used (no error). Both failed. |
 
 ### Preconditions
@@ -288,7 +288,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README (redirect); Observed (`next` and return) |
-| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_signed_out_visitor_is_sent_to_login`, step 2 by `test_login_returns_to_the_requested_page`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, step 1 by `test_signed_out_visitor_is_sent_to_login`, step 2 by `test_login_returns_to_the_requested_page`) |
 | Fault injection | Checked: `test_signed_out_visitor_is_sent_to_login` (login page opened instead; wrong `next`; table count 1) and `test_login_returns_to_the_requested_page` (wrong password; login URL expected). All failed. |
 
 ### Preconditions
@@ -324,7 +324,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | README        |
-| Automation | Automated (`tests/ui/test_login.py`, `test_invalid_login_cookie_is_not_accepted`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_invalid_login_cookie_is_not_accepted`) |
 | Fault injection | Checked: a valid token set instead of `garbage`; wrong `next` expected. Both failed. |
 
 ### Preconditions
@@ -350,7 +350,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High                      |
 | Suite      | regression                |
 | Source     | Observed                  |
-| Automation | Automated (`tests/ui/test_login.py`, `test_login_ignores_external_next_address`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_login_ignores_external_next_address`) |
 | Fault injection | Checked: wrong password; external URL expected after sign in. Both failed. |
 
 ### Preconditions
@@ -386,7 +386,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Automated (`tests/ui/test_login.py`, `test_login_survives_reload`, `test_login_is_shared_with_a_new_tab`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_login_survives_reload`, `test_login_is_shared_with_a_new_tab`) |
 | Fault injection | Checked: cookies cleared before the reload and before the new tab; login page opened instead of reload; login URL expected in the new tab. All failed. |
 
 ### Preconditions
@@ -414,7 +414,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | smoke            |
 | Source     | README           |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_login.py`, `test_logout_opens_the_login_page`, `test_back_after_logout_shows_the_login_page`, `test_rooms_page_redirects_after_logout`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, `test_logout_opens_the_login_page`, `test_back_after_logout_shows_the_login_page`, `test_rooms_page_redirects_after_logout`) |
 | Fault injection | Checked: logout skipped in all three tests; rooms URL expected after logout; Back replaced by Forward; wrong `next` expected. All failed. |
 
 ### Preconditions
@@ -442,7 +442,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium        |
 | Suite      | regression    |
 | Source     | Observed      |
-| Automation | Automated (`tests/ui/test_login.py`, step 1 by `test_logout_removes_the_token_cookie`, step 2 by `test_old_login_cookie_is_rejected_after_logout`) |
+| Automation | Automated (`tests/ui/login_page/test_login.py`, step 1 by `test_logout_removes_the_token_cookie`, step 2 by `test_old_login_cookie_is_rejected_after_logout`) |
 | Fault injection | Checked: logout skipped in both tests; cookie check inverted; old cookie not put back; wrong `next` expected. All failed. |
 
 ### Preconditions
@@ -469,7 +469,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Low                                    |
 | Suite      | regression                             |
 | Source     | README (`token` cookie); Observed (attributes) |
-| Automation | Automated (`tests/ui/test_login.py`): step 1 by `test_login_cookie_attributes`, step 2 by `test_login_cookie_is_hidden_from_page_scripts`, step 3 by `test_web_storage_holds_no_token_or_password` |
+| Automation | Automated (`tests/ui/login_page/test_login.py`): step 1 by `test_login_cookie_attributes`, step 2 by `test_login_cookie_is_hidden_from_page_scripts`, step 3 by `test_web_storage_holds_no_token_or_password` |
 | Fault injection | Checked: other `SameSite` and path expected; extra script-readable cookie added and token expected in `document.cookie`; token and password written to storage. All failed. |
 
 ### Preconditions
@@ -531,7 +531,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | smoke (steps 1 and 4), regression (steps 2 and 3) |
 | Source     | README (public header); decision after the former suspected defects |
 | Technique  | State transition |
-| Automation | Automated for the Home page (`tests/ui/test_home.py`: `test_signed_in_user_sees_logout_and_rooms_on_home_page`, `test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header`, `test_rooms_page_redirects_after_logout_on_home_page`, `test_signed_out_visitor_sees_sign_in_on_home_page`) and for the About and Contact pages (`tests/ui/test_info_pages.py`, cases `about` and `contact`: step 1 by `test_signed_in_user_sees_logout_and_rooms_on_info_page`, step 2 by `test_logout_on_info_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_info_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_info_page`) |
+| Automation | Automated for the Home page (`tests/ui/home_page/test_home.py`: `test_signed_in_user_sees_logout_and_rooms_on_home_page`, `test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header`, `test_rooms_page_redirects_after_logout_on_home_page`, `test_signed_out_visitor_sees_sign_in_on_home_page`) and for the About and Contact pages (`tests/ui/test_info_pages.py`, cases `about` and `contact`: step 1 by `test_signed_in_user_sees_logout_and_rooms_on_info_page`, step 2 by `test_logout_on_info_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_info_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_info_page`) |
 
 ### Preconditions
 
@@ -564,7 +564,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression       |
 | Source     | README (pages); decision after the former suspected defect |
 | Technique  | State transition |
-| Automation | Automated: `test_login_page_redirects_signed_in_user_to_rooms` (`tests/ui/test_login.py`) |
+| Automation | Automated: `test_login_page_redirects_signed_in_user_to_rooms` (`tests/ui/login_page/test_login.py`) |
 
 ### Preconditions
 
@@ -593,7 +593,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | Medium           |
 | Suite      | smoke            |
 | Source     | Decision (a signed-in user needs a way to the public pages without typing an address) |
-| Automation | Automated: `test_staff_home_link_opens_the_public_home_page` (`tests/ui/test_home.py`) |
+| Automation | Automated: `test_staff_home_link_opens_the_public_home_page` (`tests/ui/home_page/test_home.py`) |
 
 ### Preconditions
 
@@ -618,7 +618,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | smoke         |
 | Source     | README (roles); Observed (landing page and header) |
-| Automation | Automated: `test_receptionist_signs_in` (`tests/ui/test_login_receptionist.py`); the read-only header and table also by `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
+| Automation | Automated: `test_receptionist_signs_in` (`tests/ui/login_page/test_login_receptionist.py`); the read-only header and table also by `test_receptionist_sees_rooms_read_only` (`tests/ui/rooms_page/test_rooms.py`) |
 | Fault injection | Checked: `test_receptionist_signs_in` (wrong password; `Admin` label expected). Both failed. |
 
 ### Preconditions
@@ -644,7 +644,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (login errors); Observed (page behavior) |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by `test_receptionist_wrong_password_is_rejected`, step 2 by `test_receptionist_wrong_password_does_not_grant_access` |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by `test_receptionist_wrong_password_is_rejected`, step 2 by `test_receptionist_wrong_password_does_not_grant_access` |
 | Fault injection | Checked: other message expected; correct password used; other `next` expected; Rooms not opened. All failed. |
 
 ### Preconditions
@@ -671,7 +671,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (login errors); Observed (page behavior) |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by `test_disabled_receptionist_cannot_sign_in`, step 2 by `test_disabled_receptionist_gets_no_access`. The account is disabled through the API |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by `test_disabled_receptionist_cannot_sign_in`, step 2 by `test_disabled_receptionist_gets_no_access`. The account is disabled through the API |
 | Fault injection | Checked: other message or URL expected; other `next` expected; Rooms not opened. All failed. |
 
 ### Preconditions
@@ -699,7 +699,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (active accounts); Observed (error and recovery) |
 | Technique  | State transition |
-| Automation | Automated: `test_re_enabled_receptionist_can_sign_in` (`tests/ui/test_login_receptionist.py`). The administrator works on the Users page in a second browser session |
+| Automation | Automated: `test_re_enabled_receptionist_can_sign_in` (`tests/ui/login_page/test_login_receptionist.py`). The administrator works on the Users page in a second browser session |
 | Fault injection | Checked: account left disabled; second click skipped; switch expected off. All failed. |
 
 ### Preconditions
@@ -729,7 +729,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (token revocation); Observed (redirect and re-enable behavior) |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): steps 1-2 by `test_disabling_a_receptionist_revokes_the_session`, steps 3-4 by `test_re_enabling_does_not_restore_a_revoked_session`. The administrator works on the Users page in a second browser session |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): steps 1-2 by `test_disabling_a_receptionist_revokes_the_session`, steps 3-4 by `test_re_enabling_does_not_restore_a_revoked_session`. The administrator works on the Users page in a second browser session |
 | Fault injection | Checked: account not disabled; reload skipped; other `next` expected; re-enable skipped; opposite switch state expected. All failed. |
 
 ### Preconditions
@@ -759,7 +759,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (admin-only page); Observed (sign-in return and page text) |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by row `users` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_is_denied_the_users_page`, step 3 by `test_receptionist_goes_back_to_rooms_from_access_denied` |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by row `users` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_is_denied_the_users_page`, step 3 by `test_receptionist_goes_back_to_rooms_from_access_denied` |
 | Fault injection | Checked: other `next` expected; page not opened; `Admin` label expected; admin signed in; link not clicked; other URL expected. All failed. |
 
 ### Preconditions
@@ -791,7 +791,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (staff pages); Observed (return after sign-in) |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): step 1 by row `bookings` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_returns_to_bookings_after_sign_in` |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by row `bookings` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_returns_to_bookings_after_sign_in` |
 | Fault injection | Checked: other `next` expected; page not opened; Bookings not requested before sign-in; `Admin` label expected. All failed. |
 
 ### Preconditions
@@ -818,7 +818,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (logout and protected pages); Observed (Back) |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): `test_receptionist_logout_opens_the_login_page`, `test_receptionist_back_after_logout_shows_the_login_page`, `test_receptionist_cannot_open_bookings_after_logout` |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): `test_receptionist_logout_opens_the_login_page`, `test_receptionist_back_after_logout_shows_the_login_page`, `test_receptionist_cannot_open_bookings_after_logout` |
 | Fault injection | Checked: logout skipped; other URL or `next` expected; Back replaced by Forward. All failed. |
 
 ### Preconditions
@@ -846,7 +846,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (Rooms page); Observed (row values) |
-| Automation | Automated: `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
+| Automation | Automated: `test_receptionist_sees_rooms_read_only` (`tests/ui/rooms_page/test_rooms.py`) |
 | Fault injection | Checked: other price expected; "Add room" button expected. Both failed. |
 
 ### Preconditions
@@ -875,7 +875,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | regression    |
 | Source     | README (token revocation and login errors); Observed (redirect and error) |
 | Technique  | State transition |
-| Automation | Automated (`tests/ui/test_login_receptionist.py`): steps 1-2 by `test_deleting_a_receptionist_revokes_the_session`, step 3 by `test_deleted_receptionist_cannot_sign_in_again`. The administrator works on the Users page in a second browser session |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): steps 1-2 by `test_deleting_a_receptionist_revokes_the_session`, step 3 by `test_deleted_receptionist_cannot_sign_in_again`. The administrator works on the Users page in a second browser session |
 | Fault injection | Checked: user not deleted; other `next` expected; other message expected; user disabled instead of deleted; other "deleted" message expected; row still expected. All failed. |
 
 ### Preconditions

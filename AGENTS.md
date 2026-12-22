@@ -58,14 +58,25 @@
   │       └── public/              # Public page objects
   ├── tests/
   │   ├── conftest.py              # Shared fixtures and pytest configuration
-  │   └── ui/                      # UI tests and UI-specific conftest.py
+  │   └── ui/
+  │       ├── conftest.py          # Shared UI fixtures
+  │       ├── about_page/          # About page tests
+  │       ├── bookings_page/       # Booking tests
+  │       ├── contact_page/        # Contact page tests
+  │       ├── home_page/           # Home page tests
+  │       ├── login_page/          # Login tests
+  │       ├── rooms_page/          # Room tests
+  │       ├── users_page/          # Users page tests
+  │       ├── test_info_pages.py   # Tests covering About and Contact
+  │       ├── test_staff_header.py # Staff navigation tests
+  │       └── test_theme.py        # Theme switcher tests
   ├── activate.sh                  # Required framework setup
   ├── Makefile                     # Check and fix commands
   ├── pyproject.toml               # Framework dependencies and tool configuration
   └── uv.lock                      # Locked framework dependencies
   ```
 
-- API and end-to-end test folders are planned; the current tests are in `tests/ui/`. Generated `resources/` subfolders may not exist until they are used.
+- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`, along with shared UI fixtures in `tests/ui/conftest.py`. Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.

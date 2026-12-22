@@ -94,7 +94,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                            |
 | Source     | README (Rooms page) and Observed                 |
 | Technique  | CRUD                                             |
-| Automation | Automated by `test_add_room_and_reset_form` (`tests/ui/test_rooms.py`) |
+| Automation | Automated by `test_add_room_and_reset_form` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -126,7 +126,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                           |
 | Suite      | regression                                       |
 | Source     | README (Rooms page, Business rules) and Observed |
-| Automation | Automated by `test_add_room_with_required_fields_uses_defaults` (`tests/ui/test_rooms_medium_add.py`) |
+| Automation | Automated by `test_add_room_with_required_fields_uses_defaults` (`tests/ui/rooms_page/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -154,7 +154,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                   |
 | Source     | README (Business rules) and Observed         |
 | Technique  | Boundary value analysis                      |
-| Automation | Automated by `test_add_room_at_field_limits` and `test_maximum_length_description_is_preserved` (`tests/ui/test_rooms_medium_add.py`) |
+| Automation | Automated by `test_add_room_at_field_limits` and `test_maximum_length_description_is_preserved` (`tests/ui/rooms_page/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -188,7 +188,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                   |
 | Source     | README (Business rules, error format `<Field>: <message>`) and Observed |
 | Technique  | Equivalence partitioning, boundary values    |
-| Automation | Automated, all rows (`tests/ui/test_rooms.py`, `test_invalid_room_is_rejected_and_input_is_kept`) |
+| Automation | Automated, all rows (`tests/ui/rooms_page/test_rooms.py`, `test_invalid_room_is_rejected_and_input_is_kept`) |
 
 ### Preconditions
 
@@ -232,7 +232,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | Observed                 |
-| Automation | Automated by `test_empty_room_form_shows_validation_errors` (`tests/ui/test_rooms_medium_add.py`) |
+| Automation | Automated by `test_empty_room_form_shows_validation_errors` (`tests/ui/rooms_page/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -257,7 +257,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                 |
 | Suite      | regression                           |
 | Source     | README (Business rules: unique number) |
-| Automation | Automated by `test_duplicate_room_number_is_rejected` (`tests/ui/test_rooms.py`) |
+| Automation | Automated by `test_duplicate_room_number_is_rejected` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -288,7 +288,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                               |
 | Source     | Observed                                 |
 | Technique  | Error guessing                           |
-| Automation | Automated by `test_room_description_special_characters_are_preserved` (`tests/ui/test_rooms_medium_add.py`); Escape is covered by `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_room_description_special_characters_are_preserved` (`tests/ui/rooms_page/test_rooms_medium_add.py`); Escape is covered by `test_discarding_edit_preserves_room_and_focus` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -319,7 +319,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                   |
 | Suite      | regression                               |
 | Source     | README (amenities in a fixed order) and Observed |
-| Automation | Automated by `test_added_room_and_amenities_survive_reload` (`tests/ui/test_rooms_medium_add.py`) |
+| Automation | Automated by `test_added_room_and_amenities_survive_reload` (`tests/ui/rooms_page/test_rooms_medium_add.py`) |
 
 ### Preconditions
 
@@ -372,7 +372,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | regression                                       |
 | Source     | Judgment (a repeated action must not confuse the user) |
 | Technique  | Error guessing                                   |
-| Automation | Automated by `test_double_click_adds_one_room` (`tests/ui/test_rooms_medium_add.py`); holds the first request while checking the double-click |
+| Automation | Automated by `test_double_click_adds_one_room` (`tests/ui/rooms_page/test_rooms_medium_add.py`); holds the first request while checking the double-click |
 
 ### Preconditions
 
@@ -398,7 +398,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                     |
 | Suite      | smoke                                    |
 | Source     | README (Rooms page) and Observed         |
-| Automation | Automated by `test_edit_dialog_opens_prefilled` (`tests/ui/test_rooms.py`) |
+| Automation | Automated by `test_edit_dialog_opens_prefilled` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -426,7 +426,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                    |
 | Source     | README (Rooms page) and Observed         |
 | Technique  | CRUD                                     |
-| Automation | Automated by `test_saved_edit_updates_the_row` (`tests/ui/test_rooms.py`); step 5 (reload) not automated |
+| Automation | Automated by `test_saved_edit_updates_the_row` (`tests/ui/rooms_page/test_rooms.py`); step 5 (reload) not automated |
 
 ### Preconditions
 
@@ -455,7 +455,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (Rooms page)      |
-| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (cancel cases, `tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (cancel cases, `tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -481,7 +481,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (Rooms page)      |
-| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (escape cases, `tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_discarding_edit_preserves_room_and_focus` and `test_discarded_edit_is_not_saved` (escape cases, `tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -507,7 +507,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (errors inside the dialog, error format); texts Observed |
-| Automation | Automated by `test_invalid_edit_keeps_dialog_input_and_original_row` and `test_invalid_edit_can_be_corrected_and_saved` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_invalid_edit_keeps_dialog_input_and_original_row` and `test_invalid_edit_can_be_corrected_and_saved` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -533,7 +533,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | Medium                   |
 | Suite      | regression               |
 | Source     | README (unique number) and Observed |
-| Automation | Automated by `test_edit_to_existing_room_number_is_rejected` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_edit_to_existing_room_number_is_rejected` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -563,7 +563,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Suite      | smoke                                    |
 | Source     | README (Rooms page, confirm dialog) and Observed |
 | Technique  | CRUD                                     |
-| Automation | Automated by `test_delete_room` (`tests/ui/test_rooms.py`); step 3 (reload) not automated |
+| Automation | Automated by `test_delete_room` (`tests/ui/rooms_page/test_rooms.py`); step 3 (reload) not automated |
 
 ### Preconditions
 
@@ -590,7 +590,7 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | Priority   | High                                                   |
 | Suite      | regression                                             |
 | Source     | README (DELETE 409 if the room has bookings); text Observed |
-| Automation | Automated: step 1 by `test_room_with_booking_cannot_be_deleted`, step 2 by `test_room_can_be_deleted_after_its_booking_is_deleted` (`tests/ui/test_rooms.py`) |
+| Automation | Automated: step 1 by `test_room_with_booking_cannot_be_deleted`, step 2 by `test_room_can_be_deleted_after_its_booking_is_deleted` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -619,7 +619,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Suite      | regression                                             |
 | Source     | README (Rooms page, Roles and permissions)             |
 | Technique  | Decision table                                         |
-| Automation | Automated by `test_receptionist_sees_rooms_read_only` (`tests/ui/test_rooms.py`) |
+| Automation | Automated by `test_receptionist_sees_rooms_read_only` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -649,7 +649,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Priority   | High                                     |
 | Suite      | smoke                                    |
 | Source     | README (Pages)                           |
-| Automation | Automated by `test_signed_out_visitor_is_sent_to_login` (`tests/ui/test_login.py`) |
+| Automation | Automated by `test_signed_out_visitor_is_sent_to_login` (`tests/ui/login_page/test_login.py`) |
 
 ### Preconditions
 
@@ -670,7 +670,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Priority   | Medium                                   |
 | Suite      | regression                               |
 | Source     | Observed                                 |
-| Automation | Automated by `test_tab_moves_to_the_next_rooms_control`, `test_tab_moves_from_edit_to_delete`, `test_enter_opens_edit_dialog` (`tests/ui/test_rooms_keyboard.py`), `test_tab_moves_from_add_to_first_room_action` (`tests/ui/test_rooms_empty.py`), and the escape case of `test_discarding_edit_preserves_room_and_focus` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_tab_moves_to_the_next_rooms_control`, `test_tab_moves_from_edit_to_delete`, `test_enter_opens_edit_dialog` (`tests/ui/rooms_page/test_rooms_keyboard.py`), `test_tab_moves_from_add_to_first_room_action` (`tests/ui/rooms_page/test_rooms_empty.py`), and the escape case of `test_discarding_edit_preserves_room_and_focus` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -729,7 +729,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Suite      | regression                                                  |
 | Source     | Requirement: numbers are compared ignoring letter case (user), also in README |
 | Technique  | Equivalence partitioning                                    |
-| Automation | Automated: step 1 by `test_room_number_is_unique_ignoring_letter_case_when_adding`, step 2 by `test_renaming_a_room_to_another_numbers_case_variant_is_rejected`, step 3 by `test_room_can_be_renamed_to_its_own_number_in_another_letter_case` (`tests/ui/test_rooms.py`) |
+| Automation | Automated: step 1 by `test_room_number_is_unique_ignoring_letter_case_when_adding`, step 2 by `test_renaming_a_room_to_another_numbers_case_variant_is_rejected`, step 3 by `test_room_can_be_renamed_to_its_own_number_in_another_letter_case` (`tests/ui/rooms_page/test_rooms.py`) |
 
 ### Preconditions
 
@@ -761,7 +761,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                      |
 | Suite      | regression                                                  |
 | Source     | Requirement: show an empty state (user), also in README. Before the fix only the header row showed |
-| Automation | Automated by the empty-table and add/delete tests in `tests/ui/test_rooms_empty.py`; marked `empty_state`. CI runs them in parallel using a room list isolated to each test's browser page. |
+| Automation | Automated by the empty-table and add/delete tests in `tests/ui/rooms_page/test_rooms_empty.py`; marked `empty_state`. CI runs them in parallel using a room list isolated to each test's browser page. |
 
 ### Preconditions
 
@@ -789,7 +789,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (Rooms page); same behaviour as Users and Bookings |
-| Automation | Automated by `test_dismissing_delete_keeps_room` and `test_room_remains_after_dismissing_delete_and_reloading` (`tests/ui/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_dismissing_delete_keeps_room` and `test_room_remains_after_dismissing_delete_and_reloading` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -820,7 +820,7 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 | Priority   | Medium                                                  |
 | Suite      | regression                                              |
 | Source     | README (Business rules, `by-number` API); requirement from the user |
-| Automation | Automated by `test_public_room_page_accepts_number_in_another_case` (`tests/ui/test_room_lookup.py`) |
+| Automation | Automated by `test_public_room_page_accepts_number_in_another_case` (`tests/ui/rooms_page/test_room_lookup.py`) |
 
 ### Preconditions
 

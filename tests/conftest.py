@@ -52,7 +52,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if not item.path.is_relative_to(tests_dir):
             continue
-        # tests/ui/test_login.py -> "ui"
+        # tests/ui/login_page/test_login.py -> "ui"
         layer: str = item.path.relative_to(tests_dir).parts[0]
         if layer in _LAYER_MARKERS:
             item.add_marker(layer)
