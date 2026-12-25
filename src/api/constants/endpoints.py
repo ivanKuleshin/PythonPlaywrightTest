@@ -24,6 +24,7 @@ class Endpoints:
     # public
     AVAILABILITY: str = "/api/availability"
     PUBLIC_BOOKING: str = "/api/public/bookings/{reference}"
+    PUBLIC_BOOKING_CANCEL: str = "/api/public/bookings/{reference}/cancel"
 
     # bookings
     BOOKINGS: str = "/api/bookings"

@@ -47,6 +47,7 @@
           <th>Check-in</th>
           <th>Check-out</th>
           <th>Nights</th>
+          <th>Status</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -123,7 +124,7 @@
         if (bookings.length === 0) {
           const row = document.createElement("tr");
           const cell = document.createElement("td");
-          cell.colSpan = 6;
+          cell.colSpan = 7;
           cell.className = "empty";
           cell.textContent = "No bookings yet";
           row.append(cell);
@@ -141,6 +142,7 @@
               booking.checkin,
               booking.checkout,
               nights(booking),
+              booking.status === "cancelled" ? "Cancelled" : "Booked",
             ]) {
               const cell = document.createElement("td");
               cell.textContent = value;
@@ -148,15 +150,17 @@
             }
             const actions = document.createElement("td");
             actions.className = "actions";
+            const cancelled = booking.status === "cancelled";
             const edit = document.createElement("button");
             edit.type = "button";
             edit.textContent = "Edit";
             edit.addEventListener("click", () => openEdit(booking));
             const cancel = document.createElement("button");
             cancel.type = "button";
-            cancel.textContent = "Cancel booking";
-            cancel.addEventListener("click", () => cancelBooking(booking));
-            actions.append(edit, cancel);
+            cancel.textContent = cancelled ? "Delete" : "Cancel booking";
+            cancel.addEventListener("click", () => deleteBooking(booking));
+            // A cancelled booking cannot be edited, only removed.
+            actions.append(...(cancelled ? [cancel] : [edit, cancel]));
             row.append(actions);
             return row;
           }),
@@ -224,12 +228,15 @@
         }
       });
 
-      async function cancelBooking(booking) {
+      async function deleteBooking(booking) {
         clearMessages();
-        if (!confirm(`Cancel booking for ${booking.guest_name}?`)) return;
+        const cancelled = booking.status === "cancelled";
+        const question = cancelled ? "Delete booking" : "Cancel booking";
+        if (!confirm(`${question} for ${booking.guest_name}?`)) return;
         const response = await fetch(`/api/bookings/${booking.id}`, { method: "DELETE" });
         if (response.ok) {
-          message.textContent = `Booking for ${booking.guest_name} cancelled`;
+          const done = cancelled ? "deleted" : "cancelled";
+          message.textContent = `Booking for ${booking.guest_name} ${done}`;
           await load();
         } else {
           error.textContent = describe((await response.json()).detail);

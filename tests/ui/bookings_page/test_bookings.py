@@ -41,7 +41,15 @@ def test_added_booking_shows_in_the_table(
     expect(admin_bookings_page.error).to_be_empty()
     expect(admin_bookings_page.status).to_have_text(_MESSAGE_ADDED.format(guest=booking.guest))
     expect(admin_bookings_page.get_row_cells(booking.guest)).to_have_text(
-        [booking.guest, api_room.number, booking.checkin, booking.checkout, _NIGHTS, _ACTIONS]
+        [
+            booking.guest,
+            api_room.number,
+            booking.checkin,
+            booking.checkout,
+            _NIGHTS,
+            "Booked",
+            _ACTIONS,
+        ]
     )
 
 
@@ -82,6 +90,31 @@ def test_cancelled_booking_leaves_the_table(
     expect(admin_bookings_page.status).to_have_text(
         _MESSAGE_CANCELLED.format(guest=api_booking.guest_name)
     )
+    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
+
+
+@pytest.mark.regression
+def test_guest_cancelled_booking_can_only_be_deleted(
+    api_booking: BookingResponse, booking_steps: BookingSteps, admin_bookings_page: BookingsPage
+) -> None:
+    """
+    Test that a booking cancelled by its guest shows "Cancelled" and staff can delete it
+    """
+
+    # Given
+    booking_steps.cancel_booking(api_booking.reference)
+    admin_bookings_page.reload()
+    expect(admin_bookings_page.get_row_cells(api_booking.guest_name).nth(5)).to_have_text(
+        "Cancelled"
+    )
+    expect(admin_bookings_page.get_row_cells(api_booking.guest_name).nth(6)).to_have_text("Delete")
+
+    # When
+    confirmation: str = admin_bookings_page.delete_booking(api_booking.guest_name)
+
+    # Then
+    assert confirmation == f"Delete booking for {api_booking.guest_name}?"
+    expect(admin_bookings_page.status).to_have_text(f"Booking for {api_booking.guest_name} deleted")
     expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
 
 

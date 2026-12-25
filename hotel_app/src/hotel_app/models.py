@@ -53,9 +53,13 @@ class BookingIn(BaseModel):
         return self
 
 
+type BookingStatus = Literal["booked", "cancelled"]
+
+
 class Booking(BookingIn):
     id: int
     reference: str
+    status: BookingStatus = "booked"
 
 
 class PublicBooking(BaseModel):
@@ -69,6 +73,9 @@ class PublicBooking(BaseModel):
     checkout: date
     nights: int
     total_price: int
+    status: BookingStatus
+    # Decided by the server, so the page does not depend on the browser's date.
+    cancellable: bool
 
 
 class Credentials(BaseModel):

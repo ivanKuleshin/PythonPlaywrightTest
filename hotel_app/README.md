@@ -7,7 +7,7 @@ offline and deterministic target.
 ## How it works
 
 - Staff sign in with a role (`admin` or `receptionist`). Admins manage rooms and users;
-  receptionists can view and delete bookings. Guests can book rooms through the API.
+  receptionists can view and delete bookings. Guests can book and cancel rooms without signing in.
 - All data lives in an in-memory store (no database). Each start is clean and data is lost on
   stop, so tests create and clean up their own data.
 - The admin from the environment variables is seeded as user 1 (role admin) at startup.
@@ -141,11 +141,14 @@ in `localStorage`.
   Guest name, Check-in, Check-out (date inputs), "Add booking" button. Messages: `role="status"`
   ("Booking for Ann added", "... updated", "... cancelled"), errors: `role="alert"`.
 - "Filter by room" select ("All rooms" by default) reloads the table for one room.
-- Table columns: Guest, Room (number), Check-in, Check-out, Nights, Actions. With no bookings the
-  table shows one row "No bookings yet".
+- Table columns: Guest, Room (number), Check-in, Check-out, Nights, Status (Booked / Cancelled),
+  Actions. With no bookings the table shows one row "No bookings yet".
 - "Edit" opens a dialog "Edit booking" with the same fields, "Save" and "Cancel"; API errors are
   shown inside the dialog. Escape or "Cancel" closes it without saving.
 - "Cancel booking" asks a browser confirm dialog ("Cancel booking for <guest>?"); dismissing it does nothing.
+  It deletes the booking.
+- A booking cancelled by its guest stays in the table. Its row has only "Delete" (confirm
+  "Delete booking for <guest>?", status "Booking for <guest> deleted").
 
 ### Public guest site
 
@@ -169,6 +172,12 @@ in `localStorage`.
   nights and total "$<total>". "Copy reference" copies the reference to the clipboard and shows
   "Copied!" in a `role="status"`. "Book another room" links to `/`. Unknown reference:
   `<h1>Booking not found</h1>`.
+- Cancelling on the confirmation page: "Cancel booking" is shown while the booking can be cancelled
+  (see "Business rules"). It asks a browser confirm dialog ("Cancel booking <reference>?"). On success
+  the heading becomes "Booking cancelled", the status shows "Your booking was cancelled" and the
+  button goes away. A cancelled booking keeps that heading after a reload. A booking that is too
+  late to cancel shows "Free cancellation has ended." with a "Contact us" link. Errors show in
+  `role="alert"`.
 
 ### Users page
 
@@ -224,7 +233,8 @@ in `localStorage`.
 | GET    | `/api/rooms/{id}`          | –    | Get one room (404 if missing)                        |
 | GET    | `/api/rooms/by-number/{number}` | – | Get one room by its number, ignoring letter case (404 "room not found") |
 | GET    | `/api/availability?checkin=&checkout=&type=&guests=` | – | Rooms free for [checkin, checkout), optional type and guests filters, sorted by price then number (422 on bad input) |
-| GET    | `/api/public/bookings/{reference}` | – | Booking summary: reference, guest_name, room_number, room_type, checkin, checkout, nights, total_price (404 "booking not found") |
+| GET    | `/api/public/bookings/{reference}` | – | Booking summary: reference, guest_name, room_number, room_type, checkin, checkout, nights, total_price, status (`booked` / `cancelled`), cancellable (404 "booking not found") |
+| POST   | `/api/public/bookings/{reference}/cancel` | – | Guest cancels a booking; returns the same summary (404, 409) |
 | POST   | `/api/rooms`               | admin | Create a room (409 on duplicate number)              |
 | PUT    | `/api/rooms/{id}`          | admin | Update a room                                        |
 | DELETE | `/api/rooms/{id}`          | admin | Delete a room (409 if it has bookings)               |
@@ -260,6 +270,11 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 - Check-in must not be before today (the server's local date): availability search and new bookings
   answer 422 "checkin must not be in the past". Editing a booking applies the rule only when
   check-in is changed. A visitor in a time zone behind the server can have their own today rejected.
+- A guest can cancel a booking when check-in is at least 2 days after today (the server's local
+  date). The booking is kept with status `cancelled` and no longer blocks the room. Errors (409):
+  "booking is already cancelled", "free cancellation ended 2 days before check-in". Editing a
+  cancelled booking answers 409 "booking is cancelled". A room whose bookings are all cancelled can
+  be deleted; those bookings are deleted with it.
 - Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed. Editing a booking ignores its own old dates when checking overlaps.
 - Username: unique, 3–30 characters (letters, digits, `.`, `_`, `-`). Password: 8–64 characters. Role: `admin` or `receptionist`.
 - Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".

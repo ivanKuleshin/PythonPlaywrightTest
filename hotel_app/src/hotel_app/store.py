@@ -2,7 +2,7 @@
 
 import secrets
 import string
-from datetime import date
+from datetime import date, timedelta
 from itertools import count
 from threading import Lock
 
@@ -10,6 +10,9 @@ from fastapi import HTTPException, status
 
 from hotel_app.config import ADMIN_PASSWORD, ADMIN_USER
 from hotel_app.models import Booking, BookingIn, Room, User
+
+# A guest can cancel until this many days before check-in.
+FREE_CANCELLATION: timedelta = timedelta(days=2)
 
 
 class Store:
@@ -89,8 +92,22 @@ class Store:
                 raise HTTPException(status.HTTP_409_CONFLICT, f"room {number} already exists")
 
     def ensure_room_has_no_bookings(self, room_id: int) -> None:
-        if any(booking.room_id == room_id for booking in self.bookings.values()):
+        if any(
+            booking.room_id == room_id and booking.status == "booked"
+            for booking in self.bookings.values()
+        ):
             raise HTTPException(status.HTTP_409_CONFLICT, "room has bookings")
+
+    def delete_room_bookings(self, room_id: int) -> None:
+        """Call under the lock, when the room itself is deleted."""
+
+        for booking_id in [b.id for b in self.bookings.values() if b.room_id == room_id]:
+            del self.bookings[booking_id]
+
+    def can_cancel(self, booking: Booking) -> bool:
+        """Whether a guest can still cancel this booking."""
+
+        return booking.status == "booked" and booking.checkin - date.today() >= FREE_CANCELLATION
 
     def ensure_checkin_not_past(self, checkin: date) -> None:
         # "Today" is the server's local date.
@@ -101,6 +118,8 @@ class Store:
 
     def ensure_dates_free(self, data: BookingIn, exclude_id: int | None = None) -> None:
         for existing in self.bookings.values():
+            if existing.status == "cancelled":
+                continue
             overlaps: bool = data.checkin < existing.checkout and existing.checkin < data.checkout
             same_room: bool = existing.room_id == data.room_id
             if same_room and existing.id != exclude_id and overlaps:

@@ -43,6 +43,8 @@ def update_booking(booking_id: int, data: BookingIn) -> Booking:
     with store.lock:
         if booking_id not in store.bookings:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
+        if store.bookings[booking_id].status == "cancelled":
+            raise HTTPException(status.HTTP_409_CONFLICT, "booking is cancelled")
         store.get_room_or_404(data.room_id)
         # A stay that has already started stays editable while its check-in is unchanged.
         if data.checkin != store.bookings[booking_id].checkin:

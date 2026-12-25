@@ -26,8 +26,13 @@
           <dt>Nights</dt><dd id="nights"></dd>
           <dt>Total</dt><dd id="total"></dd>
         </dl>
-        <p><button type="button" id="copy">Copy reference</button></p>
+        <p>
+          <button type="button" id="copy">Copy reference</button>
+          <button type="button" id="cancel" hidden>Cancel booking</button>
+        </p>
+        <p id="too-late" hidden>Free cancellation has ended. <a href="/contact">Contact us</a></p>
         <p role="status" id="status"></p>
+        <p role="alert" id="error"></p>
       </div>
       <p><a href="/">Book another room</a></p>
     </main>
@@ -35,8 +40,22 @@
     <script>
       const reference = decodeURIComponent(location.pathname.split("/").pop());
 
+      const url = `/api/public/bookings/${encodeURIComponent(reference)}`;
+      const cancelButton = document.getElementById("cancel");
+      const message = document.getElementById("status");
+      const error = document.getElementById("error");
+
+      function showState(booking) {
+        const cancelled = booking.status === "cancelled";
+        document.getElementById("title").textContent = cancelled
+          ? "Booking cancelled"
+          : "Booking confirmed";
+        cancelButton.hidden = !booking.cancellable;
+        document.getElementById("too-late").hidden = cancelled || booking.cancellable;
+      }
+
       async function load() {
-        const response = await fetch(`/api/public/bookings/${encodeURIComponent(reference)}`);
+        const response = await fetch(url);
         if (!response.ok) {
           document.getElementById("title").textContent = "Booking not found";
           return;
@@ -54,12 +73,35 @@
         for (const [id, value] of Object.entries(text)) {
           document.getElementById(id).textContent = value;
         }
+        showState(booking);
         document.getElementById("details").hidden = false;
       }
 
+      cancelButton.addEventListener("click", async () => {
+        if (!confirm(`Cancel booking ${reference}?`)) return;
+        message.textContent = "";
+        error.textContent = "";
+        cancelButton.disabled = true;
+        try {
+          const response = await fetch(`${url}/cancel`, { method: "POST" });
+          if (response.ok) {
+            showState(await response.json());
+            message.textContent = "Your booking was cancelled";
+          } else {
+            error.textContent = (await response.json()).detail;
+            // The booking may have changed since the page loaded: show its current state.
+            await load();
+          }
+        } catch {
+          error.textContent = "Could not cancel the booking";
+        } finally {
+          cancelButton.disabled = false;
+        }
+      });
+
       document.getElementById("copy").addEventListener("click", async () => {
         await navigator.clipboard.writeText(reference);
-        document.getElementById("status").textContent = "Copied!";
+        message.textContent = "Copied!";
       });
 
       load();

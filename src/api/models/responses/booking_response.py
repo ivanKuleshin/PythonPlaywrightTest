@@ -12,3 +12,4 @@ class BookingResponse(BaseModel):
     guest_name: str
     checkin: str
     checkout: str
+    status: str

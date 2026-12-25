@@ -30,7 +30,9 @@ def availability(
         busy: set[int] = {
             booking.room_id
             for booking in store.bookings.values()
-            if checkin < booking.checkout and booking.checkin < checkout
+            if booking.status == "booked"
+            and checkin < booking.checkout
+            and booking.checkin < checkout
         }
         rooms: list[Room] = [
             room
@@ -45,12 +47,35 @@ def availability(
 @router.get("/api/public/bookings/{reference}")
 def public_booking(reference: str) -> PublicBooking:
     with store.lock:
-        booking: Booking | None = next(
-            (b for b in store.bookings.values() if b.reference == reference), None
-        )
-        if booking is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
-        room: Room = store.get_room_or_404(booking.room_id)
+        return _public_view(_find_booking_or_404(reference))
+
+
+# No sign-in: guests have no accounts, so knowing the reference is enough.
+@router.post("/api/public/bookings/{reference}/cancel")
+def cancel_public_booking(reference: str) -> PublicBooking:
+    with store.lock:
+        booking: Booking = _find_booking_or_404(reference)
+        if booking.status == "cancelled":
+            raise HTTPException(status.HTTP_409_CONFLICT, "booking is already cancelled")
+        if not store.can_cancel(booking):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "free cancellation ended 2 days before check-in"
+            )
+        booking.status = "cancelled"
+        return _public_view(booking)
+
+
+def _find_booking_or_404(reference: str) -> Booking:
+    booking: Booking | None = next(
+        (b for b in store.bookings.values() if b.reference == reference), None
+    )
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
+    return booking
+
+
+def _public_view(booking: Booking) -> PublicBooking:
+    room: Room = store.get_room_or_404(booking.room_id)
     nights: int = (booking.checkout - booking.checkin).days
     return PublicBooking(
         reference=booking.reference,
@@ -61,4 +86,6 @@ def public_booking(reference: str) -> PublicBooking:
         checkout=booking.checkout,
         nights=nights,
         total_price=nights * room.price,
+        status=booking.status,
+        cancellable=store.can_cancel(booking),
     )

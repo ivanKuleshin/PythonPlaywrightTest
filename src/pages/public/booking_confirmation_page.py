@@ -1,6 +1,6 @@
 """Page object for the booking confirmation page (/booking/<reference>)."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Dialog, Locator, Page
 
 from pages.public.public_page import PublicPage
 
@@ -24,6 +24,8 @@ class BookingConfirmationPage(PublicPage):
         self.total: Locator = self._get_value("Total")
         self.copy_button: Locator = page.get_by_role("button", name="Copy reference")
         self.status: Locator = page.get_by_role("status")
+        self.cancel_button: Locator = page.get_by_role("button", name="Cancel booking")
+        self.cancellation_ended: Locator = page.get_by_text("Free cancellation has ended.")
 
     # actions
 
@@ -46,6 +48,24 @@ class BookingConfirmationPage(PublicPage):
         """
 
         self.page.goto(f"{self.PATH}/{reference}")
+
+    def cancel_booking(self, *, accept: bool = True) -> str:
+        """
+        Click "Cancel booking", answer the confirm and return its text
+        """
+
+        messages: list[str] = []
+
+        def answer(dialog: Dialog) -> None:
+            messages.append(dialog.message)
+            if accept:
+                dialog.accept()
+            else:
+                dialog.dismiss()
+
+        self.page.once("dialog", answer)
+        self.cancel_button.click()
+        return messages[0]
 
     # getters
 

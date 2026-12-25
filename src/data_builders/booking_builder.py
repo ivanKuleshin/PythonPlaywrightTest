@@ -1,10 +1,14 @@
 """Builder of valid bookings for the API."""
 
+from datetime import date, timedelta
 from typing import Self
 from uuid import uuid4
 
 from api.models.requests.create_booking_request import CreateBookingRequest
 from pages.models.booking_form_model import BookingForm
+
+# hotel_app/README.md: a guest can cancel when check-in is at least this many days after today
+FREE_CANCELLATION_DAYS: int = 2
 
 _GUEST_NAME_PREFIX: str = "Guest-"
 
@@ -32,6 +36,14 @@ class BookingBuilder:
         self._checkin = checkin
         self._checkout = checkout
         return self
+
+    def with_checkin_in(self, days: int) -> Self:
+        """
+        One night starting this many days after today
+        """
+
+        checkin: date = date.today() + timedelta(days=days)
+        return self.with_dates(checkin.isoformat(), (checkin + timedelta(days=1)).isoformat())
 
     def build(self) -> CreateBookingRequest:
         """

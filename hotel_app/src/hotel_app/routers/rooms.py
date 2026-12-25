@@ -53,5 +53,7 @@ def delete_room(room_id: int) -> Response:
     with store.lock:
         store.get_room_or_404(room_id)
         store.ensure_room_has_no_bookings(room_id)
+        # Only cancelled ones are left; without the room their confirmation pages would break.
+        store.delete_room_bookings(room_id)
         del store.rooms[room_id]
     return Response(status_code=204)

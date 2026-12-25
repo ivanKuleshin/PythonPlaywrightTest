@@ -64,18 +64,14 @@ class BookingsPage(PrivatePage):
         Click "Cancel booking" in the guest's row, answer the confirm and return its text
         """
 
-        messages: list[str] = []
+        return self._click_and_answer(guest, "Cancel booking", accept=accept)
 
-        def answer(dialog: Dialog) -> None:
-            messages.append(dialog.message)
-            if accept:
-                dialog.accept()
-            else:
-                dialog.dismiss()
+    def delete_booking(self, guest: str) -> str:
+        """
+        Click "Delete" in a cancelled booking's row, accept the confirm and return its text
+        """
 
-        self.page.once("dialog", answer)
-        self.get_row(guest).get_by_role("button", name="Cancel booking").click()
-        return messages[0]
+        return self._click_and_answer(guest, "Delete", accept=True)
 
     # getters
 
@@ -94,3 +90,17 @@ class BookingsPage(PrivatePage):
         """
 
         return self.get_row(guest).get_by_role("cell")
+
+    def _click_and_answer(self, guest: str, button: str, *, accept: bool) -> str:
+        messages: list[str] = []
+
+        def answer(dialog: Dialog) -> None:
+            messages.append(dialog.message)
+            if accept:
+                dialog.accept()
+            else:
+                dialog.dismiss()
+
+        self.page.once("dialog", answer)
+        self.get_row(guest).get_by_role("button", name=button).click()
+        return messages[0]
