@@ -257,6 +257,9 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
   the booking is edited. Total price = nights × room price.
 - Availability: a room is free when no booking overlaps [checkin, checkout); `guests` keeps rooms
   with `max_guests >= guests` (1-6); `type` must be a room type; checkout must be after checkin.
+- Check-in must not be before today (the server's local date): availability search and new bookings
+  answer 422 "checkin must not be in the past". Editing a booking applies the rule only when
+  check-in is changed. A visitor in a time zone behind the server can have their own today rejected.
 - Checkout must be after checkin; overlapping bookings of one room are rejected, back-to-back stays are allowed. Editing a booking ignores its own old dates when checking overlaps.
 - Username: unique, 3–30 characters (letters, digits, `.`, `_`, `-`). Password: 8–64 characters. Role: `admin` or `receptionist`.
 - Login: unknown user or wrong password returns 401 "invalid username or password"; a correct password on an inactive account returns 403 "account is disabled".

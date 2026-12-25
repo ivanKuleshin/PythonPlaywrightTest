@@ -27,6 +27,7 @@ def get_booking(booking_id: int) -> Booking:
 def create_booking(data: BookingIn) -> Booking:
     with store.lock:
         store.get_room_or_404(data.room_id)
+        store.ensure_checkin_not_past(data.checkin)
         store.ensure_dates_free(data)
         booking: Booking = Booking(
             id=store.next_booking_id(),
@@ -43,6 +44,9 @@ def update_booking(booking_id: int, data: BookingIn) -> Booking:
         if booking_id not in store.bookings:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "booking not found")
         store.get_room_or_404(data.room_id)
+        # A stay that has already started stays editable while its check-in is unchanged.
+        if data.checkin != store.bookings[booking_id].checkin:
+            store.ensure_checkin_not_past(data.checkin)
         store.ensure_dates_free(data, exclude_id=booking_id)
         booking: Booking = Booking(
             id=booking_id,

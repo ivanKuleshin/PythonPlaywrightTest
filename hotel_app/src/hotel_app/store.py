@@ -2,6 +2,7 @@
 
 import secrets
 import string
+from datetime import date
 from itertools import count
 from threading import Lock
 
@@ -90,6 +91,13 @@ class Store:
     def ensure_room_has_no_bookings(self, room_id: int) -> None:
         if any(booking.room_id == room_id for booking in self.bookings.values()):
             raise HTTPException(status.HTTP_409_CONFLICT, "room has bookings")
+
+    def ensure_checkin_not_past(self, checkin: date) -> None:
+        # "Today" is the server's local date.
+        if checkin < date.today():
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "checkin must not be in the past"
+            )
 
     def ensure_dates_free(self, data: BookingIn, exclude_id: int | None = None) -> None:
         for existing in self.bookings.values():

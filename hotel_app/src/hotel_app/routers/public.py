@@ -25,6 +25,7 @@ def availability(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"type must be one of {', '.join(ROOM_TYPES)}"
         )
+    store.ensure_checkin_not_past(checkin)
     with store.lock:
         busy: set[int] = {
             booking.room_id
