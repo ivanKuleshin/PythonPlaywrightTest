@@ -41,3 +41,6 @@ class RoomForm:
     description: str = ""
     max_guests: str = "2"
     amenities: tuple[str, ...] = ()
+    # "YYYY-MM-DD", or empty for no limit
+    available_from: str = ""
+    available_to: str = ""

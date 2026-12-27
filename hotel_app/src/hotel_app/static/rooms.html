@@ -32,10 +32,21 @@
       <label>Description <textarea id="description" name="description" rows="3"></textarea></label>
       <label>Max guests <input id="max-guests" name="max_guests" type="number" value="2" /></label>
       <fieldset class="amenities" id="amenities"><legend>Amenities</legend></fieldset>
+      <label>Available from <input id="available-from" name="available_from" type="date" /></label>
+      <label>Available to <input id="available-to" name="available_to" type="date" /></label>
       <button type="submit">Add room</button>
     </form>
     <p role="alert" id="error"></p>
     <p role="status" id="status"></p>
+
+    <form id="date-filter" aria-label="Filter by date">
+      <label>Check-in <input id="filter-checkin" name="checkin" type="date" /></label>
+      <label>Check-out <input id="filter-checkout" name="checkout" type="date" /></label>
+      <div class="buttons">
+        <button type="submit">Filter</button>
+        <button type="button" id="show-all">Show all</button>
+      </div>
+    </form>
 
     <table id="rooms">
       <thead>
@@ -59,7 +70,14 @@
       const message = document.getElementById("status");
       const body = document.querySelector("#rooms tbody");
       const addButton = form.querySelector("button[type=submit]");
+      const filterForm = document.getElementById("date-filter");
       let isAdmin = false;
+      // The dates the table is filtered by (null shows every room), and the ones last asked for.
+      // They differ while the server has not accepted the new dates yet.
+      let filterDates = null;
+      let requestedDates = null;
+      let loadCount = 0;
+      let latestLoad = null;
 
       // describe(detail) comes from layout.js.
 
@@ -85,14 +103,39 @@
         return [...container.querySelectorAll("input[type=checkbox]:checked")].map((box) => box.value);
       }
 
-      async function load() {
-        const rooms = await (await fetch("/api/rooms")).json();
+      // Draws the table. When a newer load starts before this one ends, only the newer one draws,
+      // so a slow old response cannot bring back an old filter.
+      function load() {
+        latestLoad = draw(++loadCount);
+        return latestLoad;
+      }
+
+      async function draw(loadId) {
+        const dates = requestedDates;
+        let rooms = await (await fetch("/api/rooms")).json();
+        if (dates) {
+          // The public search decides what "free" means; the table keeps its own order.
+          const response = await fetch(`/api/availability?${new URLSearchParams(dates)}`);
+          const result = await response.json();
+          if (loadId !== loadCount) return latestLoad;
+          if (!response.ok) {
+            error.textContent = describe(result.detail);
+            if (dates === filterDates) return;
+            // Rejected dates: redraw with the previous ones, as this load may have replaced a reload.
+            requestedDates = filterDates;
+            return load();
+          }
+          const free = new Set(result.map((room) => room.id));
+          rooms = rooms.filter((room) => free.has(room.id));
+        }
+        if (loadId !== loadCount) return latestLoad;
+        filterDates = dates;
         if (rooms.length === 0) {
           const row = document.createElement("tr");
           const cell = document.createElement("td");
           cell.colSpan = isAdmin ? 7 : 6;
           cell.className = "empty";
-          cell.textContent = "No rooms yet";
+          cell.textContent = dates ? "No rooms available for these dates" : "No rooms yet";
           row.append(cell);
           body.replaceChildren(row);
           return;
@@ -163,6 +206,8 @@
           <label>Description <textarea name="description" rows="3"></textarea></label>
           <label>Max guests <input name="max_guests" type="number" /></label>
           <fieldset class="amenities"><legend>Amenities</legend></fieldset>
+          <label>Available from <input name="available_from" type="date" /></label>
+          <label>Available to <input name="available_to" type="date" /></label>
           <p role="alert" class="dialog-error"></p>
           <div class="buttons">
             <button type="submit">Save</button>
@@ -174,6 +219,8 @@
         editForm.elements.accessible.checked = room.accessible;
         editForm.elements.description.value = room.description;
         editForm.elements.max_guests.value = room.max_guests;
+        editForm.elements.available_from.value = room.available_from ?? "";
+        editForm.elements.available_to.value = room.available_to ?? "";
         const fieldset = editForm.querySelector("fieldset");
         fieldset.append(...amenityBoxes(room.amenities));
         const dialogError = editForm.querySelector(".dialog-error");
@@ -197,13 +244,16 @@
                 description: editForm.elements.description.value,
                 max_guests: Number(editForm.elements.max_guests.value),
                 amenities: checkedAmenities(fieldset),
+                available_from: editForm.elements.available_from.value || null,
+                available_to: editForm.elements.available_to.value || null,
               }),
             });
             if (response.ok) {
               message.textContent = `Room ${editForm.elements.number.value} updated`;
               dialog.close();
               await load();
-              body.querySelector(`tr[data-id="${room.id}"] button`)?.focus();
+              // With a date filter on, the new availability dates can remove the row.
+              (body.querySelector(`tr[data-id="${room.id}"] button`) ?? form.number).focus();
             } else {
               dialogError.textContent = describe((await response.json()).detail);
             }
@@ -233,6 +283,8 @@
               description: form.description.value,
               max_guests: Number(form.max_guests.value),
               amenities: checkedAmenities(document.getElementById("amenities")),
+              available_from: form.available_from.value || null,
+              available_to: form.available_to.value || null,
             }),
           });
           if (response.ok) {
@@ -244,6 +296,33 @@
           }
         } finally {
           addButton.disabled = false;
+        }
+      });
+
+      // The buttons stay enabled: disabling a focused button loses the focus in Chromium.
+      function applyFilter(dates) {
+        clearMessages();
+        requestedDates = dates;
+        load();
+      }
+
+      filterForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        applyFilter({ checkin: filterForm.checkin.value, checkout: filterForm.checkout.value });
+      });
+
+      document.getElementById("show-all").addEventListener("click", () => {
+        filterForm.reset();
+        applyFilter(null);
+      });
+
+      // WebKit can refuse to submit a form after a date field was emptied, although the field
+      // reports itself valid. Rebuilding the empty field clears that; half-typed dates stay blocked.
+      document.addEventListener("focusout", (event) => {
+        const field = event.target;
+        if (field.type === "date" && !field.value && !field.validity.badInput) {
+          field.type = "text";
+          field.type = "date";
         }
       });
 

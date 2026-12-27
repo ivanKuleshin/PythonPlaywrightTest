@@ -27,6 +27,7 @@ from data_builders.room_constants import (
     PRICE_TOO_LOW,
     ROOM_NUMBER_WITH_SPACE,
     TOO_LONG_ROOM_NUMBER,
+    WINDOW_OUT_OF_ORDER,
 )
 from data_builders.user_builder import RECEPTIONIST_ROLE_LABEL
 from models.user_model import UserModel
@@ -60,6 +61,7 @@ def api_detailed_room(room_steps: RoomSteps) -> RoomResponse:
         .with_description("Test room")
         .with_max_guests(4)
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
+        .with_availability("2030-06-10", "2030-06-20")
         .build_request()
     )
     return room_steps.create_room(request)
@@ -157,6 +159,16 @@ def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, room_steps: R
             {"description": "x" * (MAX_DESCRIPTION_LENGTH + 1)},
             _DESCRIPTION_TOO_LONG,
             id="description-too-long",
+        ),
+        pytest.param(
+            {"available_from": "2030-06-20", "available_to": "2030-06-10"},
+            WINDOW_OUT_OF_ORDER,
+            id="window-reversed",
+        ),
+        pytest.param(
+            {"available_from": "2030-06-10", "available_to": "2030-06-10"},
+            WINDOW_OUT_OF_ORDER,
+            id="window-same-day",
         ),
     ],
 )

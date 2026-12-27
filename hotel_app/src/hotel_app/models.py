@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Literal, Self
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from hotel_app.config import AMENITIES, ROOM_TYPES
 
@@ -16,6 +16,17 @@ class RoomIn(BaseModel):
     description: str = Field(default="", max_length=500)
     max_guests: int = Field(default=2, ge=1, le=6)
     amenities: list[str] = []
+    # A stay must fit between these dates; None leaves that side open.
+    available_from: date | None = None
+    available_to: date | None = None
+
+    @field_validator("available_to")
+    @classmethod
+    def window_in_order(cls, value: date | None, info: ValidationInfo) -> date | None:
+        start: date | None = info.data.get("available_from")
+        if value is not None and start is not None and value <= start:
+            raise ValueError("must be after Available from")
+        return value
 
     @field_validator("amenities")
     @classmethod

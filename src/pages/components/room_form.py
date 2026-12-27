@@ -20,6 +20,8 @@ class RoomFormFields:
         self.max_guests_input: Locator = root.get_by_label("Max guests")
         self.amenities_group: Locator = root.get_by_role("group", name="Amenities")
         self.amenity_checkboxes: Locator = self.amenities_group.get_by_role("checkbox")
+        self.available_from_input: Locator = root.get_by_label("Available from")
+        self.available_to_input: Locator = root.get_by_label("Available to")
 
     # actions
 
@@ -38,6 +40,8 @@ class RoomFormFields:
             checkbox.set_checked(False)
         for amenity in form.amenities:
             self.get_amenity_checkbox(amenity).check()
+        self.available_from_input.fill(form.available_from)
+        self.available_to_input.fill(form.available_to)
 
     # getters
 

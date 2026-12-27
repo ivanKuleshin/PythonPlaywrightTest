@@ -54,6 +54,8 @@ class RoomBuilder:
         self._description: str = ""
         self._max_guests: int = _DEFAULT_MAX_GUESTS
         self._amenities: list[Amenity] = []
+        self._available_from: str = ""
+        self._available_to: str = ""
 
     @classmethod
     def from_room(cls, room: CreateRoomRequest | RoomResponse) -> Self:
@@ -70,6 +72,7 @@ class RoomBuilder:
             .with_description(room.description)
             .with_max_guests(room.max_guests)
             .with_amenities(*(Amenity(amenity) for amenity in room.amenities))
+            .with_availability(room.available_from or "", room.available_to or "")
         )
 
     def with_number(self, number: str) -> Self:
@@ -100,6 +103,15 @@ class RoomBuilder:
         self._amenities = list(amenities)
         return self
 
+    def with_availability(self, available_from: str = "", available_to: str = "") -> Self:
+        """
+        Set the availability window as "YYYY-MM-DD"; an empty side has no limit
+        """
+
+        self._available_from = available_from
+        self._available_to = available_to
+        return self
+
     def build_request(self) -> CreateRoomRequest:
         """
         Return the room as the body of POST /api/rooms
@@ -113,6 +125,8 @@ class RoomBuilder:
             description=self._description,
             max_guests=self._max_guests,
             amenities=list(self._amenities),
+            available_from=self._available_from or None,
+            available_to=self._available_to or None,
         )
 
     def build_form(self) -> RoomForm:
@@ -128,4 +142,6 @@ class RoomBuilder:
             description=self._description,
             max_guests=str(self._max_guests),
             amenities=tuple(self._amenities),
+            available_from=self._available_from,
+            available_to=self._available_to,
         )

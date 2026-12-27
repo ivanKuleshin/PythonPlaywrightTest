@@ -14,3 +14,5 @@ class RoomResponse(BaseModel):
     description: str
     max_guests: int
     amenities: list[str]
+    available_from: str | None
+    available_to: str | None

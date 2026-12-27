@@ -11,6 +11,7 @@ exploration; the cases below describe what was checked, not a fixed app revision
 - A room page shows the room's details and a booking form. Dates in the address fill the form;
   without them the date fields are empty.
 - A valid booking opens a confirmation page. Invalid input and overlapping dates show an error.
+- Dates outside the room's Available from / to show an error; see [rooms](rooms-TC.md) TC-ROOMS-031 and 033.
 - Room numbers are looked up without regard to letter case. An unknown number shows "Room not
   found" and a link back to search.
 

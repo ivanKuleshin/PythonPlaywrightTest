@@ -13,6 +13,7 @@ running server's exact revision was not independently verified.
 - Staff cancellation of a booked stay removes it. A guest-cancelled stay remains
   in the table until staff delete it; see [guest cancellation](booking-cancel-TC.md).
 - Validation and conflict errors appear on the form or in the edit dialog.
+- Dates outside the room's Available from / to are a conflict; see [rooms](rooms-TC.md) TC-ROOMS-031 and 033.
 
 ## Reference values
 

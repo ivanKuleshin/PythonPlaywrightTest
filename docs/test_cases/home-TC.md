@@ -12,6 +12,7 @@ Environment: app commit `f1a425d`, Chrome 159, viewport 1280x720, light color sc
 - One search runs when the page opens. Later searches run only on "Search" or Enter.
 - A room is listed when it is free for the dates, matches the type and holds at least that many guests.
   Cards are sorted by price, then number.
+- A free room also has to fit its Available from / to dates; see [rooms](rooms-TC.md) TC-ROOMS-031 and 033.
 - While a search runs, the status reads "Searching…" and "Search" is disabled.
 - An error replaces the status and the list with a red message. The form keeps its values.
 - "Details" opens the room page. "Book" opens it at the booking form with the searched dates filled in.

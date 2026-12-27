@@ -26,6 +26,8 @@ class RoomFormAssertions:
         expect(fields.accessible_checkbox).to_be_checked(checked=expected.accessible)
         expect(fields.description_input).to_have_value(expected.description)
         expect(fields.max_guests_input).to_have_value(expected.max_guests)
+        expect(fields.available_from_input).to_have_value(expected.available_from)
+        expect(fields.available_to_input).to_have_value(expected.available_to)
         for amenity in Amenity:
             expect(fields.get_amenity_checkbox(amenity)).to_be_checked(
                 checked=amenity in expected.amenities

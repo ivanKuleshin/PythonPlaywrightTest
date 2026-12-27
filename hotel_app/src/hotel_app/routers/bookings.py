@@ -28,6 +28,7 @@ def create_booking(data: BookingIn) -> Booking:
     with store.lock:
         store.get_room_or_404(data.room_id)
         store.ensure_checkin_not_past(data.checkin)
+        store.ensure_within_window(data)
         store.ensure_dates_free(data)
         booking: Booking = Booking(
             id=store.next_booking_id(),
@@ -47,8 +48,12 @@ def update_booking(booking_id: int, data: BookingIn) -> Booking:
             raise HTTPException(status.HTTP_409_CONFLICT, "booking is cancelled")
         store.get_room_or_404(data.room_id)
         # A stay that has already started stays editable while its check-in is unchanged.
-        if data.checkin != store.bookings[booking_id].checkin:
+        old: Booking = store.bookings[booking_id]
+        if data.checkin != old.checkin:
             store.ensure_checkin_not_past(data.checkin)
+        # A window narrowed later does not block edits that keep the room and dates.
+        if (data.room_id, data.checkin, data.checkout) != (old.room_id, old.checkin, old.checkout):
+            store.ensure_within_window(data)
         store.ensure_dates_free(data, exclude_id=booking_id)
         booking: Booking = Booking(
             id=booking_id,

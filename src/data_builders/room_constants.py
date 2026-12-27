@@ -14,6 +14,10 @@ MESSAGE_ROOM_DELETED: str = "Room {number} deleted"
 MESSAGE_ROOM_EXISTS: str = "room {number} already exists"
 CONFIRM_DELETE_ROOM: str = "Delete room {number}?"
 
+# the stay is outside the room's Available from / Available to dates
+MESSAGE_ROOM_NOT_AVAILABLE: str = "room is not available for these dates"
+WINDOW_OUT_OF_ORDER: str = "Available to: Value error, must be after Available from"
+
 # invalid room numbers
 TOO_LONG_ROOM_NUMBER: str = "1" * (MAX_NUMBER_LENGTH + 1)
 ROOM_NUMBER_WITH_SPACE: str = "R 201"

@@ -116,6 +116,18 @@ class Store:
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "checkin must not be in the past"
             )
 
+    def is_within_window(self, room: Room, checkin: date, checkout: date) -> bool:
+        """Whether the stay fits the room's Available from / Available to dates."""
+
+        starts_in_time: bool = room.available_from is None or checkin >= room.available_from
+        ends_in_time: bool = room.available_to is None or checkout <= room.available_to
+        return starts_in_time and ends_in_time
+
+    def ensure_within_window(self, data: BookingIn) -> None:
+        room: Room = self.get_room_or_404(data.room_id)
+        if not self.is_within_window(room, data.checkin, data.checkout):
+            raise HTTPException(status.HTTP_409_CONFLICT, "room is not available for these dates")
+
     def ensure_dates_free(self, data: BookingIn, exclude_id: int | None = None) -> None:
         for existing in self.bookings.values():
             if existing.status == "cancelled":

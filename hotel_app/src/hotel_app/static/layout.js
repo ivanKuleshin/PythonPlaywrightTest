@@ -16,6 +16,8 @@ const FIELD_LABELS = {
   description: "Description",
   max_guests: "Max guests",
   amenities: "Amenities",
+  available_from: "Available from",
+  available_to: "Available to",
   room_id: "Room",
   guest_name: "Guest name",
   checkin: "Check-in",

@@ -4,18 +4,20 @@ Derived from black-box exploration of the running app through the UI (2026-12-10
 
 Environment: app commit `c180734`, Chromium (Playwright MCP), viewport 1280x720 (375x700 for the narrow check), light and dark color scheme.
 
-Scope: the staff page `/admin/rooms` (add, list, edit, delete rooms; read-only view for a receptionist). The theme button is covered in [`theme-TC.md`](theme-TC.md) and sign-in in [`login-TC.md`](login-TC.md).
+Scope: the staff page `/admin/rooms` (add, list, edit, delete rooms; date filter; availability dates; read-only view for a receptionist). The theme button is covered in [`theme-TC.md`](theme-TC.md) and sign-in in [`login-TC.md`](login-TC.md).
 
 ## What the feature does (observed)
 
 - `/admin/rooms` (tab title `Hotel app - Rooms`, `<h1>Rooms</h1>`) has an "Add room" form above a table of rooms.
-- Form: Number, Type (Single, Double, Twin, Family, Suite; default Double), Price, Accessible, Description, Max guests (default 2), Amenities (Wi-Fi, TV, Balcony, Minibar, Sea view) and the "Add room" button.
+- Form: Number, Type (Single, Double, Twin, Family, Suite; default Double), Price, Accessible, Description, Max guests (default 2), Amenities (Wi-Fi, TV, Balcony, Minibar, Sea view), Available from, Available to (empty by default) and the "Add room" button.
+- Available from / to limit the stays a room takes: check-in on or after "from", check-out on or before "to". An empty side has no limit. The public search, the date filter and booking creation follow them.
+- The "Filter by date" form above the table (Check-in, Check-out, "Filter", "Show all") keeps the rooms the public search calls free for those dates. It stays on until "Show all" or a reload.
 - Table columns: Number, Type, Price (`$250`), Accessible (Yes/No), Max guests, Amenities (comma-separated in a fixed order, `—` when none), Actions (Edit, Delete). Rows keep creation order, also after reload.
 - A successful add shows `Room <number> added` and clears the form. Number is kept as typed, but numbers are unique ignoring letter case: `m-101` is rejected when `M-101` exists (TC-ROOMS-025).
 - An error shows in a `role="alert"` above the table and the form keeps what was typed. The next successful action clears the alert.
 - Edit opens a modal dialog prefilled with the room. Focus goes to Number. Save shows `Room <number> updated`. Errors show inside the dialog and the dialog stays open. The dialog is named `Edit room`. Cancel and Escape close it without saving.
 - Delete asks a browser confirm `Delete room <number>?`. Accepting removes the room and shows `Room <number> deleted`; dismissing does nothing (TC-ROOMS-017, 027).
-- A receptionist sees only the table: the form is hidden, there is no Actions column and the Users link is hidden.
+- A receptionist sees only the date filter and the table: the form is hidden, there is no Actions column and the Users link is hidden.
 - Signed out, the page redirects to `/login?next=/admin/rooms`.
 - With no rooms the table shows one row `No rooms yet`, for admin and receptionist (TC-ROOMS-026).
 
@@ -37,6 +39,9 @@ Scope: the staff page `/admin/rooms` (add, list, edit, delete rooms; read-only v
 | Room already deleted    | `room not found`                                                   |
 | Empty table             | `No rooms yet`                                                     |
 | Delete confirm          | `Delete room <number>?`                                            |
+| "Available to" not after "Available from" | `Available to: Value error, must be after Available from` |
+| Booking outside the dates | `room is not available for these dates`                          |
+| Filter leaves no room   | `No rooms available for these dates`                               |
 
 Validation messages read `<Field>: <server message>`; several problems are joined with `; ` in form order. The server part is the framework's own wording and may change; the field prefix is the rule.
 
@@ -83,6 +88,15 @@ Validation messages read `<Field>: <server message>`; several problems are joine
 | TC-ROOMS-026  | Empty state when there are no rooms                    | Medium   | regression | Yes |
 | TC-ROOMS-027  | Dismissing the delete confirmation keeps the room      | Medium   | regression | Yes |
 | TC-ROOMS-028  | Room lookup by number ignores letter case              | Medium   | regression | Yes |
+| TC-ROOMS-029  | Availability dates are saved with the room                   | High     | smoke      | Yes |
+| TC-ROOMS-030  | Wrong availability dates are rejected                        | Medium   | regression | Yes |
+| TC-ROOMS-031  | Search and filter respect the availability dates             | High     | regression | Yes |
+| TC-ROOMS-032  | Clearing the dates removes the limit                         | Medium   | regression | Yes |
+| TC-ROOMS-033  | Booking outside the availability dates is rejected           | High     | regression | Yes |
+| TC-ROOMS-034  | Date filter hides booked rooms                               | High     | smoke      | Yes |
+| TC-ROOMS-035  | Bad filter dates show an error                               | Medium   | regression | Yes |
+| TC-ROOMS-036  | Date filter stays on, works for a receptionist, has an empty state | Medium   | regression | Yes |
+| TC-ROOMS-037  | Focus and order of actions with the date filter              | Medium   | regression | Yes |
 
 ---
 
@@ -630,7 +644,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | # | Action                                | Expected result                                                                                              |
 |---|---------------------------------------|--------------------------------------------------------------------------------------------------------------|
 | 1 | Open `/admin/rooms`                   | Header `Signed in as m-recep (Receptionist)`; links Home, Rooms and Bookings only (no Users)                       |
-| 2 | Look at the page                      | No "Add room" form or button; the table shows `M-601`; columns Number, Type, Price, Accessible, Max guests, Amenities, with no Actions column and no Edit or Delete buttons |
+| 2 | Look at the page                      | No "Add room" form or button; the "Filter by date" form is shown; the table shows `M-601`; columns Number, Type, Price, Accessible, Max guests, Amenities, with no Actions column and no Edit or Delete buttons |
 
 ### Postconditions / cleanup
 
@@ -670,7 +684,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 | Priority   | Medium                                   |
 | Suite      | regression                               |
 | Source     | Observed                                 |
-| Automation | Automated by `test_tab_moves_to_the_next_rooms_control`, `test_tab_moves_from_edit_to_delete`, `test_enter_opens_edit_dialog` (`tests/ui/rooms_page/test_rooms_keyboard.py`), `test_tab_moves_from_add_to_first_room_action` (`tests/ui/rooms_page/test_rooms_empty.py`), and the escape case of `test_discarding_edit_preserves_room_and_focus` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
+| Automation | Automated by `test_tab_moves_to_the_next_rooms_control`, `test_tab_moves_from_edit_to_delete`, `test_enter_opens_edit_dialog` (`tests/ui/rooms_page/test_rooms_keyboard.py`), `test_shift_tab_moves_from_add_to_available_to`, `test_tab_moves_from_add_to_the_date_filter` (`tests/ui/rooms_page/test_rooms_keyboard.py`), `test_tab_moves_from_show_all_to_first_room_action` (`tests/ui/rooms_page/test_rooms_empty.py`), and the escape case of `test_discarding_edit_preserves_room_and_focus` (`tests/ui/rooms_page/test_rooms_medium_edit.py`) |
 
 ### Preconditions
 
@@ -680,7 +694,7 @@ Retired on request: the stale row after "room not found" is out of scope. The ID
 
 | # | Action                                                                  | Expected result                                                                                                  |
 |---|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| 1 | From the "Rooms" link press Tab repeatedly                              | Focus goes Bookings, Users, theme button, Log out, Number, Type, Price, Accessible, Description, Max guests, the five amenities, "Add room", then Edit and Delete of each row |
+| 1 | From the "Rooms" link press Tab repeatedly                              | Focus goes Bookings, Users, theme button, Log out, Number, Type, Price, Accessible, Description, Max guests, the five amenities, Available from, Available to (each date has month, day and year stops), "Add room", the filter's Check-in, Check-out, "Filter", "Show all", then Edit and Delete of each row |
 | 2 | Focus the Edit button of `M-701` and press Enter                        | The dialog opens with focus in Number                                                                            |
 | 3 | Press Escape                                                            | The dialog closes; focus is on the Edit button of `M-701`                                                         |
 
@@ -836,6 +850,254 @@ Retired on request: the narrow-viewport overflow is out of scope. The ID is not 
 ### Postconditions / cleanup
 
 - Delete room `M-803`.
+
+---
+
+## TC-ROOMS-029: Availability dates are saved with the room
+
+| Field      | Value |
+|------------|-------|
+| Priority   | High |
+| Suite      | smoke |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_added_room_keeps_its_availability_dates` (`tests/ui/rooms_page/test_rooms_availability.py`) |
+
+### Preconditions
+
+- Signed in as admin. No room `M-901` exists.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Add room `M-901`, price 100, Available from 2030-06-10, Available to 2030-06-20 | `Room M-901 added` |
+| 2 | Reload and click "Edit" in its row | Both dates are shown in the dialog |
+
+### Postconditions / cleanup
+
+- Delete room `M-901`.
+
+---
+
+## TC-ROOMS-030: Wrong availability dates are rejected
+
+| Field      | Value |
+|------------|-------|
+| Priority   | Medium |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: cases `window-reversed` and `window-same-day` of `test_invalid_room_is_rejected_and_input_is_kept` (`tests/ui/rooms_page/test_rooms.py`) |
+
+### Preconditions
+
+- Signed in as admin.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Add a room with Available from 2030-06-20, Available to 2030-06-10 | Alert `Available to: Value error, must be after Available from`; input kept; no row |
+| 2 | Set both dates to 2030-06-10 and add again | Same alert; no row |
+
+### Postconditions / cleanup
+
+- None.
+
+---
+
+## TC-ROOMS-031: Search and filter respect the availability dates
+
+| Field      | Value |
+|------------|-------|
+| Priority   | High |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_public_search_and_room_filter_respect_the_availability_dates` (`tests/ui/rooms_page/test_rooms_availability.py`) |
+
+### Preconditions
+
+- Signed in as admin. A room without dates and rooms with: both dates (06-10 to 06-20), only from 06-10, only to 06-20 (all 2030).
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Search on `/` and filter on `/admin/rooms` for 06-10 to 06-20 | The two-date room is listed (edges are included) |
+| 2 | Repeat for 06-09 to 06-12 and 06-18 to 06-21 | The two-date room is not listed |
+| 3 | Only-from room: 08-01 to 08-03, then 06-08 to 06-10 | Listed, then not listed |
+| 4 | Only-to room: 04-01 to 04-03, then 06-20 to 06-22 | Listed, then not listed |
+| 5 | Check the room without dates | Listed every time |
+
+### Postconditions / cleanup
+
+- Delete the rooms.
+
+---
+
+## TC-ROOMS-032: Clearing the dates removes the limit
+
+| Field      | Value |
+|------------|-------|
+| Priority   | Medium |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_clearing_the_dates_makes_the_room_always_available` (`tests/ui/rooms_page/test_rooms_availability.py`) |
+
+### Preconditions
+
+- Signed in as admin. Room `M-902` has dates 2030-06-10 to 2030-06-20.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Filter 2030-07-01 to 2030-07-03 | `M-902` is not listed |
+| 2 | Click "Show all", edit `M-902`, empty both dates, save | `Room M-902 updated` |
+| 3 | Filter the same dates again | `M-902` is listed |
+
+### Postconditions / cleanup
+
+- Delete room `M-902`.
+
+---
+
+## TC-ROOMS-033: Booking outside the availability dates is rejected
+
+| Field      | Value |
+|------------|-------|
+| Priority   | High |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_guest_cannot_book_outside_the_availability_dates`, `test_staff_cannot_add_a_booking_outside_the_availability_dates`, `test_booking_cannot_be_moved_outside_the_availability_dates`, `test_booking_cannot_be_moved_to_a_room_not_available_for_its_dates`, `test_booking_outside_narrowed_dates_can_still_be_renamed` (`tests/ui/rooms_page/test_rooms_availability.py`) |
+
+### Preconditions
+
+- Room `M-903` has dates 2030-06-10 to 2030-06-20.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Book 06-09 to 06-11 (2030) on `/rooms/M-903` | `room is not available for these dates` |
+| 2 | Staff: "Add booking" for 06-19 to 06-21 | Same error; no row |
+| 3 | Add a booking 06-10 to 06-12, then edit its check-in to 06-09 | Same error in the dialog |
+| 4 | Edit only its check-out to 06-21; then move a booking dated outside the window into `M-903` | Same error both times |
+| 5 | Change the room's Available from to 2031-01-01 | Saved; the booking stays |
+| 6 | Edit only the guest name of that booking | Saved |
+
+### Postconditions / cleanup
+
+- Delete the bookings and room `M-903`.
+
+---
+
+## TC-ROOMS-034: Date filter hides booked rooms
+
+| Field      | Value |
+|------------|-------|
+| Priority   | High |
+| Suite      | smoke |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_date_filter_hides_the_booked_room_and_show_all_brings_it_back`, `test_date_filter_follows_the_booked_nights`, `test_date_filter_counts_a_cancelled_booking_as_free` (`tests/ui/rooms_page/test_rooms_date_filter.py`) |
+
+### Preconditions
+
+- Signed in as admin. Room `M-904` is booked 2030-03-10 to 2030-03-13; room `M-905` has no booking.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Filter 2030-03-10 to 2030-03-13 | `M-905` listed, `M-904` not |
+| 2 | Filter 03-08 to 03-10, then 03-13 to 03-15 | Both listed (back-to-back stays) |
+| 3 | Filter dates that overlap the start, the end, the inside or all of the booking | `M-904` not listed |
+| 4 | Click "Show all" | Both listed; the filter dates are empty |
+| 5 | Cancel the booking as its guest and filter 03-10 to 03-13 | `M-904` is listed |
+
+### Postconditions / cleanup
+
+- Delete the booking and the rooms.
+
+---
+
+## TC-ROOMS-035: Bad filter dates show an error
+
+| Field      | Value |
+|------------|-------|
+| Priority   | Medium |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_bad_filter_dates_show_an_error_and_keep_the_table` (`tests/ui/rooms_page/test_rooms_date_filter.py`) |
+
+### Preconditions
+
+- Signed in as admin. The filter is applied for 2030-03-10 to 2030-03-13.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Set Check-out before Check-in, click "Filter" | `checkout must be after checkin`; the table does not change |
+| 2 | Set Check-in to yesterday | `checkin must not be in the past`; the table does not change |
+| 3 | Empty Check-in | `Check-in: Input should be a valid date or datetime, input is too short`; the table does not change |
+
+### Postconditions / cleanup
+
+- None.
+
+---
+
+## TC-ROOMS-036: Date filter stays on, works for a receptionist, has an empty state
+
+| Field      | Value |
+|------------|-------|
+| Priority   | Medium |
+| Suite      | regression |
+| Source     | README (Rooms page, Business rules) |
+| Automation | Automated: `test_date_filter_stays_on_after_adding_a_room`, `test_date_filter_stays_on_after_editing_a_room`, `test_date_filter_stays_on_after_deleting_a_room`, `test_receptionist_can_filter_rooms_by_date` (`tests/ui/rooms_page/test_rooms_date_filter.py`), `test_date_filter_with_no_free_room_shows_the_unavailable_row` (`tests/ui/rooms_page/test_rooms_empty.py`) |
+
+### Preconditions
+
+- A booked room exists and the filter is applied for its dates.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | As admin, add a room, then edit a free room, then delete one | The booked room stays hidden after each |
+| 2 | As a receptionist, filter the same dates | The booked room is not listed |
+| 3 | With only the booked room in the list, filter its dates | One row `No rooms available for these dates` |
+
+### Postconditions / cleanup
+
+- Delete the booking and the rooms.
+
+---
+
+## TC-ROOMS-037: Focus and order of actions with the date filter
+
+| Field      | Value |
+|------------|-------|
+| Priority   | Medium |
+| Suite      | regression |
+| Source     | README (Rooms page) |
+| Automation | Automated: `test_edit_that_removes_the_row_from_the_filter_moves_focus_to_number`, `test_date_filter_buttons_keep_focus_when_pressed_by_keyboard`, `test_slow_reload_does_not_bring_back_a_removed_filter` (`tests/ui/rooms_page/test_rooms_date_filter.py`) |
+
+### Preconditions
+
+- Signed in as admin. A booked room and a free room exist.
+
+### Steps
+
+| # | Action | Expected result |
+|---|--------|-----------------|
+| 1 | Set the booked dates, focus "Filter", press Enter; then do the same with "Show all" | The table updates; focus stays on the pressed button |
+| 2 | Filter, edit the free room so that its Available from is after the filter dates, save | The row goes away; focus is in Number |
+| 3 | Filter, slow down `GET /api/rooms`, add a room and click "Show all" before the table reloads | The table ends up unfiltered, with empty filter dates |
+
+### Postconditions / cleanup
+
+- Delete the booking and the rooms.
 
 ---
 

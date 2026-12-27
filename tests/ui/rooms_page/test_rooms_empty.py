@@ -10,7 +10,9 @@ from playwright.sync_api import APIRequestContext, Frame, Page, Route, expect
 from api.clients.rooms.get_rooms_client import GetRoomsClient
 from api.constants.endpoints import Endpoints
 from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
+from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
+from api.steps.booking_steps import BookingSteps
 from api.steps.room_steps import RoomSteps
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
@@ -110,11 +112,11 @@ def test_adding_room_replaces_empty_row(
 @pytest.mark.empty_state
 @pytest.mark.usefixtures("isolate_room_list")
 @MACOS_WEBKIT_TAB_FOCUS
-def test_tab_moves_from_add_to_first_room_action(
+def test_tab_moves_from_show_all_to_first_room_action(
     admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
 ) -> None:
     """
-    Test that Tab moves from Add room to the first room's Edit button
+    Test that Tab moves from the date filter's last button to the first room's Edit button
     """
 
     # Given
@@ -125,7 +127,7 @@ def test_tab_moves_from_add_to_first_room_action(
     expect(admin_rooms_page.add_button).to_be_enabled()
 
     # When
-    admin_rooms_page.add_button.focus()
+    admin_rooms_page.date_filter.show_all_button.focus()
     admin_rooms_page.page.keyboard.press("Tab")
 
     # Then
@@ -165,6 +167,30 @@ def test_deleting_last_room_restores_empty_row(
         assert not navigations, f"rooms page navigated after deletion: {navigations}"
     finally:
         page.remove_listener("framenavigated", record_navigation)
+
+
+@pytest.mark.regression
+@pytest.mark.empty_state
+@pytest.mark.usefixtures("isolate_room_list")
+def test_date_filter_with_no_free_room_shows_the_unavailable_row(
+    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps, booking_steps: BookingSteps
+) -> None:
+    """
+    Test that a filter that leaves no room shows one row saying so
+    """
+
+    # Given
+    room: RoomResponse = room_steps.create_room()
+    booking: BookingResponse = booking_steps.create_booking(room.id)
+    admin_rooms_page.reload()
+    expect(admin_rooms_page.get_row(room.number)).to_have_count(1)
+
+    # When
+    admin_rooms_page.filter_by_dates(booking.checkin, booking.checkout)
+
+    # Then
+    expect(admin_rooms_page.unavailable_cell).to_have_attribute("colspan", _ADMIN_COLSPAN)
+    expect(admin_rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
 
 
 @pytest.mark.regression

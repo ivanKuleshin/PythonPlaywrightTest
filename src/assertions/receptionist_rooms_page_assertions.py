@@ -44,9 +44,10 @@ class ReceptionistRoomsPageAssertions(RoomsPageAssertions):
 
     def has_read_only_view(self) -> None:
         """
-        Check what a receptionist sees: no add form, a table without the Actions column
+        Check what a receptionist sees: no add form, a date filter, no Actions column
         """
 
         expect(self.rooms_page.form.root).to_be_hidden()
         expect(self.rooms_page.add_button).to_be_hidden()
+        expect(self.rooms_page.date_filter.root).to_be_visible()
         expect(self.rooms_page.table_headers).to_have_text(READ_ONLY_TABLE_HEADERS)

@@ -30,7 +30,7 @@ from pages.private.admin_rooms_page import AdminRoomsPage
         pytest.param(12, id="tv-to-balcony", marks=MACOS_WEBKIT_TAB_FOCUS),
         pytest.param(13, id="balcony-to-minibar", marks=MACOS_WEBKIT_TAB_FOCUS),
         pytest.param(14, id="minibar-to-sea-view", marks=MACOS_WEBKIT_TAB_FOCUS),
-        pytest.param(15, id="sea-view-to-add", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(15, id="sea-view-to-available-from"),
     ],
 )
 def test_tab_moves_to_the_next_rooms_control(admin_rooms_page: AdminRoomsPage, index: int) -> None:
@@ -52,7 +52,7 @@ def test_tab_moves_to_the_next_rooms_control(admin_rooms_page: AdminRoomsPage, i
         admin_rooms_page.form.description_input,
         admin_rooms_page.form.max_guests_input,
         *(admin_rooms_page.form.get_amenity_checkbox(amenity) for amenity in Amenity),
-        admin_rooms_page.add_button,
+        admin_rooms_page.form.available_from_input,
     ]
 
     # When
@@ -61,6 +61,34 @@ def test_tab_moves_to_the_next_rooms_control(admin_rooms_page: AdminRoomsPage, i
 
     # Then
     assert_focused(controls[index + 1])
+
+
+@pytest.mark.regression
+def test_shift_tab_moves_from_add_to_available_to(admin_rooms_page: AdminRoomsPage) -> None:
+    """
+    Test that Shift+Tab moves from Add room back to the Available to date
+    """
+
+    # When
+    admin_rooms_page.add_button.focus()
+    admin_rooms_page.page.keyboard.press("Shift+Tab")
+
+    # Then
+    assert_focused(admin_rooms_page.form.available_to_input)
+
+
+@pytest.mark.regression
+def test_tab_moves_from_add_to_the_date_filter(admin_rooms_page: AdminRoomsPage) -> None:
+    """
+    Test that Tab moves from Add room to the date filter's Check-in
+    """
+
+    # When
+    admin_rooms_page.add_button.focus()
+    admin_rooms_page.page.keyboard.press("Tab")
+
+    # Then
+    assert_focused(admin_rooms_page.date_filter.checkin_input)
 
 
 @pytest.mark.regression
@@ -102,15 +130,15 @@ def test_shift_tab_moves_from_delete_to_edit(
     ("start", "end"),
     [
         pytest.param(0, 1, id="price-to-accessible", marks=MACOS_WEBKIT_TAB_FOCUS),
-        pytest.param(2, 3, id="last-amenity-to-save", marks=MACOS_WEBKIT_TAB_FOCUS),
-        pytest.param(3, 4, id="save-to-cancel", marks=MACOS_WEBKIT_TAB_FOCUS),
+        pytest.param(2, 3, id="last-amenity-to-available-from"),
+        pytest.param(4, 5, id="save-to-cancel", marks=MACOS_WEBKIT_TAB_FOCUS),
     ],
 )
 def test_tab_moves_to_the_next_edit_dialog_control(
     api_room: RoomResponse, admin_rooms_page: AdminRoomsPage, start: int, end: int
 ) -> None:
     """
-    Test that Tab reaches the edit dialog checkboxes and buttons in order
+    Test that Tab reaches the edit dialog checkboxes, dates and buttons in order
     """
 
     # Given
@@ -120,6 +148,7 @@ def test_tab_moves_to_the_next_edit_dialog_control(
         dialog.price_input,
         dialog.accessible_checkbox,
         dialog.get_amenity_checkbox(Amenity.SEA_VIEW),
+        dialog.available_from_input,
         dialog.save_button,
         dialog.cancel_button,
     ]

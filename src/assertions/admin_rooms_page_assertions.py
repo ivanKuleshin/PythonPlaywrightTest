@@ -49,6 +49,7 @@ class AdminRoomsPageAssertions(RoomsPageAssertions):
         expect(self.rooms_page.form.number_input).to_be_editable()
         expect(self.rooms_page.add_button).to_be_visible()
         expect(self.rooms_page.add_button).to_be_enabled()
+        expect(self.rooms_page.date_filter.filter_button).to_be_enabled()
         expect(self.rooms_page.table_headers).to_have_text(TABLE_HEADERS)
 
     def has_empty_form(self) -> None:
@@ -70,6 +71,9 @@ class AdminRoomsPageAssertions(RoomsPageAssertions):
         expect(form.description_input).to_be_editable()
         expect(form.max_guests_input).to_be_visible()
         expect(form.max_guests_input).to_be_editable()
+
+        expect(form.available_from_input).to_be_editable()
+        expect(form.available_to_input).to_be_editable()
 
         # exactly these amenities, all enabled
         expect(form.amenity_checkboxes).to_have_count(len(Amenity))

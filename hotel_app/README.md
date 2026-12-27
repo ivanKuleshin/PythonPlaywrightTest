@@ -119,13 +119,22 @@ in `localStorage`.
 ### Rooms page
 
 - "Add room" form: Number, Type, Price, Accessible, Description (textarea), Max guests (number,
-  default 2), Amenities (fieldset with one checkbox per amenity), "Add room" button. Messages:
+  default 2), Amenities (fieldset with one checkbox per amenity), Available from, Available to (date inputs, empty
+  by default), "Add room" button. Messages:
   page-level `role="status"` ("Room 101 added", "Room 101 deleted", "Room 101 updated") and
   `role="alert"`, both outside any dialog.
 - Table columns: Number, Type, Price, Accessible, Max guests, Amenities (comma-separated, "—" when
   none), Actions. Actions: "Edit", then "Delete". With no rooms the table shows one row "No rooms yet".
+- Date filter (all staff), between the messages and the table: `<form aria-label="Filter by date">` with Check-in
+  and Check-out (date inputs, empty by default), "Filter" and "Show all". "Filter" keeps the rooms that
+  `GET /api/availability` returns for those dates, so the rules are the public search's (see "Business rules");
+  the table keeps its order. With none left it shows one row "No rooms available for these dates". Bad or missing
+  dates show the error in the page `role="alert"` and leave the table as it was. The filter stays on after adding,
+  editing and deleting rooms; "Show all" or a reload removes it. The last filter action wins over a slower
+  reload that started before it. The buttons stay enabled and keep the focus.
 - "Delete" asks a browser confirm dialog ("Delete room <number>?"); dismissing it does nothing. After
-  a delete, focus moves to the Number field of the add form; after a saved edit, to the Edit button of that row.
+  a delete, focus moves to the Number field of the add form; after a saved edit, to the Edit button of that row
+  (to the Number field when the date filter no longer shows the room).
 - "Add room" and "Save" are disabled while their request runs, so a double click sends one request.
 - Validation errors read "<Field>: <message>" (for example "Price: Input should be greater than 0"), joined
   with "; ". The same format is used on the Bookings and Users pages.
@@ -239,9 +248,9 @@ in `localStorage`.
 | PUT    | `/api/rooms/{id}`          | admin | Update a room                                        |
 | DELETE | `/api/rooms/{id}`          | admin | Delete a room (409 if it has bookings)               |
 | GET    | `/api/bookings?room_id=`   | staff | List bookings, optionally filtered by room           |
-| POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap); the response has a `reference` |
+| POST   | `/api/bookings`            | –    | Create a booking (409 if dates overlap or are outside the room's window); the response has a `reference` |
 | GET    | `/api/bookings/{id}`       | staff | Get one booking (404 if missing)                    |
-| PUT    | `/api/bookings/{id}`       | staff | Replace a booking (404 booking/room, 409 if dates overlap another booking) |
+| PUT    | `/api/bookings/{id}`       | staff | Replace a booking (404 booking/room, 409 if dates overlap another booking or new dates are outside the room's window) |
 | DELETE | `/api/bookings/{id}`       | staff | Delete a booking                                     |
 | GET    | `/api/users`               | admin | List users (never includes passwords)               |
 | POST   | `/api/users`               | admin | Create a user (201; 409 on duplicate username)      |
@@ -262,10 +271,17 @@ Auth column: `staff` means admin or receptionist, `any` means any signed-in user
 - Room description: optional, up to 500 characters (default empty). Max guests: integer 1-6 (default 2).
 - Room amenities: optional list (default empty) of Wi-Fi, TV, Balcony, Minibar, Sea view; unknown or repeated values return 422. Returned in that fixed order.
 - Price: integer from 1 to 10,000.
+- Availability window: optional `available_from` and `available_to` dates (default `null`, no limit; each side can be
+  set alone). A stay fits when check-in is on or after `available_from` and check-out is on or before `available_to`.
+  With both set, `available_to` must be after `available_from` (422 "Available to: Value error, must be after Available
+  from" on the page). A `PUT` without them clears them. Past dates are allowed. Availability search and the Rooms date
+  filter leave out rooms the stay does not fit; a new booking answers 409 "room is not available for these dates".
+  Editing a booking applies the rule only when its room or dates change, and changing a window does not touch
+  existing bookings.
 - Guest name: 2–60 characters.
 - Booking reference: `HD-` + 6 uppercase letters or digits, generated on create, unique, kept when
   the booking is edited. Total price = nights × room price.
-- Availability: a room is free when no booking overlaps [checkin, checkout); `guests` keeps rooms
+- Availability: a room is free when the stay fits its availability window and no booking overlaps [checkin, checkout); `guests` keeps rooms
   with `max_guests >= guests` (1-6); `type` must be a room type; checkout must be after checkin.
 - Check-in must not be before today (the server's local date): availability search and new bookings
   answer 422 "checkin must not be in the past". Editing a booking applies the rule only when

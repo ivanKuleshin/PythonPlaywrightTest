@@ -13,3 +13,5 @@ class CreateRoomRequest(BaseModel):
     description: str = ""
     max_guests: int = 2
     amenities: list[str] = []
+    available_from: str | None = None
+    available_to: str | None = None

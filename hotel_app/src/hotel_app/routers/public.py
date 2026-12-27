@@ -38,6 +38,7 @@ def availability(
             room
             for room in store.rooms.values()
             if room.id not in busy
+            and store.is_within_window(room, checkin, checkout)
             and (type is None or room.type == type)
             and (guests is None or room.max_guests >= guests)
         ]

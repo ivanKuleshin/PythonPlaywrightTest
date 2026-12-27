@@ -1,7 +1,9 @@
 """Page object for the Hotel app rooms page (/admin/rooms)."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, Response
 
+from api.constants.endpoints import Endpoints
+from pages.components.room_date_filter import RoomDateFilter
 from pages.components.room_form import RoomFormFields
 from pages.models.room_model import RoomRowModel
 from pages.private.private_page import PrivatePage
@@ -29,10 +31,17 @@ class RoomsPage(PrivatePage):
         self.error: Locator = page.locator("//p[@id='error']")
         self.status: Locator = page.get_by_role("status")
 
+        self.date_filter: RoomDateFilter = RoomDateFilter(
+            page.get_by_role("form", name="Filter by date")
+        )
+
         # rooms table
         self.table: Locator = page.get_by_role("table")
         self.table_headers: Locator = self.table.get_by_role("columnheader")
         self.empty_cell: Locator = self.table.get_by_role("cell", name="No rooms yet", exact=True)
+        self.unavailable_cell: Locator = self.table.get_by_role(
+            "cell", name="No rooms available for these dates", exact=True
+        )
         self.rows: Locator = self.table.get_by_role("row")
         # rows with cells, so not the header row; drawn only after the page knows the role
         self.body_rows: Locator = self.rows.filter(has=page.get_by_role("cell"))
@@ -45,6 +54,22 @@ class RoomsPage(PrivatePage):
         """
 
         self.page.goto(f"{self.PATH}?{query}" if query else self.PATH)
+
+    def filter_by_dates(self, checkin: str, checkout: str) -> None:
+        """
+        Fill in the date filter, click "Filter" and wait for the availability response
+        """
+
+        self.date_filter.fill(checkin, checkout)
+        with self.page.expect_response(self._is_availability_response):
+            self.date_filter.filter_button.click()
+
+    def show_all_rooms(self) -> None:
+        """
+        Click "Show all" to remove the date filter
+        """
+
+        self.date_filter.show_all_button.click()
 
     # getters
 
@@ -81,6 +106,10 @@ class RoomsPage(PrivatePage):
 
     def _get_table_headers(self) -> list[str]:
         return self.table_headers.all_inner_texts()
+
+    @staticmethod
+    def _is_availability_response(response: Response) -> bool:
+        return Endpoints.AVAILABILITY in response.url and response.request.method == "GET"
 
     @staticmethod
     def _to_model(headers: list[str], row: Locator) -> RoomRowModel:

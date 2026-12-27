@@ -11,6 +11,7 @@ class EditBookingDialog:
 
     def __init__(self, page: Page) -> None:
         self.root: Locator = page.get_by_role("dialog", name="Edit booking")
+        self.room_select: Locator = self.root.get_by_label("Room")
         self.guest_input: Locator = self.root.get_by_label("Guest name")
         self.checkin_input: Locator = self.root.get_by_label("Check-in")
         self.checkout_input: Locator = self.root.get_by_label("Check-out")
