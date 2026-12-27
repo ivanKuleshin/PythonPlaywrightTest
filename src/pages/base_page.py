@@ -1,6 +1,8 @@
 """Base class of all page objects."""
 
-from playwright.sync_api import Page
+from typing import cast
+
+from playwright.sync_api import Page, ViewportSize
 
 
 class BasePage:
@@ -30,6 +32,28 @@ class BasePage:
         self.page.reload()
 
     # getters
+
+    def get_viewport_width(self) -> int:
+        """
+        Return the width of the browser viewport (the device screen on a mobile run)
+        """
+
+        size: ViewportSize = cast(ViewportSize, self.page.viewport_size)
+        return size["width"]
+
+    def get_layout_width(self) -> int:
+        """
+        Return the width the page is laid out in
+        """
+
+        return self.page.evaluate("document.documentElement.clientWidth")
+
+    def get_content_width(self) -> int:
+        """
+        Return the width of the page content; wider than the layout means sideways scrolling
+        """
+
+        return self.page.evaluate("document.documentElement.scrollWidth")
 
     def get_script_cookies(self) -> str:
         """

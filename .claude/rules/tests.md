@@ -149,6 +149,7 @@ Mistakes that pass on a fast machine and fail on a slow one. Check each when you
 ## Browsers
 
 - Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
+- Every test also runs on the emulated phones (`--device`, see Mobile emulation in `AGENTS.md`). Never branch on the device in a test; put a layout difference in the page object. Add a new page to `tests/ui/test_layout.py`.
 - Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Prefer fixing cross-browser failures. A documented known failure may instead use a strict, browser-specific `xfail`, so it still runs and an unexpected pass is noticed.
 - Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `../../src/api/constants/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The existing markers use `assert_focused` for this distinction and apply only to macOS WebKit.
 

@@ -39,6 +39,7 @@ th, td { border-color: var(--border); }
 [role="alert"] { color: var(--error); }
 [role="status"] { color: var(--success); }
 
-.header-actions { display: flex; gap: 0.5rem; }
+.header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#current-user { min-width: 0; overflow-wrap: anywhere; }
 dialog, .card { border-color: var(--border); background: var(--bg); color: var(--text); }
 nav a { color: inherit; }

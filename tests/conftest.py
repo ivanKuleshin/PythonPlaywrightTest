@@ -16,6 +16,13 @@ _LAYER_MARKERS: tuple[str, ...] = ("api", "ui", "e2e")
 _DEFAULT_HTML: str = "resources/reports/pytest-report.html"
 _DEFAULT_OUTPUT: str = "resources/playwright-results"
 
+# The emulated devices (`--device`) and the browsers each one runs on. Without `--device` the run
+# is desktop. Android ships no Safari engine, so Pixel 7 has no WebKit run.
+_DEVICE_BROWSERS: dict[str, tuple[str, ...]] = {
+    "Pixel 7": ("chromium",),
+    "iPhone 15": ("chromium", "webkit"),
+}
+
 # Runs once when pytest loads this file; applies to every expect(...) in the session.
 expect.set_options(timeout=settings.expect_timeout_ms)
 
@@ -29,7 +36,11 @@ def pytest_configure(config: pytest.Config) -> None:
     from the test's folder. Without this, a run from the IDE writes a stray `tests/resources/`.
     A path given on the command line (`--html`, `--output`) is kept, so parallel CI jobs can
     write to separate folders; only the default values are moved.
+
+    Also stop a run with a device and browser that we do not support.
     """
+
+    _check_device(config)
 
     resources: Path = config.rootpath / "resources"
     if config.option.htmlpath and str(config.option.htmlpath) == _DEFAULT_HTML:
@@ -75,3 +86,19 @@ def new_context(new_context: CreateContextCallback) -> CreateContextCallback:
         return context
 
     return _new_context
+
+
+def _check_device(config: pytest.Config) -> None:
+    device: str | None = config.getoption("--device")
+    if device is None:
+        return
+    if device not in _DEVICE_BROWSERS:
+        supported: str = ", ".join(f'"{name}"' for name in _DEVICE_BROWSERS)
+        raise pytest.UsageError(f'Unsupported --device "{device}". Use one of: {supported}.')
+    # pytest-playwright ignores the device's own browser: without --browser it is Chromium
+    for browser in config.getoption("--browser") or ["chromium"]:
+        if browser not in _DEVICE_BROWSERS[device]:
+            allowed: str = " or ".join(_DEVICE_BROWSERS[device])
+            raise pytest.UsageError(
+                f'--device "{device}" does not support --browser {browser}. Use {allowed}.'
+            )

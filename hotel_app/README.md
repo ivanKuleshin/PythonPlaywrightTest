@@ -94,6 +94,10 @@ Open <http://127.0.0.1:8765>. Interactive API docs are at <http://127.0.0.1:8765
 | `/about`       | Public. Hotel description, image, Facilities cards, FAQ accordion, link "Contact us" |
 | `/contact`     | Public. Address, phone, email and the "Send a message" form |
 
+Every page works on phones (from 360px wide) and desktops: pages have a viewport meta tag, never scroll
+sideways, and on narrow or touch screens controls are at least 44px high. Each data table sits in a
+`<div class="table-scroll">` that scrolls sideways on its own; the navigation is never collapsed.
+
 Every page has a header with the page title, a main navigation (`<nav aria-label="Main">`, the
 current page's link has `aria-current="page"`) and a theme switcher (`#theme-toggle`) that cycles
 **Auto → Light → Dark**. Auto follows the browser's light/dark setting; the choice is saved

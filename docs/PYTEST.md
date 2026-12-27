@@ -96,12 +96,21 @@ uv add --dev pytest-html
 uv run pytest --browser firefox                        # chromium (default), firefox, or webkit
 uv run pytest --browser chromium --browser webkit      # run the same tests on several browsers
 uv run pytest --browser-channel chrome                 # use installed Chrome or Edge
-uv run pytest --device "iPhone 13"                     # emulate a device
+uv run pytest --device "iPhone 15"                     # emulate a device
 uv run pytest --slowmo 500                             # wait 500 ms after each Playwright action
 uv run pytest --base-url http://127.0.0.1:8765         # relative page.goto("/admin") uses this base
 ```
 
 - `--browser` can be repeated to run every test once per browser.
+- `--device` takes a name from Playwright's device list and sets the viewport, scale, touch, user
+  agent and `is_mobile`. It does not choose the browser, so pass `--browser` too. This project
+  supports these mobile runs (see "Mobile emulation" in `../AGENTS.md`):
+
+```sh
+uv run pytest --browser chromium --device "Pixel 7"     # or: make test-pixel
+uv run pytest --browser webkit --device "iPhone 15"     # or: make test-iphone
+uv run pytest --browser chromium --device "iPhone 15"   # or: make test-iphone-chromium
+```
 - Options set on the command line only apply to the default `browser`,
   `context`, and `page` fixtures. Browsers created in code with
   `browser.new_context()` ignore them.

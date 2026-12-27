@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hotel app - Rooms</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
     <link rel="stylesheet" href="/static/style.css" />
@@ -48,19 +49,21 @@
       </div>
     </form>
 
-    <table id="rooms">
-      <thead>
-        <tr>
-          <th>Number</th>
-          <th>Type</th>
-          <th>Price</th>
-          <th>Accessible</th>
-          <th>Max guests</th>
-          <th>Amenities</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+    <div class="table-scroll">
+      <table id="rooms">
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Type</th>
+            <th>Price</th>
+            <th>Accessible</th>
+            <th>Max guests</th>
+            <th>Amenities</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
     <script>
       const AMENITIES = ["Wi-Fi", "TV", "Balcony", "Minibar", "Sea view"];

@@ -1,9 +1,13 @@
-body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; overflow-wrap: break-word; }
 h1 { margin-bottom: 1rem; }
-form { display: grid; gap: 0.75rem; max-width: 22rem; margin-bottom: 1.5rem; }
-label { display: grid; gap: 0.25rem; }
+/* minmax(0, ...) and min-width: 0 let fields shrink to fit a narrow screen. */
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; max-width: 22rem; margin-bottom: 1.5rem; }
+fieldset { min-width: 0; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
 label.inline { display: flex; align-items: center; gap: 0.5rem; }
 input, select, button { padding: 0.4rem; font: inherit; }
+input, select, textarea { min-width: 0; max-width: 100%; }
 button { cursor: pointer; }
 table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
 th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
@@ -19,8 +23,38 @@ nav a { text-decoration: none; }
 nav a[aria-current="page"] { font-weight: 600; text-decoration: underline; }
 
 /* Shared components for the feature pages. */
-dialog { border: 1px solid; border-radius: 0.5rem; padding: 1.25rem; max-width: 26rem; }
+dialog { border: 1px solid; border-radius: 0.5rem; padding: 1.25rem; max-width: min(26rem, calc(100% - 4rem)); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
-.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
-.card { border: 1px solid; border-radius: 0.5rem; padding: 1rem; }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); }
+.card { border: 1px solid; border-radius: 0.5rem; padding: 1rem; min-width: 0; }
 .forbidden { text-align: center; padding: 3rem 1rem; }
+
+/* Narrow screens. The viewport meta tag on every page makes these widths real on phones. */
+@media (max-width: 40rem) {
+  body { margin-top: 1rem; margin-bottom: 1rem; }
+  nav { flex-basis: 100%; }
+  .header-actions { align-items: center; }
+}
+
+/* Tables keep their table layout (and roles) and scroll sideways inside their wrapper. */
+@media (max-width: 54rem) {
+  .table-scroll { overflow-x: auto; }
+  .table-scroll th, .table-scroll td { white-space: nowrap; }
+  /* A centered "No ... yet" row could sit outside the visible part of a wide table. */
+  .table-scroll td.empty { text-align: left !important; }
+}
+
+/* Phones and touch screens: controls at least 44px high. */
+@media (max-width: 40rem), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, button { box-sizing: border-box; min-height: 2.75rem; }
+  button { min-width: 2.75rem; }
+  /* WebKit ignores min-height on a select with a custom border (an invalid field). */
+  select { height: 2.75rem; }
+  input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
+  label.inline { min-height: 2.75rem; }
+  /* :not([hidden]) keeps display from revealing a hidden link. */
+  nav a:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; }
+  main a, address a { display: inline-block; min-width: 2.75rem; padding: 0.625rem 0; }
+  .card a + a { margin-left: 1rem; }
+  summary { padding: 0.8rem 0; }
+}

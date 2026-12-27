@@ -3,5 +3,5 @@
 .card ul { padding-left: 1.2rem; }
 #search-form { max-width: 30rem; }
 #book-form { max-width: 22rem; }
-dl.summary { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; }
+dl.summary { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.4rem 1rem; }
 dl.summary dd { margin: 0; }

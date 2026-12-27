@@ -19,7 +19,7 @@ __pycache__/
 /tests/.env
 /.deprecated/tests/.env
 /.deprecated/resources/
-/resources/reports/pytest-report.html
+/resources/reports/
 /resources/browserstates/
 /resources/run-hotel-app/
 /resources/playwright-results/

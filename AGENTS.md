@@ -70,11 +70,12 @@
   │       ├── rooms_page/          # Room tests
   │       ├── users_page/          # Users page tests
   │       ├── test_info_pages.py   # Tests covering About and Contact
+  │       ├── test_layout.py       # No sideways scrolling on any page
   │       ├── test_staff_header.py # Staff navigation tests
   │       └── test_theme.py        # Theme switcher tests
   ├── conftest.py                  # Registers the fixture modules (pytest_plugins)
   ├── activate.sh                  # Required framework setup
-  ├── Makefile                     # Check and fix commands
+  ├── Makefile                     # Setup, app, test and check commands
   ├── pyproject.toml               # Framework dependencies and tool configuration
   └── uv.lock                      # Locked framework dependencies
   ```
@@ -109,6 +110,10 @@ It must be sourced, not run with `sh`, because it uses `return` and activates th
 
 Requires `uv` to be installed.
 
+`make setup` is the shortcut for everything: framework and app dependencies plus both browsers. It
+does not activate `.venv`, which `make` targets and `uv run` do not need. Use `activate.sh` when you
+want an activated shell or only one browser.
+
 ## Tests and linting
 
 `make` or `make check` runs these checks; `make fix` applies formatting and auto-fixable lint changes (see `docs/MAKE.md`). Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
@@ -120,6 +125,9 @@ uv run pip-audit
 env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's own dependencies
 ```
 
+`make app-start` and `make app-stop` control the app. `make test`, `make test-webkit` and the mobile
+targets run the tests, `make test-all` runs all of them, and `ARGS` passes extra pytest options.
+
 Run `uv run pytest` from the repository root. Browsers run headless by default; add `--headed` to watch them. For parallel runs use `uv run pytest -n auto`; `--dist=loadfile` keeps each file on one worker. See `docs/PYTEST.md` and `docs/PLAYWRIGHT.md`.
 
 `pytest_configure` in `tests/conftest.py` anchors report and output paths to the root `resources/`, including when pytest runs from an IDE.
@@ -130,18 +138,43 @@ Run `uv run pytest` from the repository root. Browsers run headless by default; 
 - On failure, traces and screenshots go to `resources/playwright-results/` (git-ignored, one folder per test). Never commit generated reports or test results.
 - Ruff bans `time.sleep` (rule `TID251`).
 
+## Mobile emulation
+
+Mobile runs use the `--device` option of pytest-playwright. It sets the screen size, scale, touch,
+user agent and `is_mobile` (the page is laid out like on a phone) for every browser session. It is
+emulation in a desktop browser, not a real phone.
+
+| Target | Options |
+| --- | --- |
+| Desktop (default) | `--browser chromium` or `--browser webkit` |
+| Android | `--browser chromium --device "Pixel 7"` |
+| iPhone, Safari's engine | `--browser webkit --device "iPhone 15"` |
+| iPhone screen on Chromium | `--browser chromium --device "iPhone 15"` |
+
+- Always pass `--browser`: `--device` does not choose it (the default is Chromium, also for iPhone).
+- `tests/conftest.py` stops the run for other devices and for Pixel 7 on WebKit.
+- `make test-pixel`, `make test-iphone` and `make test-iphone-chromium` run the three mobile targets;
+  `make test-all` runs them and both desktop browsers (see `docs/MAKE.md`).
+- Every test runs on every target. Do not branch on the device inside a test.
+- Test ids name the browser, not the device.
+- `tests/ui/test_layout.py` checks that no page scrolls sideways; add new pages to it.
+- To add or change a device, update `_DEVICE_BROWSERS` in `tests/conftest.py`, the `device` options
+  (and the browser check) in `.github/workflows/ci.yml`, the `Makefile` targets and the docs.
+
 ## GitHub Actions CI
 
 `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main`, or manually from the **Actions** tab. Its jobs run in order; each requires the previous one to pass:
 
 1. Build the Hotel app's wheel and source package.
 2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
-3. One `ui` job starts one app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. The run writes one HTML report and one folder for failure artifacts.
+3. One `ui` job starts one app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. The `device` input
+   (`desktop` by default, `Pixel 7` or `iPhone 15`) emulates a phone; pushes and pull requests are
+   desktop Chromium. The first job fails at once for Pixel 7 with WebKit. The run writes one HTML report and one folder for failure artifacts.
 
 **Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and a run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
 
 - CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
-- Locally: run `source activate.sh webkit` before `uv run pytest --browser webkit`; both default to Chromium when the browser is omitted.
+- Locally: install WebKit with `make setup` or `source activate.sh webkit`, then run `make test-webkit` or `uv run pytest --browser webkit`. The default browser is Chromium.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
 - `src/api/constants/known_issues.py` defines strict `xfail` markers for the observed macOS WebKit Tab and

@@ -14,7 +14,23 @@ make          # same as `make check` (the default task)
 make check    # run all static checks; stops at the first failure
 make fix      # apply formatting and auto-fixable lint changes
 make -n check # dry run: print the commands without running them
+
+make setup    # install dependencies and both browsers
+make app-start # start the Hotel app
+make app-stop  # stop it
+
+# Test runs (run `make setup` once and start the app first)
+make test                  # desktop Chromium
+make test-webkit           # desktop WebKit
+make test-pixel            # Pixel 7 on Chromium
+make test-iphone           # iPhone 15 on WebKit
+make test-iphone-chromium  # iPhone 15 on Chromium
+make test-all              # all five runs; stops at the first failed run
+make test ARGS="-m smoke"  # extra pytest options
 ```
+
+Each test run writes `resources/reports/<target>.html` and keeps failure files in
+`resources/playwright-results/<target>/`.
 
 `make` ships with the Xcode command-line tools on macOS (`xcode-select --install`).
 
@@ -22,7 +38,7 @@ make -n check # dry run: print the commands without running them
 
 ```make
 .DEFAULT_GOAL := check
-.PHONY: check fix
+.PHONY: check fix  # plus the other targets
 
 check:
 	uv run ruff format --check .

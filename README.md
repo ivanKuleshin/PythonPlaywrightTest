@@ -63,13 +63,25 @@ uv run python .claude/skills/run-hotel-app/driver.py start   # http://127.0.0.1:
 uv run pytest        # framework tests
 ```
 
+The same with `make` (see [docs/MAKE.md](docs/MAKE.md)):
+
+```sh
+make setup       # install dependencies and both browsers
+make app-start   # start the Hotel app
+make test-all    # desktop Chromium and WebKit, Pixel 7, iPhone 15 (WebKit and Chromium)
+make app-stop    # stop the app
+```
+
 ## CI and browsers
 
 GitHub Actions builds the app, runs static checks, then runs the UI tests in parallel with one HTML
 report. The `empty_state` tests run alongside the others because they isolate the room list in their
 browser page. Every test runs on **one browser per run**: Chromium by default, or
 WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, run
-`source activate.sh webkit` and add `--browser webkit` to pytest.
+`make test-webkit`.
+
+Tests can also emulate phones (Pixel 7 on Chromium, iPhone 15 on WebKit or Chromium) with
+`--device`, locally or in a manual CI run. See "Mobile emulation" in [AGENTS.md](AGENTS.md).
 
 ```mermaid
 flowchart LR
