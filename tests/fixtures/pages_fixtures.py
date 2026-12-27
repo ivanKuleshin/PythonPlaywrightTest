@@ -1,6 +1,6 @@
 """Fixtures that open pages and sign in."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 import pytest
 from playwright.sync_api import APIRequestContext, BrowserContext, Page, expect
@@ -33,8 +33,11 @@ def login_page(open_login_page: OpenLoginPage) -> LoginPage:
 
 @pytest.fixture
 def open_login_page(
-    page: Page, new_context: CreateContextCallback, api_request: APIRequestContext
-) -> Iterator[OpenLoginPage]:
+    request: pytest.FixtureRequest,
+    page: Page,
+    new_context: CreateContextCallback,
+    api_request: APIRequestContext,
+) -> OpenLoginPage:
     """
     Open the login page and verify it is ready. After the test, sign out every session used.
 
@@ -42,11 +45,10 @@ def open_login_page(
     `new_session=False` uses the test's own tab, the same one as `page`.
     """
 
-    opened: list[BrowserContext] = []
-
     def _open(new_session: bool = True) -> LoginPage:
         main_page: Page = new_context().new_page() if new_session else page
-        opened.append(main_page.context)
+        # one finalizer per session: if one sign-out fails, the others still run
+        request.addfinalizer(lambda: _sign_out(main_page.context, api_request))
 
         session_page: LoginPage = LoginPage(main_page)
         session_page.open()
@@ -54,10 +56,7 @@ def open_login_page(
 
         return session_page
 
-    yield _open
-
-    for context in opened:
-        _sign_out(context, api_request)
+    return _open
 
 
 @pytest.fixture
