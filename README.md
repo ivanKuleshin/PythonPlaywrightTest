@@ -54,7 +54,7 @@ Fixtures prepare test data and clean it up; the app is accessed only over HTTP.
 ```sh
 source activate.sh   # framework: install dependencies, activate the environment, install the browser
 # For WebKit instead: source activate.sh webkit
-make                 # static checks (ruff, pip-audit for the framework and the app)
+make                 # static checks (ruff, test layers, pip-audit for the framework and the app)
 
 # The tests need a running Hotel app (a separate project with its own .venv):
 env -u VIRTUAL_ENV uv sync --directory hotel_app
