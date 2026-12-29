@@ -121,7 +121,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     # The official image already has the browsers and their system libraries. Its version must
-    # match playwright in uv.lock. To upgrade, change the tag and digest.
+    # match playwright in uv.lock (checked by `make check`). To upgrade, change the tag and digest.
     container:
       image: mcr.microsoft.com/playwright/python:v1.65.2-noble@sha256:38dd67fc654b56b3cba611e4c8eb71cd33750e1cd29eea2a5dc00b484817a75f
       # User 1001 owns the runner's workspace. The other two flags are Playwright's advice.

@@ -119,12 +119,15 @@ want an activated shell or only one browser.
 
 `make` or `make check` runs these checks; `make fix` applies formatting and auto-fixable lint changes (see `docs/MAKE.md`).
 `scripts/check_test_layers.py` fails on raw selectors and raw HTTP calls in `tests/` (it matches
-method names; `page.route` mocks are allowed). Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
+method names; `page.route` mocks are allowed).
+`scripts/check_playwright_image.py` fails when the Playwright Docker image in `ci.yml` and
+`playwright` in `uv.lock` have different versions. Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
 
 ```sh
 uv run ruff format --check .
 uv run ruff check .
 uv run python scripts/check_test_layers.py
+uv run python scripts/check_playwright_image.py
 uv run pip-audit
 env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's own dependencies
 ```
