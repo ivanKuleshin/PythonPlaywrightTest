@@ -119,12 +119,15 @@ want an activated shell or only one browser.
 
 `make` or `make check` runs these checks; `make fix` applies formatting and auto-fixable lint changes (see `docs/MAKE.md`).
 `scripts/check_test_layers.py` fails on raw selectors and raw HTTP calls in `tests/` (it matches
-method names; `page.route` mocks are allowed). Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
+method names; `page.route` mocks are allowed).
+`scripts/check_playwright_image.py` fails when the Playwright Docker image in `ci.yml` and
+`playwright` in `uv.lock` have different versions. Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
 
 ```sh
 uv run ruff format --check .
 uv run ruff check .
 uv run python scripts/check_test_layers.py
+uv run python scripts/check_playwright_image.py
 uv run pip-audit
 env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit   # the Hotel app's own dependencies
 ```
@@ -177,7 +180,7 @@ emulation in a desktop browser, not a real phone.
 
 **Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and each pytest run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
 
-- CI: pushes and pull requests test both browsers; a manual run tests both unless one is picked. The `ui` job passes `matrix.browser` to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and installs only that browser. The browser comes through an env var, never inline in the script.
+- CI: pushes and pull requests test both browsers; a manual run tests both unless one is picked. The `ui` job passes `matrix.browser` to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and uses only that browser. The browser comes through an env var, never inline in the script.
 - Locally: install WebKit with `make setup` or `source activate.sh webkit`, then run `make test-webkit` or `uv run pytest --browser webkit`. The default browser is Chromium.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
@@ -189,6 +192,11 @@ emulation in a desktop browser, not a real phone.
 - These markers check the selected browser and rely on the one-browser-per-run rule. macOS
   keyboard settings can affect Tab behavior, so an `XPASS` may reflect a settings difference
   rather than an app fix.
+
+The `ui` job runs inside the official Playwright image
+(`mcr.microsoft.com/playwright/python:v<version>-noble`, pinned by digest), which already has the
+browsers and their system libraries. uv still installs the pinned Python and the locked packages.
+To upgrade Playwright, change `pyproject.toml`, `uv.lock` and the image tag and digest together.
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 
