@@ -1,7 +1,5 @@
 """Steps that remove contact messages after a test."""
 
-import contextlib
-
 from playwright.sync_api import APIRequestContext
 
 from api.clients.contact.delete_contact_message_client import DeleteContactMessageClient
@@ -34,12 +32,17 @@ class ContactSteps:
 
         if not self._sender_names:
             return
+
         messages: list[ContactMessageResponse] = GetContactMessagesClient(
             self._request
         ).get_contact_messages(self._token)
+
         for message in messages:
             if message.name in self._sender_names:
-                with contextlib.suppress(NotFound):
+                try:
                     DeleteContactMessageClient(self._request).delete_contact_message(
-                        message.id, self._token
+                        message.id,
+                        self._token,
                     )
+                except NotFound:
+                    continue
