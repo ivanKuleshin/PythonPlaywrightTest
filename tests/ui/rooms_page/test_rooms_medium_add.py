@@ -253,6 +253,8 @@ def test_double_click_adds_one_room(
         )
     ):
         admin_rooms_page.add_button.dblclick()
+    # The request event can come before the route handler; this check gives the handler time to run.
+    expect(admin_rooms_page.add_button).to_be_disabled()
     pending.pop(0).continue_()
 
     # Then
