@@ -74,14 +74,25 @@ make app-stop    # stop the app
 
 ## CI and browsers
 
-GitHub Actions builds the app, runs static checks, then runs the UI tests in parallel with one HTML
-report. The `empty_state` tests run alongside the others because they isolate the room list in their
-browser page. Every test runs on **one browser per run**: Chromium by default, or
-WebKit (Safari's engine) when you start the workflow by hand and pick it. Locally, run
-`make test-webkit`.
+GitHub Actions builds the app, runs static checks, then runs the UI tests in parallel with an HTML
+report per browser. The `empty_state` tests run alongside the others because they isolate the room list in their
+browser page. Every test runs on **Chromium and WebKit** (Safari's engine), in two parallel
+jobs. Locally, the default is Chromium; run `make test-webkit` for WebKit.
 
-Tests can also emulate phones (Pixel 7 on Chromium, iPhone 15 on WebKit or Chromium) with
-`--device`, locally or in a manual CI run. See "Mobile emulation" in [AGENTS.md](AGENTS.md).
+A manual CI run lets you pick the browser (`all` by default, `chromium` or `webkit`) and the
+device.
+
+Supported browsers and devices (phones are emulated in a desktop browser, not real devices):
+
+| Target | Browser | CI run | Local command |
+| --- | --- | --- | --- |
+| Desktop | Chromium | push, pull request, manual | `make test` |
+| Desktop | WebKit | push, pull request, manual | `make test-webkit` |
+| Pixel 7 (Android) | Chromium | manual only | `make test-pixel` |
+| iPhone 15 | WebKit | manual only | `make test-iphone` |
+| iPhone 15 screen | Chromium | manual only | `make test-iphone-chromium` |
+
+Firefox is not supported. See "Mobile emulation" in [AGENTS.md](AGENTS.md).
 
 ![Diagram of the GitHub Actions build, static checks, and UI test jobs](docs/images/ci-workflow.jpg)
 

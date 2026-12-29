@@ -163,7 +163,7 @@ emulation in a desktop browser, not a real phone.
 - Test ids name the browser, not the device.
 - `tests/ui/test_layout.py` checks that no page scrolls sideways; add new pages to it.
 - To add or change a device, update `_DEVICE_BROWSERS` in `tests/conftest.py`, the `device` options
-  (and the browser check) in `.github/workflows/ci.yml`, the `Makefile` targets and the docs.
+  (and the browser check and matrix `exclude`) in `.github/workflows/ci.yml`, the `Makefile` targets and the docs.
 
 ## GitHub Actions CI
 
@@ -171,13 +171,13 @@ emulation in a desktop browser, not a real phone.
 
 1. Build the Hotel app's wheel and source package.
 2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
-3. One `ui` job starts one app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. The browser is the `browser` input of the manual workflow run (`chromium` by default, or `webkit`) and applies to every UI test; no test is tied to one browser. The `device` input
+3. The `ui` job is a matrix: one copy for Chromium and one for WebKit. The `browser` input of a manual run (`all` by default, `chromium` or `webkit`) can limit it to one copy. Each starts its own app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. `fail-fast` is off, so both copies finish; no test is tied to one browser. The `device` input
    (`desktop` by default, `Pixel 7` or `iPhone 15`) emulates a phone; pushes and pull requests are
-   desktop Chromium. The first job fails at once for Pixel 7 with WebKit. The run writes one HTML report and one folder for failure artifacts.
+   desktop. A Pixel 7 run has only the Chromium copy, and the first job fails at once for Pixel 7 with `webkit`. Each copy writes its own HTML report and failure artifacts.
 
-**Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and a run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
+**Cross-browser strategy.** We support Chromium (default) and WebKit (Safari's engine). Every test runs on every supported browser, and each pytest run uses exactly one browser. Known browser-specific failures may be documented as strict expected failures until fixed.
 
-- CI: the manual run has a `browser` input (`chromium` or `webkit`). The `ui` job passes it to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and installs only that browser. Pushes and pull requests use Chromium. The browser comes through an env var, never inline in the script.
+- CI: pushes and pull requests test both browsers; a manual run tests both unless one is picked. The `ui` job passes `matrix.browser` to `source activate.sh "$BROWSER"` and to pytest as `--browser "$BROWSER"`, and installs only that browser. The browser comes through an env var, never inline in the script.
 - Locally: install WebKit with `make setup` or `source activate.sh webkit`, then run `make test-webkit` or `uv run pytest --browser webkit`. The default browser is Chromium.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
@@ -192,7 +192,7 @@ emulation in a desktop browser, not a real phone.
 
 Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencies. GitHub can still update the runner image; dependency audits and zizmor's online checks can change over time.
 
-The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
+Each UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts, with the browser name as a suffix, when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
 
 ## Diagrams
 
@@ -212,6 +212,7 @@ frames **CI workflow** (`docs/images/ci-workflow.jpg`) and **TAF architecture**
 
 ## Repository conventions
 
+- Never add an AI coding agent signature to commit messages, pull request titles or descriptions: no `Co-Authored-By` trailer for an agent and no "Generated with ..." line. This overrides the agent tool's default attribution.
 - By design, use the project's subagents in `.claude/agents/` for daily work: `ui-automation-test-writer` to automate test cases, `ui-automation-test-reviewer` to review tests and page objects.
 - File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data_builders/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.public.login_page import LoginPage`, not `from src....`.

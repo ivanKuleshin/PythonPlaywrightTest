@@ -1,6 +1,6 @@
 name: CI
 
-run-name: CI (${{ inputs.browser || 'chromium' }}, ${{ inputs.device || 'desktop' }})
+run-name: CI (${{ inputs.browser || 'all' }}, ${{ inputs.device || 'desktop' }})
 
 on:
   push:
@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       browser:
-        description: Browser for all UI tests
+        description: Browser for the UI tests
         type: choice
-        options: [chromium, webkit]
-        default: chromium
+        options: [all, chromium, webkit]
+        default: all
       device:
         description: Emulated device for all UI tests
         type: choice
@@ -24,7 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The inputs keep different manual runs from cancelling each other. They are empty on push and PR.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.browser }}-${{ inputs.device }}
   cancel-in-progress: true
 
 env:
@@ -40,11 +41,11 @@ jobs:
       # First step of the first job, so a wrong choice fails at once.
       - name: Check browser and device
         env:
-          BROWSER: ${{ inputs.browser || 'chromium' }}
+          BROWSER: ${{ inputs.browser || 'all' }}
           DEVICE: ${{ inputs.device || 'desktop' }}
         run: |
-          if [ "$DEVICE" = "Pixel 7" ] && [ "$BROWSER" != chromium ]; then
-            echo "::error::Pixel 7 (Android) runs on chromium only. Pick chromium or another device."
+          if [ "$DEVICE" = "Pixel 7" ] && [ "$BROWSER" = webkit ]; then
+            echo "::error::Pixel 7 (Android) runs on chromium only. Pick chromium, all or another device."
             exit 1
           fi
 
@@ -115,13 +116,22 @@ jobs:
           "$RUNNER_TEMP/zizmor" --strict-collection --format=github .github
 
   ui:
-    name: UI tests
+    name: UI tests (${{ matrix.browser }})
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false # let both browsers finish
+      matrix:
+        browser: [chromium, webkit]
+        exclude:
+          # A manual run can pick one browser; pushes and pull requests have no input.
+          - browser: ${{ inputs.browser == 'chromium' && 'webkit' || 'none' }}
+          - browser: ${{ inputs.browser == 'webkit' && 'chromium' || 'none' }}
+          # Pixel 7 runs on Chromium only.
+          - browser: ${{ inputs.device == 'Pixel 7' && 'webkit' || 'none' }}
     env:
-      # Pushes and pull requests have no input, so they use Chromium.
-      BROWSER: ${{ inputs.browser || 'chromium' }}
+      BROWSER: ${{ matrix.browser }}
       DEVICE: ${{ inputs.device || 'desktop' }}
     steps:
       - name: Check out repository
@@ -164,7 +174,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hotel-app-logs
+          name: hotel-app-logs-${{ matrix.browser }}
           path: resources/run-hotel-app/*.log
           if-no-files-found: ignore
           retention-days: 7
@@ -173,7 +183,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pytest-html-report
+          name: pytest-html-report-${{ matrix.browser }}
           path: resources/reports/pytest-report.html
           if-no-files-found: ignore
           retention-days: 7
@@ -182,7 +192,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-test-artifacts
+          name: playwright-test-artifacts-${{ matrix.browser }}
           path: resources/playwright-results/
           if-no-files-found: ignore
           retention-days: 7
