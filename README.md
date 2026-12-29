@@ -83,12 +83,7 @@ WebKit (Safari's engine) when you start the workflow by hand and pick it. Locall
 Tests can also emulate phones (Pixel 7 on Chromium, iPhone 15 on WebKit or Chromium) with
 `--device`, locally or in a manual CI run. See "Mobile emulation" in [AGENTS.md](AGENTS.md).
 
-```mermaid
-flowchart LR
-    Build["Build Hotel app"] --> Checks["Run static checks"]
-    Checks --> UI["Run UI tests in parallel, including empty-state tests"]
-    UI --> Artifacts["Upload the report, logs, and failure artifacts"]
-```
+![Diagram of the GitHub Actions build, static checks, and UI test jobs](docs/images/ci-workflow.jpg)
 
 Project structure, setup details, CI, test commands and conventions are in
 [AGENTS.md](AGENTS.md). Learning materials and command references: [docs/](docs/).

@@ -190,6 +190,16 @@ Jobs use `ubuntu-24.04`, pinned tool and action versions, and locked dependencie
 
 The UI job uploads separate `hotel-app-logs`, `pytest-html-report` and `playwright-test-artifacts` artifacts when those files exist. Playwright artifacts contain failure traces and screenshots. Artifacts may contain test data and are kept for seven days. Workflow rules: `.claude/rules/ci.md`.
 
+## Diagrams
+
+The source of the diagrams is the [Miro board](https://miro.com/app/board/uXjVEBVDzcI=/), with the
+frames **CI workflow** (`docs/images/ci-workflow.jpg`) and **TAF architecture**
+(`docs/images/taf-architecture.jpg`).
+
+- When a change makes a diagram outdated, update its frame on the board. Do not remove the image or
+  replace it with another diagram (for example Mermaid).
+- Then ask the user to export the frame from Miro and replace the image file.
+
 ## Locators
 
 - Order of preference: `page.get_by_role(...)`, `page.get_by_label(...)`, `page.get_by_test_id(...)`, then XPath (`page.locator("//...")`) when none of those identifies the element.
