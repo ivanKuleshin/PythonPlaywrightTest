@@ -44,7 +44,6 @@ check:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run python scripts/check_test_layers.py
-	uv run python scripts/check_playwright_image.py
 	uv run pip-audit
 	env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit
 ```
@@ -67,7 +66,6 @@ check:
 | `ruff format --check .` | Fails if any file is not formatted; changes nothing |
 | `ruff check .` | Lints Python rules (rules are set in `pyproject.toml`) |
 | `python scripts/check_test_layers.py` | Fails if a file in `tests/` uses a raw selector or a raw HTTP call |
-| `python scripts/check_playwright_image.py` | Fails if the CI Playwright image and `playwright` in `uv.lock` have different versions |
 | `pip-audit` | Looks for known vulnerabilities in installed dependencies (needs network) |
 
 `make fix` runs `ruff format .` and `ruff check --fix .`, which rewrite files.

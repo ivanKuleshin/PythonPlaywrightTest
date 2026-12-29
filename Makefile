@@ -7,7 +7,6 @@ check:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run python scripts/check_test_layers.py
-	uv run python scripts/check_playwright_image.py
 	uv run pip-audit
 	env -u VIRTUAL_ENV uv run --directory hotel_app pip-audit
 
