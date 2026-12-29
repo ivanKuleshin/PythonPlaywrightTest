@@ -120,6 +120,15 @@ jobs:
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The official image already has the browsers and their system libraries. Its version must
+    # match playwright in uv.lock (checked by `make check`). To upgrade, change the tag and digest.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.65.2-noble@sha256:38dd67fc654b56b3cba611e4c8eb71cd33750e1cd29eea2a5dc00b484817a75f
+      # User 1001 owns the runner's workspace. The other two flags are Playwright's advice.
+      options: --user 1001 --init --ipc=host
+    defaults:
+      run:
+        shell: bash # containers default to sh, which has no `source`
     strategy:
       fail-fast: false # let both browsers finish
       matrix:
@@ -146,9 +155,8 @@ jobs:
           python-version: "3.14.6"
 
       - name: Set up framework
-        run: |
-          source activate.sh "$BROWSER"
-          uv run playwright install --with-deps "$BROWSER"
+        # The image has the browser, so `playwright install` downloads nothing.
+        run: source activate.sh "$BROWSER"
 
       - name: Set up Hotel app
         run: env -u VIRTUAL_ENV uv sync --directory hotel_app --locked

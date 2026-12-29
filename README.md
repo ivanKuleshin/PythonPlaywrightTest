@@ -77,7 +77,7 @@ make app-stop    # stop the app
 GitHub Actions builds the app, runs static checks, then runs the UI tests in parallel with an HTML
 report per browser. The `empty_state` tests run alongside the others because they isolate the room list in their
 browser page. Every test runs on **Chromium and WebKit** (Safari's engine), in two parallel
-jobs. Locally, the default is Chromium; run `make test-webkit` for WebKit.
+jobs, inside the official Playwright Docker image. Locally, the default is Chromium; run `make test-webkit` for WebKit.
 
 A manual CI run lets you pick the browser (`all` by default, `chromium` or `webkit`) and the
 device.
