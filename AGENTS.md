@@ -100,15 +100,16 @@
 Before running tests or static checks, and again after changing dependencies or the Playwright version, run this from the repository root:
 
 ```sh
-source activate.sh          # Chromium (default)
-source activate.sh webkit   # WebKit instead
+source activate.sh               # Chromium (default)
+source activate.sh webkit        # WebKit instead
+source activate.sh --no-browser  # Static checks only; skip browser installation
 ```
 
 It must be sourced, not run with `sh`, because it uses `return` and activates the current shell. It stops at the first failure:
 
 1. `uv sync --all-extras --all-groups` installs framework dependencies, including dev tools, into the root `.venv`. Install the Hotel app separately with `env -u VIRTUAL_ENV uv sync --directory hotel_app`.
 2. Activates `.venv`; it fails if `.venv/bin/activate` is missing.
-3. `playwright install` installs the selected browser for the pinned Playwright version. Supported arguments are `chromium` and `webkit`; an omitted argument selects Chromium. Re-run setup after a Playwright upgrade.
+3. `playwright install` installs the selected browser for the pinned Playwright version. Supported browser arguments are `chromium` and `webkit`; an omitted argument selects Chromium. `--no-browser` skips this step without changing any installed browsers. Re-run browser setup after a Playwright upgrade.
 
 Requires `uv` to be installed.
 
@@ -174,7 +175,7 @@ emulation in a desktop browser, not a real phone.
 `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main`, or manually from the **Actions** tab. Its jobs run in order; each requires the previous one to pass:
 
 1. Build the Hotel app's wheel and source package.
-2. Run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
+2. Set up the framework without downloading browsers, then run `make check`, actionlint (workflow correctness) and zizmor (workflow security).
 3. The `ui` job is a matrix: one copy for Chromium and one for WebKit. The `browser` input of a manual run (`all` by default, `chromium` or `webkit`) can limit it to one copy. Each starts its own app and runs `smoke or regression` with `-n auto`, including the `empty_state` tests. `fail-fast` is off, so both copies finish; no test is tied to one browser. The `device` input
    (`desktop` by default, `Pixel 7` or `iPhone 15`) emulates a phone; pushes and pull requests are
    desktop. A Pixel 7 run has only the Chromium copy, and the first job fails at once for Pixel 7 with `webkit`. Each copy writes its own HTML report and failure artifacts.

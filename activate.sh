@@ -1,10 +1,10 @@
 #!/bin/sh
 
-# Validate before syncing so a typo cannot install the wrong browser.
+# Validate before syncing so a typo cannot start an install.
 case "${1:-chromium}" in
-    chromium|webkit) ;;
+    chromium|webkit|--no-browser) ;;
     *)
-        printf 'Unsupported browser: %s. Use chromium or webkit.\n' "$1" >&2
+        printf 'Unsupported setup option: %s. Use chromium, webkit, or --no-browser.\n' "$1" >&2
         return 1
         ;;
 esac
@@ -19,7 +19,9 @@ if [ ! -f .venv/bin/activate ]; then
     return 1
 fi
 
-. ./.venv/bin/activate
+. ./.venv/bin/activate || return $?
 
 # Download the selected browser build for this Playwright version. Re-run after an upgrade.
-playwright install "${1:-chromium}" || return $?
+if [ "${1:-chromium}" != "--no-browser" ]; then
+    playwright install "${1:-chromium}" || return $?
+fi
