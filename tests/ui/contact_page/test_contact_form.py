@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from api.steps.contact_steps_api import ContactStepsApi
 from assertions.contact_page_assertions import ContactPageAssertions
@@ -18,18 +18,6 @@ from constants.contact_constants import (
 from data_builders.ui.contact_builder_ui import ContactBuilderUi
 from pages.models.contact_form_model import ContactForm
 from pages.public.contact_page import ContactPage
-
-
-@pytest.fixture
-def contact_page(page: Page) -> ContactPage:
-    """
-    Open the contact page
-    """
-
-    contact_page: ContactPage = ContactPage(page)
-    contact_page.open()
-    expect(contact_page.send_button).to_be_enabled()
-    return contact_page
 
 
 @pytest.mark.smoke

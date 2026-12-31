@@ -3,7 +3,7 @@
 from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from assertions.home_page_assertions import HomePageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
@@ -30,14 +30,10 @@ def test_signed_in_user_sees_logout_and_rooms_on_home_page(
 
 
 @pytest.mark.smoke
-def test_signed_out_visitor_sees_sign_in_on_home_page(page: Page) -> None:
+def test_signed_out_visitor_sees_sign_in_on_home_page(home_page: HomePage) -> None:
     """
     Test that a signed-out visitor sees only "Sign-in" on the home page
     """
-
-    # When
-    home_page: HomePage = HomePage(page)
-    home_page.open()
 
     # Then
     HomePageAssertions(home_page).is_ready()
@@ -61,14 +57,10 @@ def test_staff_home_link_opens_the_public_home_page(api_admin_rooms_page: AdminR
 
 
 @pytest.mark.smoke
-def test_search_on_home_page_shows_the_number_of_available_rooms(page: Page) -> None:
+def test_search_on_home_page_shows_the_number_of_available_rooms(home_page: HomePage) -> None:
     """
     Test that "Search" on the home page shows how many rooms are available
     """
-
-    # Given
-    home_page: HomePage = HomePage(page)
-    home_page.open()
 
     # When
     home_page.search()

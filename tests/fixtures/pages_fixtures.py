@@ -9,6 +9,7 @@ from pytest_playwright.pytest_playwright import CreateContextCallback
 from api.clients.auth_client import AuthClient
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
+from assertions.home_page_assertions import HomePageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from config import settings
@@ -17,6 +18,9 @@ from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.admin_users_page import AdminUsersPage
 from pages.private.bookings_page import BookingsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
+from pages.public.about_page import AboutPage
+from pages.public.contact_page import ContactPage
+from pages.public.home_page import HomePage
 from pages.public.login_page import LoginPage
 
 type OpenLoginPage = Callable[..., LoginPage]
@@ -148,6 +152,45 @@ def api_admin_users_page(api_admin_rooms_page: AdminRoomsPage) -> AdminUsersPage
     users_page: AdminUsersPage = AdminUsersPage(api_admin_rooms_page.page)
     AdminUsersPageAssertions(users_page).is_ready()
     return users_page
+
+
+# --- Public pages ---
+
+
+@pytest.fixture
+def home_page(page: Page) -> HomePage:
+    """
+    Open the home page and verify it is ready
+    """
+
+    home_page: HomePage = HomePage(page)
+    home_page.open()
+    HomePageAssertions(home_page).is_ready()
+    return home_page
+
+
+@pytest.fixture
+def about_page(page: Page) -> AboutPage:
+    """
+    Open the about page
+    """
+
+    about_page: AboutPage = AboutPage(page)
+    about_page.open()
+    expect(about_page.heading).to_be_visible()
+    return about_page
+
+
+@pytest.fixture
+def contact_page(page: Page) -> ContactPage:
+    """
+    Open the contact page
+    """
+
+    contact_page: ContactPage = ContactPage(page)
+    contact_page.open()
+    expect(contact_page.send_button).to_be_enabled()
+    return contact_page
 
 
 def _sign_in_via_api(

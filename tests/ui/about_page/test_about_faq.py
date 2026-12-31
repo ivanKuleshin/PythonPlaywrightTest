@@ -1,7 +1,7 @@
 """UI tests for the FAQ and the contact link on the About page."""
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from config import settings
 from pages.public.about_page import AboutPage
@@ -10,18 +10,6 @@ from pages.public.contact_page import ContactPage
 _FAQ_QUESTION: str = "Is parking available?"
 _OTHER_QUESTION: str = "Are pets allowed?"
 _FAQ_COUNT: int = 5
-
-
-@pytest.fixture
-def about_page(page: Page) -> AboutPage:
-    """
-    Open the about page
-    """
-
-    about_page: AboutPage = AboutPage(page)
-    about_page.open()
-    expect(about_page.heading).to_be_visible()
-    return about_page
 
 
 @pytest.mark.regression

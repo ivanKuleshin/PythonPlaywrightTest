@@ -1,25 +1,13 @@
 """UI tests for the theme switcher in the page header."""
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 
 from pages.public.home_page import HomePage
 
 _AUTO: str = "Theme: Auto"
 _LIGHT: str = "Theme: Light"
 _DARK: str = "Theme: Dark"
-
-
-@pytest.fixture
-def home_page(page: Page) -> HomePage:
-    """
-    Open the home page with the default theme
-    """
-
-    home_page: HomePage = HomePage(page)
-    home_page.open()
-    expect(home_page.header.theme_toggle).to_have_text(_AUTO)
-    return home_page
 
 
 @pytest.mark.regression
