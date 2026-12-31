@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 from playwright.sync_api import APIRequestContext, expect
 
-from api.clients.bookings.delete_booking_client import DeleteBookingClient
+from api.clients.booking_client import BookingClient
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
@@ -329,7 +329,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
 
     # When
     api_admin_rooms_page.delete_room(api_room.number, expected_status=409)
-    DeleteBookingClient(api_request).delete_booking(api_booking.id, auth_token)
+    BookingClient(api_request).delete_booking(api_booking.id, auth_token)
     api_admin_rooms_page.delete_room(api_room.number)
 
     # Then

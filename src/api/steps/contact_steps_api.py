@@ -2,8 +2,7 @@
 
 from playwright.sync_api import APIRequestContext
 
-from api.clients.contact.delete_contact_message_client import DeleteContactMessageClient
-from api.clients.contact.get_contact_messages_client import GetContactMessagesClient
+from api.clients.contact_client import ContactClient
 from api.constants.exceptions import NotFound
 from api.models.responses.contact_message_response import ContactMessageResponse
 
@@ -33,14 +32,14 @@ class ContactStepsApi:
         if not self._sender_names:
             return
 
-        messages: list[ContactMessageResponse] = GetContactMessagesClient(
-            self._request
-        ).get_contact_messages(self._token)
+        messages: list[ContactMessageResponse] = ContactClient(self._request).get_contact_messages(
+            self._token
+        )
 
         for message in messages:
             if message.name in self._sender_names:
                 try:
-                    DeleteContactMessageClient(self._request).delete_contact_message(
+                    ContactClient(self._request).delete_contact_message(
                         message.id,
                         self._token,
                     )

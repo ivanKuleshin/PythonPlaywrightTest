@@ -6,8 +6,7 @@ import pytest
 from playwright.sync_api import APIRequestContext, BrowserContext, Page, expect
 from pytest_playwright.pytest_playwright import CreateContextCallback
 
-from api.clients.auth.login_client import LoginClient
-from api.clients.auth.logout_client import LogoutClient
+from api.clients.auth_client import AuthClient
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from assertions.login_page_assertions import LoginPageAssertions
@@ -161,7 +160,7 @@ def _sign_in_via_api(
     # registered first, so a sign-in that fails halfway is still cleaned up
     request.addfinalizer(lambda: _sign_out_via_api(page.context, api_request))
     # context.request shares cookies with the browser, so the app's `token` cookie lands there
-    LoginClient(page.context.request).login(username, password)
+    AuthClient(page.context.request).login(username, password)
 
 
 def _sign_out_via_api(context: BrowserContext, api_request: APIRequestContext) -> None:
@@ -169,4 +168,4 @@ def _sign_out_via_api(context: BrowserContext, api_request: APIRequestContext) -
     # A test that clicked "Log out" has no cookie left, so nothing is sent.
     for cookie in context.cookies(settings.base_url):
         if cookie["name"] == "token":
-            LogoutClient(api_request).logout(cookie["value"])
+            AuthClient(api_request).logout(cookie["value"])

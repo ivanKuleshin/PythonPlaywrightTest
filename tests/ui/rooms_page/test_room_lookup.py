@@ -3,7 +3,7 @@
 import pytest
 from playwright.sync_api import APIRequestContext, Page, Response, expect
 
-from api.clients.rooms.get_room_by_number_client import GetRoomByNumberClient
+from api.clients.room_client import RoomClient
 from api.models.responses.room_response import RoomResponse
 from pages.public.room_details_page import RoomDetailsPage
 
@@ -21,7 +21,7 @@ def test_public_room_page_accepts_number_in_another_case(
 
     # When
     response: Response | None = room_details_page.open_room(api_room.number.swapcase())
-    found: RoomResponse = GetRoomByNumberClient(api_request).get_room(api_room.number.swapcase())
+    found: RoomResponse = RoomClient(api_request).get_room_by_number(api_room.number.swapcase())
 
     # Then
     assert response is not None

@@ -6,8 +6,7 @@ from dataclasses import replace
 import pytest
 from playwright.sync_api import APIRequestContext, Playwright
 
-from api.clients.auth.login_client import LoginClient
-from api.clients.auth.logout_client import LogoutClient
+from api.clients.auth_client import AuthClient
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
@@ -33,7 +32,7 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
     request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
         token: str = (
-            LoginClient(request).login(settings.admin_username, settings.admin_password).token
+            AuthClient(request).login(settings.admin_username, settings.admin_password).token
         )
     finally:
         request.dispose()
@@ -42,7 +41,7 @@ def auth_token(playwright: Playwright) -> Iterator[str]:
 
     logout_request: APIRequestContext = playwright.request.new_context(base_url=settings.base_url)
     try:
-        LogoutClient(logout_request).logout(token)
+        AuthClient(logout_request).logout(token)
     finally:
         logout_request.dispose()
 

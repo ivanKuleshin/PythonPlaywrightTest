@@ -43,7 +43,7 @@
   ├── src/                         # Framework code
   │   ├── config.py                # Framework settings
   │   ├── api/
-  │   │   ├── clients/             # Base client and one client per endpoint, in domain folders
+  │   │   ├── clients/             # Base client and one client per business area
   │   │   ├── constants/           # endpoints.py and exceptions.py
   │   │   ├── steps/               # API steps that create test data and clean it up
   │   │   └── models/
@@ -82,14 +82,14 @@
   ```
 
 - API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, `api_fixtures.py` for every API fixture (context, token, steps and preconditions) and `pages_fixtures.py` for fixtures that open pages (the `_fixtures` suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. A fixture used by one test file stays in that file. To create or clean up data inside a test, use the steps fixtures (`room_steps_api`, `booking_steps_api`, `user_steps_api`, `contact_steps_api`; classes in `src/api/steps/`, see `.claude/rules/tests.md`, Steps). Generated `resources/` subfolders may not exist until they are used.
-- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, one per business area, such as `RoomClient`) are a facade: a test calls `RoomClient(request).create_room(room, token)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one method per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
   - Test models (`UserModel`) are in `src/models/`: dataclasses that describe neither the API nor the UI, only what a test needs to know.
   - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`RoomBuilder` calls it `build_request()`; `build_form()` returns the UI model). Spec limits and invalid values are named constants there too.
   - Dependency direction: `data_builders/` imports the model folders; `api/` may use the builders (the steps in `api/steps/` do); `pages/` and `assertions/` never import `data_builders/`. Tests, fixtures and steps use the builders. Steps create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
-- API exceptions live in `src/api/constants/exceptions.py`. Request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Name request models after the client action, for example `from api.models.requests.create_room_request import CreateRoomRequest`. Response names describe the returned data, for example `RoomResponse`.
+- API exceptions live in `src/api/constants/exceptions.py`. Request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Name request models after the client method, for example `from api.models.requests.create_room_request import CreateRoomRequest`. Response names describe the returned data, for example `RoomResponse`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.
 - `.deprecated/tests/.env` holds the legacy `MY_TOKEN`; `login_state.json` holds browser login state. Both are git-ignored. Never commit or print secrets.
 - `pyproject.toml` is the configuration and build source of truth. Python 3.14 is also pinned in `.python-version`. Its old `[project.scripts]` entry and `uv_build` layout settings no longer match the code; ask before changing them.

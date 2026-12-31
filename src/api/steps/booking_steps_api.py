@@ -2,8 +2,7 @@
 
 from playwright.sync_api import APIRequestContext
 
-from api.clients.bookings.cancel_booking_client import CancelBookingClient
-from api.clients.bookings.create_booking_client import CreateBookingClient
+from api.clients.booking_client import BookingClient
 from api.models.requests.create_booking_request import CreateBookingRequest
 from api.models.responses.booking_response import BookingResponse
 from data_builders.booking_builder import BookingBuilder
@@ -24,7 +23,7 @@ class BookingStepsApi:
         Create the given booking, or book the room for the default dates
         """
 
-        return CreateBookingClient(self._request).create_booking(
+        return BookingClient(self._request).create_booking(
             booking or BookingBuilder(room_id).build()
         )
 
@@ -33,4 +32,4 @@ class BookingStepsApi:
         Cancel the booking as its guest
         """
 
-        CancelBookingClient(self._request).cancel_booking(reference)
+        BookingClient(self._request).cancel_booking(reference)

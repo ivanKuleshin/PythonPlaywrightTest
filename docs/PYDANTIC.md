@@ -59,7 +59,7 @@ class Room(BaseModel):
   a confusing `KeyError`.
 - The models are written by hand from `hotel_app/README.md`, never imported from `hotel_app`.
 
-## Example: `src/api/clients/auth/login_client.py`
+## Example: `src/api/clients/auth_client.py`
 
 ```python
 body: LoginRequest = LoginRequest(username=username, password=password)

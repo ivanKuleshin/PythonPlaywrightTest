@@ -7,7 +7,7 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import APIRequestContext, Frame, Page, Route, expect
 
-from api.clients.rooms.get_rooms_client import GetRoomsClient
+from api.clients.room_client import RoomClient
 from api.constants.endpoints import Endpoints
 from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
 from api.models.responses.booking_response import BookingResponse
@@ -51,7 +51,7 @@ def isolate_room_list(
         # Read the live list only after the test registers a room number.
         owned_rooms: list[RoomResponse] = []
         if room_steps_api.room_numbers:
-            all_rooms: list[RoomResponse] = GetRoomsClient(api_request).get_rooms()
+            all_rooms: list[RoomResponse] = RoomClient(api_request).get_rooms()
             owned_rooms = [room for room in all_rooms if room.number in room_steps_api.room_numbers]
 
         if owned_rooms:

@@ -4,11 +4,8 @@ import contextlib
 
 from playwright.sync_api import APIRequestContext
 
-from api.clients.bookings.delete_booking_client import DeleteBookingClient
-from api.clients.bookings.get_bookings_client import GetBookingsClient
-from api.clients.rooms.create_room_client import CreateRoomClient
-from api.clients.rooms.delete_room_client import DeleteRoomClient
-from api.clients.rooms.get_room_by_number_client import GetRoomByNumberClient
+from api.clients.booking_client import BookingClient
+from api.clients.room_client import RoomClient
 from api.constants.exceptions import NotFound, ValidationFailed
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
@@ -41,7 +38,7 @@ class RoomStepsApi:
         An admin page that is already open does not show the new room until it is reloaded.
         """
 
-        created: RoomResponse = CreateRoomClient(self._request).create_room(
+        created: RoomResponse = RoomClient(self._request).create_room(
             room or RoomBuilder().build_request(), self._token
         )
         self.track_room(created.number)
@@ -62,15 +59,15 @@ class RoomStepsApi:
         for number in self._room_numbers:
             # the test may have deleted the room, or typed a number the app rejects with 422
             with contextlib.suppress(NotFound, ValidationFailed):
-                room: RoomResponse = GetRoomByNumberClient(self._request).get_room(number)
+                room: RoomResponse = RoomClient(self._request).get_room_by_number(number)
                 self._delete_bookings(room.id)
-                DeleteRoomClient(self._request).delete_room(room.id, self._token)
+                RoomClient(self._request).delete_room(room.id, self._token)
 
     def _delete_bookings(self, room_id: int) -> None:
         # a room with bookings answers 409, so they go first
-        bookings: list[BookingResponse] = GetBookingsClient(self._request).get_bookings(
+        bookings: list[BookingResponse] = BookingClient(self._request).get_bookings(
             room_id, self._token
         )
         for booking in bookings:
             with contextlib.suppress(NotFound):
-                DeleteBookingClient(self._request).delete_booking(booking.id, self._token)
+                BookingClient(self._request).delete_booking(booking.id, self._token)
