@@ -121,7 +121,7 @@ def test_edit_to_existing_room_number_is_rejected(
 
 ## Waiting
 
-- Use web-first assertions for page state: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout. Room row checks are an exception: after waiting for the row, they compare an actual and an expected `RoomRowModel` once. Wait for an update to finish before calling them.
+- Use web-first assertions for page state: `expect(locator).to_have_text(...)`, `expect(page).to_have_url(...)`. They retry until the timeout. The shared room-row assertion waits for exact values in their cells, then reads the row once and compares the actual and expected `RoomRowModel`.
 - Never use `time.sleep`, `page.wait_for_timeout` or `wait_for_load_state("networkidle")`. Ruff bans `time.sleep`; the other two are banned by this rule.
 - Default timeouts are short (actions 10 s, `expect` 5 s, set in `src/config.py`). Do not raise them inside a test. To test slow responses, start the app with `HOTEL_LATENCY_MS`.
 
@@ -136,8 +136,8 @@ Mistakes that pass on a fast machine and fail on a slow one. Check each when you
   expect(rooms_page.get_row(number)).to_have_count(1)
   assert rooms_page.get_row_model(number) == expected
 
-  # Right: wait (with retries) for the new values, then read.
-  expect(row.filter(has_text="$260")).to_have_count(1)
+  # Right: wait (with retries) for the new price in its cell, then read.
+  expect(rooms_page.get_room_cell(number, RoomColumn.PRICE)).to_have_text(expected.price)
   assert rooms_page.get_row_model(number) == expected
   ```
 

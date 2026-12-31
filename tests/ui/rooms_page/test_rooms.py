@@ -280,6 +280,28 @@ def test_saved_edit_updates_the_row(
     rooms.has_room_row(RoomRowBuilderUi(changed).build())
 
 
+@pytest.mark.regression
+def test_saved_accessibility_edit_updates_the_row(
+    api_detailed_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
+) -> None:
+    """
+    Test that the row reflects an Accessible-only edit after the update message
+    """
+
+    # Given
+    rooms_page: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
+    original: RoomForm = RoomBuilderUi.from_room(api_detailed_room).build()
+    rooms_page.has_room_row(RoomRowBuilderUi(original).build())
+    changed: RoomForm = RoomBuilderUi.from_room(api_detailed_room).with_accessible(False).build()
+
+    # When
+    api_admin_rooms_page.edit_room(api_detailed_room.number, changed)
+
+    # Then
+    rooms_page.has_status(MESSAGE_ROOM_UPDATED.format(number=api_detailed_room.number))
+    rooms_page.has_room_row(RoomRowBuilderUi(changed).build())
+
+
 @pytest.mark.smoke
 def test_delete_room(api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage) -> None:
     """

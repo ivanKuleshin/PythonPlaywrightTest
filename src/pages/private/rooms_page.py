@@ -5,7 +5,7 @@ from playwright.sync_api import Locator, Page, Response
 from api.constants.endpoints import Endpoints
 from pages.components.room_date_filter import RoomDateFilter
 from pages.components.room_form import RoomFormFields
-from pages.models.room_model import RoomRowModel
+from pages.models.room_model import RoomColumn, RoomRowModel
 from pages.private.private_page import PrivatePage
 
 
@@ -88,6 +88,14 @@ class RoomsPage(PrivatePage):
         """
 
         return self.get_row(number).get_by_role("cell")
+
+    def get_room_cell(self, number: str, column: RoomColumn) -> Locator:
+        """
+        Return the cell for this room and column, using the displayed header order
+        """
+
+        column_index: int = self._get_table_headers().index(column.value)
+        return self.get_row_cells(number).nth(column_index)
 
     def get_row_model(self, number: str) -> RoomRowModel:
         """

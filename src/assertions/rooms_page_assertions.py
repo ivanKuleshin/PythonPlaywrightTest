@@ -3,7 +3,7 @@
 from playwright.sync_api import Locator, expect
 
 from assertions.header_assertions import HeaderAssertions
-from pages.models.room_model import RoomRowModel
+from pages.models.room_model import RoomColumn, RoomRowModel
 from pages.private.rooms_page import RoomsPage
 
 # the header row plus one data row (the empty-state row or a single room)
@@ -20,7 +20,7 @@ class RoomsPageAssertions:
 
     def has_header(self) -> None:
         """
-        Check the heading, the Home link, the theme toggle and the Log out button
+        Check the heading, the Home link, the theme toggle and the Log-out button
         """
 
         header: HeaderAssertions = HeaderAssertions(self.rooms_page.header)
@@ -80,14 +80,21 @@ class RoomsPageAssertions:
 
     def _has_row_model(self, expected: RoomRowModel) -> None:
         """
-        Wait for all new values before reading the row.
-
-        The old row can still be shown while the table reloads after a save,
-        so check each value with web-first assertions and retries.
+        Wait for the editable table values before reading the row once
         """
+
         row: Locator = self.rooms_page.get_row(expected.number)
         expect(row).to_have_count(1)
-        for text in (expected.type, expected.price, expected.max_guests, expected.amenities):
-            expect(row.filter(has_text=text)).to_have_count(1)
+        # The old row can still be shown while the table reloads after a save.
+        expected_cells: tuple[tuple[RoomColumn, str], ...] = (
+            (RoomColumn.TYPE, expected.type),
+            (RoomColumn.PRICE, expected.price),
+            (RoomColumn.ACCESSIBLE, expected.accessible.value),
+            (RoomColumn.MAX_GUESTS, expected.max_guests),
+            (RoomColumn.AMENITIES, expected.amenities),
+        )
+        for column, text in expected_cells:
+            cell: Locator = self.rooms_page.get_room_cell(expected.number, column)
+            expect(cell, f"Room {expected.number}: {column.value}").to_have_text(text)
         actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
         assert actual == expected, f"Expected room row {expected!r}, got {actual!r}"

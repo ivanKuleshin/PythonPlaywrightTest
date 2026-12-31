@@ -7,7 +7,7 @@ paths:
 
 - One class per page (per role when the page differs by role), in `src/assertions/<page>_assertions.py` (`RoomsPageAssertions`). It takes the page object in `__init__` and normally checks it with web-first `expect(...)`.
 - **Compare models for structured page data.** Build the expected model independently with a test data builder, read the actual model through the page object, and compare the two in an assertion. Do not convert a row or another structured component into a raw list of strings for `to_have_text(...)`. For collections, use lists of models rather than lists of raw cell texts. Never build the expected model from the page being checked.
-- Before reading an actual model, wait for the relevant operation and page elements to be ready. A model read is a snapshot: a direct comparison does not retry if the page is still updating. Use locators and Playwright assertions for waiting and checking element state.
+- **Before reading a model after a UI change, wait for the expected new value in the specific element or cell with a web-first assertion.** The wait must not pass against the old UI. A success message or API response can confirm the save, but not that the new value is displayed. Read and compare the model after that wait: a model read is a snapshot, and the comparison does not retry.
 
   Example anti-pattern for a room row: building an unstructured list to check its cell texts:
 
