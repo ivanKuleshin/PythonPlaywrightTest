@@ -531,7 +531,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Suite      | smoke (steps 1 and 4), regression (steps 2 and 3) |
 | Source     | README (public header); decision after the former suspected defects |
 | Technique  | State transition |
-| Automation | Automated for the Home page (`tests/ui/home_page/test_home.py`: `test_signed_in_user_sees_logout_and_rooms_on_home_page`, `test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header`, `test_rooms_page_redirects_after_logout_on_home_page`, `test_signed_out_visitor_sees_sign_in_on_home_page`) and for the About and Contact pages (`tests/ui/test_info_pages.py`, cases `about` and `contact`: step 1 by `test_signed_in_user_sees_logout_and_rooms_on_info_page`, step 2 by `test_logout_on_info_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_rooms_page_redirects_after_logout_on_info_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_info_page`) |
+| Automation | Automated for the Home page (`tests/ui/home_page/test_home.py`: `test_signed_in_user_sees_logout_and_rooms_on_home_page` and `test_signed_out_visitor_sees_sign_in_on_home_page`; `tests/ui/login_page/test_logout.py`: `test_logout_on_home_page_keeps_the_page_and_restores_the_signed_out_header`, `test_rooms_page_redirects_after_logout_on_home_page`) and for the About and Contact pages (`tests/ui/test_info_pages.py`, cases `about` and `contact`: step 1 by `test_signed_in_user_sees_logout_and_rooms_on_info_page`, step 2 by `test_logout.py`, `test_logout_on_info_page_keeps_the_page_and_restores_the_signed_out_header`, step 3 by `test_logout.py`, `test_rooms_page_redirects_after_logout_on_info_page`, step 4 by `test_signed_out_visitor_sees_sign_in_on_info_page`) |
 
 ### Preconditions
 
@@ -759,7 +759,7 @@ The theme button on the Sign in page is covered in [`theme-TC.md`](theme-TC.md) 
 | Priority   | High          |
 | Suite      | regression    |
 | Source     | README (admin-only page); Observed (sign-in return and page text) |
-| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by row `users` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_is_denied_the_users_page`, step 3 by `test_receptionist_goes_back_to_rooms_from_access_denied` |
+| Automation | Automated (`tests/ui/login_page/test_login_receptionist.py`): step 1 by row `users` of `test_signed_out_visitor_of_a_staff_page_is_sent_to_login`, step 2 by `test_receptionist_is_denied_the_users_page`, step 3 by `test_receptionist_goes_back_to_rooms_from_access_denied` (`tests/ui/users_page/test_users.py`) |
 | Fault injection | Checked: other `next` expected; page not opened; `Admin` label expected; admin signed in; link not clicked; other URL expected. All failed. |
 
 ### Preconditions

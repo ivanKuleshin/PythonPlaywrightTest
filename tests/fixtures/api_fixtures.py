@@ -12,10 +12,10 @@ from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.models.responses.user_response import UserResponse
-from api.steps.booking_steps import BookingSteps
-from api.steps.contact_steps import ContactSteps
-from api.steps.room_steps import RoomSteps
-from api.steps.user_steps import UserSteps
+from api.steps.booking_steps_api import BookingStepsApi
+from api.steps.contact_steps_api import ContactStepsApi
+from api.steps.room_steps_api import RoomStepsApi
+from api.steps.user_steps_api import UserStepsApi
 from config import settings
 from data_builders.user_builder import UserBuilder
 from models.user_model import UserModel
@@ -62,43 +62,43 @@ def api_request(playwright: Playwright) -> Iterator[APIRequestContext]:
 
 
 @pytest.fixture
-def booking_steps(api_request: APIRequestContext) -> BookingSteps:
+def booking_steps_api(api_request: APIRequestContext) -> BookingStepsApi:
     """
     Steps that create bookings
     """
 
-    return BookingSteps(api_request)
+    return BookingStepsApi(api_request)
 
 
 @pytest.fixture
-def room_steps(api_request: APIRequestContext, auth_token: str) -> Iterator[RoomSteps]:
+def room_steps_api(api_request: APIRequestContext, auth_token: str) -> Iterator[RoomStepsApi]:
     """
     Steps that create rooms; everything is deleted after the test
     """
 
-    steps: RoomSteps = RoomSteps(api_request, auth_token)
+    steps: RoomStepsApi = RoomStepsApi(api_request, auth_token)
     yield steps
     steps.cleanup()
 
 
 @pytest.fixture
-def user_steps(api_request: APIRequestContext, auth_token: str) -> Iterator[UserSteps]:
+def user_steps_api(api_request: APIRequestContext, auth_token: str) -> Iterator[UserStepsApi]:
     """
     Steps that create users; everything is deleted after the test
     """
 
-    steps: UserSteps = UserSteps(api_request, auth_token)
+    steps: UserStepsApi = UserStepsApi(api_request, auth_token)
     yield steps
     steps.cleanup()
 
 
 @pytest.fixture
-def contact_steps(api_request: APIRequestContext, auth_token: str) -> Iterator[ContactSteps]:
+def contact_steps_api(api_request: APIRequestContext, auth_token: str) -> Iterator[ContactStepsApi]:
     """
     Steps that track contact messages; everything is deleted after the test
     """
 
-    steps: ContactSteps = ContactSteps(api_request, auth_token)
+    steps: ContactStepsApi = ContactStepsApi(api_request, auth_token)
     yield steps
     steps.cleanup()
 
@@ -107,25 +107,25 @@ def contact_steps(api_request: APIRequestContext, auth_token: str) -> Iterator[C
 
 
 @pytest.fixture
-def api_room(room_steps: RoomSteps) -> RoomResponse:
+def api_room(room_steps_api: RoomStepsApi) -> RoomResponse:
     """
     A room that exists before the pages are opened
     """
 
-    return room_steps.create_room()
+    return room_steps_api.create_room()
 
 
 @pytest.fixture
-def api_booking(booking_steps: BookingSteps, api_room: RoomResponse) -> BookingResponse:
+def api_booking(booking_steps_api: BookingStepsApi, api_room: RoomResponse) -> BookingResponse:
     """
     A booking of `api_room` that exists before the pages are opened
     """
 
-    return booking_steps.create_booking(api_room.id)
+    return booking_steps_api.create_booking(api_room.id)
 
 
 @pytest.fixture
-def api_receptionist(user_steps: UserSteps) -> UserModel:
+def api_receptionist(user_steps_api: UserStepsApi) -> UserModel:
     """
     A receptionist that exists before the pages are opened.
 
@@ -133,7 +133,7 @@ def api_receptionist(user_steps: UserSteps) -> UserModel:
     """
 
     data: CreateUserRequest = UserBuilder().build()
-    created: UserResponse = user_steps.create_user(data)
+    created: UserResponse = user_steps_api.create_user(data)
     return UserModel(
         id=created.id,
         username=data.username,
@@ -144,10 +144,12 @@ def api_receptionist(user_steps: UserSteps) -> UserModel:
 
 
 @pytest.fixture
-def api_disabled_receptionist(api_receptionist: UserModel, user_steps: UserSteps) -> UserModel:
+def api_disabled_receptionist(
+    api_receptionist: UserModel, user_steps_api: UserStepsApi
+) -> UserModel:
     """
     A receptionist whose account is turned off
     """
 
-    user_steps.disable_user(api_receptionist.id)
+    user_steps_api.disable_user(api_receptionist.id)
     return replace(api_receptionist, active=False)

@@ -14,7 +14,7 @@ from api.models.responses.user_response import UserResponse
 from data_builders.user_builder import UserBuilder
 
 
-class UserSteps:
+class UserStepsApi:
     """
     Create users for one test and delete them all with `cleanup()`
     """

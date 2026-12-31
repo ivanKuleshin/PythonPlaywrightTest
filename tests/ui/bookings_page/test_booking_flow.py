@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
-from api.steps.booking_steps import BookingSteps
+from api.steps.booking_steps_api import BookingStepsApi
 from config import settings
 from data_builders.booking_builder import FREE_CANCELLATION_DAYS, BookingBuilder
 from pages.public.booking_confirmation_page import BookingConfirmationPage
@@ -212,7 +212,7 @@ def test_dismissing_the_confirm_keeps_the_guest_booking(
 def test_cancellation_ends_two_days_before_checkin(
     page: Page,
     api_room: RoomResponse,
-    booking_steps: BookingSteps,
+    booking_steps_api: BookingStepsApi,
     days_before_checkin: int,
     can_cancel: bool,
 ) -> None:
@@ -221,7 +221,7 @@ def test_cancellation_ends_two_days_before_checkin(
     """
 
     # Given
-    booking: BookingResponse = booking_steps.create_booking(
+    booking: BookingResponse = booking_steps_api.create_booking(
         api_room.id,
         BookingBuilder(api_room.id).with_checkin_in(days_before_checkin).build(),
     )
@@ -241,14 +241,14 @@ def test_cancelled_dates_can_be_booked_again(
     page: Page,
     api_room: RoomResponse,
     api_booking: BookingResponse,
-    booking_steps: BookingSteps,
+    booking_steps_api: BookingStepsApi,
 ) -> None:
     """
     Test that the dates of a cancelled booking are free for another guest
     """
 
     # Given
-    booking_steps.cancel_booking(api_booking.reference)
+    booking_steps_api.cancel_booking(api_booking.reference)
     guest: str = BookingBuilder(api_room.id).build().guest_name
     details_page: RoomDetailsPage = RoomDetailsPage(page)
     details_page.open_room(api_room.number)

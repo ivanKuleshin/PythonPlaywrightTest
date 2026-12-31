@@ -8,7 +8,7 @@ from api.constants.exceptions import NotFound
 from api.models.responses.contact_message_response import ContactMessageResponse
 
 
-class ContactSteps:
+class ContactStepsApi:
     """
     Track the contact messages of one test and delete them with `cleanup()`
     """

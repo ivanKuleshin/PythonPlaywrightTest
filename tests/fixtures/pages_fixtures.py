@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import APIRequestContext, BrowserContext, Page, expect
 from pytest_playwright.pytest_playwright import CreateContextCallback
 
+from api.clients.auth.login_client import LoginClient
 from api.clients.auth.logout_client import LogoutClient
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
@@ -48,7 +49,7 @@ def open_login_page(
     def _open(new_session: bool = True) -> LoginPage:
         main_page: Page = new_context().new_page() if new_session else page
         # one finalizer per session: if one sign-out fails, the others still run
-        request.addfinalizer(lambda: _sign_out(main_page.context, api_request))
+        request.addfinalizer(lambda: _sign_out_via_api(main_page.context, api_request))
 
         session_page: LoginPage = LoginPage(main_page)
         session_page.open()
@@ -85,35 +86,87 @@ def receptionist_rooms_page(
     return receptionist_rooms_page
 
 
+# --- Signed in through the API: for tests where signing in is only a precondition ---
+
+
 @pytest.fixture
-def admin_bookings_page(admin_rooms_page: AdminRoomsPage) -> BookingsPage:
+def api_admin_rooms_page(
+    request: pytest.FixtureRequest, page: Page, api_request: APIRequestContext
+) -> AdminRoomsPage:
     """
-    Open the bookings page as a signed-in admin.
+    Sign in as admin through the API and open the rooms page
+    """
+
+    _sign_in_via_api(request, page, api_request, settings.admin_username, settings.admin_password)
+    rooms_page: AdminRoomsPage = AdminRoomsPage(page)
+    rooms_page.open()
+    AdminRoomsPageAssertions(rooms_page).is_ready()
+    return rooms_page
+
+
+@pytest.fixture
+def api_receptionist_rooms_page(
+    api_receptionist: UserModel,
+    request: pytest.FixtureRequest,
+    page: Page,
+    api_request: APIRequestContext,
+) -> ReceptionistRoomsPage:
+    """
+    Sign in as a new receptionist through the API and open the rooms page
+    """
+
+    _sign_in_via_api(
+        request, page, api_request, api_receptionist.username, api_receptionist.password
+    )
+    rooms_page: ReceptionistRoomsPage = ReceptionistRoomsPage(page)
+    rooms_page.open()
+    ReceptionistRoomsPageAssertions(rooms_page).is_ready()
+    return rooms_page
+
+
+@pytest.fixture
+def api_admin_bookings_page(api_admin_rooms_page: AdminRoomsPage) -> BookingsPage:
+    """
+    Open the bookings page as an admin signed in through the API.
 
     Request it after the fixtures that create rooms: the room list is loaded once.
     """
 
-    admin_rooms_page.header.open_bookings()
-    bookings_page: BookingsPage = BookingsPage(admin_rooms_page.page)
+    api_admin_rooms_page.header.open_bookings()
+    bookings_page: BookingsPage = BookingsPage(api_admin_rooms_page.page)
     expect(bookings_page.heading).to_be_visible()
     expect(bookings_page.add_button).to_be_enabled()
     return bookings_page
 
 
 @pytest.fixture
-def signed_in_admin_users_page(admin_rooms_page: AdminRoomsPage) -> AdminUsersPage:
+def api_admin_users_page(api_admin_rooms_page: AdminRoomsPage) -> AdminUsersPage:
     """
-    Open the users page as the signed-in admin of the test
+    Open the users page as an admin signed in through the API
     """
 
-    admin_rooms_page.header.open_users()
-    users_page: AdminUsersPage = AdminUsersPage(admin_rooms_page.page)
+    api_admin_rooms_page.header.open_users()
+    users_page: AdminUsersPage = AdminUsersPage(api_admin_rooms_page.page)
     AdminUsersPageAssertions(users_page).is_ready()
     return users_page
 
 
-def _sign_out(context: BrowserContext, api_request: APIRequestContext) -> None:
-    # through the API, so the tab stays where the test left it for the failure screenshot
+def _sign_in_via_api(
+    request: pytest.FixtureRequest,
+    page: Page,
+    api_request: APIRequestContext,
+    username: str,
+    password: str,
+) -> None:
+    # registered first, so a sign-in that fails halfway is still cleaned up
+    request.addfinalizer(lambda: _sign_out_via_api(page.context, api_request))
+    # context.request shares cookies with the browser, so the app's `token` cookie lands there
+    LoginClient(page.context.request).login(username, password)
+
+
+def _sign_out_via_api(context: BrowserContext, api_request: APIRequestContext) -> None:
+    # no UI steps: the tab stays where the test left it for the failure screenshot.
+    # A test that clicked "Log out" has no cookie left, so nothing is sent.
     for cookie in context.cookies(settings.base_url):
         if cookie["name"] == "token":
             LogoutClient(api_request).logout(cookie["value"])

@@ -16,7 +16,7 @@ from api.models.responses.room_response import RoomResponse
 from data_builders.room_builder import RoomBuilder
 
 
-class RoomSteps:
+class RoomStepsApi:
     """
     Create rooms for one test and delete them, with their bookings, with `cleanup()`
     """

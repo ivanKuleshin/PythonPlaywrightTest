@@ -5,8 +5,8 @@ from playwright.sync_api import Page, expect
 
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
-from api.steps.booking_steps import BookingSteps
-from api.steps.room_steps import RoomSteps
+from api.steps.booking_steps_api import BookingStepsApi
+from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.room_form_assertions import RoomFormAssertions
 from data_builders.booking_builder import BookingBuilder
@@ -29,17 +29,17 @@ _TO: str = "2030-06-20"
 
 
 @pytest.fixture
-def api_window_room(room_steps: RoomSteps) -> RoomResponse:
+def api_window_room(room_steps_api: RoomStepsApi) -> RoomResponse:
     """
     A room available only from _FROM to _TO
     """
 
-    return room_steps.create_room(RoomBuilder().with_availability(_FROM, _TO).build_request())
+    return room_steps_api.create_room(RoomBuilder().with_availability(_FROM, _TO).build_request())
 
 
 @pytest.mark.smoke
 def test_added_room_keeps_its_availability_dates(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that the dates entered for a new room are shown in its Edit dialog after a reload
@@ -47,18 +47,18 @@ def test_added_room_keeps_its_availability_dates(
 
     # Given
     room: RoomForm = RoomBuilder().with_availability(_FROM, _TO).build_form()
-    room_steps.track_room(room.number)
-    admin_rooms_page.add_room(room)
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    room_steps_api.track_room(room.number)
+    api_admin_rooms_page.add_room(room)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_ADDED.format(number=room.number)
     )
 
     # When
-    admin_rooms_page.reload()
-    admin_rooms_page.open_editor(room.number)
+    api_admin_rooms_page.reload()
+    api_admin_rooms_page.open_editor(room.number)
 
     # Then
-    RoomFormAssertions(admin_rooms_page.edit_dialog).has_values(room)
+    RoomFormAssertions(api_admin_rooms_page.edit_dialog).has_values(room)
 
 
 @pytest.mark.regression
@@ -75,9 +75,9 @@ def test_added_room_keeps_its_availability_dates(
     ],
 )
 def test_public_search_and_room_filter_respect_the_availability_dates(
-    admin_rooms_page: AdminRoomsPage,
+    api_admin_rooms_page: AdminRoomsPage,
     api_room: RoomResponse,
-    room_steps: RoomSteps,
+    room_steps_api: RoomStepsApi,
     available_from: str,
     available_to: str,
     checkin: str,
@@ -89,10 +89,10 @@ def test_public_search_and_room_filter_respect_the_availability_dates(
     """
 
     # Given
-    room: RoomResponse = room_steps.create_room(
+    room: RoomResponse = room_steps_api.create_room(
         RoomBuilder().with_availability(available_from, available_to).build_request()
     )
-    home_page: HomePage = HomePage(admin_rooms_page.page)
+    home_page: HomePage = HomePage(api_admin_rooms_page.page)
     home_page.open()
 
     # When
@@ -103,39 +103,39 @@ def test_public_search_and_room_filter_respect_the_availability_dates(
     expect(home_page.get_room_card(api_room.number)).to_have_count(1)
     expect(home_page.get_room_card(room.number)).to_have_count(int(is_free))
 
-    admin_rooms_page.open()
-    expect(admin_rooms_page.get_row(room.number)).to_have_count(1)
-    admin_rooms_page.filter_by_dates(checkin, checkout)
-    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
-    expect(admin_rooms_page.get_row(room.number)).to_have_count(int(is_free))
+    api_admin_rooms_page.open()
+    expect(api_admin_rooms_page.get_row(room.number)).to_have_count(1)
+    api_admin_rooms_page.filter_by_dates(checkin, checkout)
+    expect(api_admin_rooms_page.get_row(api_room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.get_row(room.number)).to_have_count(int(is_free))
 
 
 @pytest.mark.regression
 def test_clearing_the_dates_makes_the_room_always_available(
-    api_window_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_window_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that emptying both dates in the Edit dialog removes the limit
     """
 
     # Given
-    admin_rooms_page.filter_by_dates("2030-07-01", "2030-07-03")
-    expect(admin_rooms_page.get_row(api_window_room.number)).to_have_count(0)
-    admin_rooms_page.show_all_rooms()
+    api_admin_rooms_page.filter_by_dates("2030-07-01", "2030-07-03")
+    expect(api_admin_rooms_page.get_row(api_window_room.number)).to_have_count(0)
+    api_admin_rooms_page.show_all_rooms()
     changed: RoomForm = RoomBuilder.from_room(api_window_room).with_availability().build_form()
 
     # When
-    admin_rooms_page.edit_room(api_window_room.number, changed)
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    api_admin_rooms_page.edit_room(api_window_room.number, changed)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_UPDATED.format(number=api_window_room.number)
     )
-    admin_rooms_page.filter_by_dates("2030-07-01", "2030-07-03")
+    api_admin_rooms_page.filter_by_dates("2030-07-01", "2030-07-03")
 
     # Then
-    expect(admin_rooms_page.get_row(api_window_room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.get_row(api_window_room.number)).to_have_count(1)
 
-    admin_rooms_page.open_editor(api_window_room.number)
-    RoomFormAssertions(admin_rooms_page.edit_dialog).has_values(changed)
+    api_admin_rooms_page.open_editor(api_window_room.number)
+    RoomFormAssertions(api_admin_rooms_page.edit_dialog).has_values(changed)
 
 
 @pytest.mark.regression
@@ -159,7 +159,7 @@ def test_guest_cannot_book_outside_the_availability_dates(
 
 @pytest.mark.regression
 def test_staff_cannot_add_a_booking_outside_the_availability_dates(
-    api_window_room: RoomResponse, admin_bookings_page: BookingsPage
+    api_window_room: RoomResponse, api_admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that "Add booking" rejects a stay outside the room's dates and adds no row
@@ -173,11 +173,11 @@ def test_staff_cannot_add_a_booking_outside_the_availability_dates(
     )
 
     # When
-    admin_bookings_page.add_booking(booking)
+    api_admin_bookings_page.add_booking(booking)
 
     # Then
-    expect(admin_bookings_page.error).to_have_text(MESSAGE_ROOM_NOT_AVAILABLE)
-    expect(admin_bookings_page.get_row(booking.guest)).to_have_count(0)
+    expect(api_admin_bookings_page.error).to_have_text(MESSAGE_ROOM_NOT_AVAILABLE)
+    expect(api_admin_bookings_page.get_row(booking.guest)).to_have_count(0)
 
 
 @pytest.mark.regression
@@ -190,8 +190,8 @@ def test_staff_cannot_add_a_booking_outside_the_availability_dates(
 )
 def test_booking_cannot_be_moved_outside_the_availability_dates(
     api_window_room: RoomResponse,
-    booking_steps: BookingSteps,
-    admin_bookings_page: BookingsPage,
+    booking_steps_api: BookingStepsApi,
+    api_admin_bookings_page: BookingsPage,
     checkin: str,
     checkout: str,
 ) -> None:
@@ -200,13 +200,13 @@ def test_booking_cannot_be_moved_outside_the_availability_dates(
     """
 
     # Given
-    booking: BookingResponse = booking_steps.create_booking(
+    booking: BookingResponse = booking_steps_api.create_booking(
         api_window_room.id,
         BookingBuilder(api_window_room.id).with_dates(_FROM, "2030-06-12").build(),
     )
-    admin_bookings_page.reload()
-    admin_bookings_page.open_editor(booking.guest_name)
-    dialog: EditBookingDialog = admin_bookings_page.edit_dialog
+    api_admin_bookings_page.reload()
+    api_admin_bookings_page.open_editor(booking.guest_name)
+    dialog: EditBookingDialog = api_admin_bookings_page.edit_dialog
 
     # When
     dialog.checkin_input.fill(checkin)
@@ -221,15 +221,15 @@ def test_booking_cannot_be_moved_outside_the_availability_dates(
 def test_booking_cannot_be_moved_to_a_room_not_available_for_its_dates(
     api_window_room: RoomResponse,
     api_booking: BookingResponse,
-    admin_bookings_page: BookingsPage,
+    api_admin_bookings_page: BookingsPage,
 ) -> None:
     """
     Test that moving a booking to a room whose dates do not fit the stay is rejected
     """
 
     # Given
-    admin_bookings_page.open_editor(api_booking.guest_name)
-    dialog: EditBookingDialog = admin_bookings_page.edit_dialog
+    api_admin_bookings_page.open_editor(api_booking.guest_name)
+    dialog: EditBookingDialog = api_admin_bookings_page.edit_dialog
 
     # When
     dialog.room_select.select_option(
@@ -243,7 +243,7 @@ def test_booking_cannot_be_moved_to_a_room_not_available_for_its_dates(
 
 @pytest.mark.regression
 def test_booking_outside_narrowed_dates_can_still_be_renamed(
-    api_booking: BookingResponse, api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_booking: BookingResponse, api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that narrowing a room's dates keeps its bookings, and their other fields stay editable
@@ -253,12 +253,12 @@ def test_booking_outside_narrowed_dates_can_still_be_renamed(
     narrowed: RoomForm = (
         RoomBuilder.from_room(api_room).with_availability(available_from="2031-01-01").build_form()
     )
-    admin_rooms_page.edit_room(api_room.number, narrowed)
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    api_admin_rooms_page.edit_room(api_room.number, narrowed)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_UPDATED.format(number=api_room.number)
     )
-    admin_rooms_page.header.open_bookings()
-    bookings_page: BookingsPage = BookingsPage(admin_rooms_page.page)
+    api_admin_rooms_page.header.open_bookings()
+    bookings_page: BookingsPage = BookingsPage(api_admin_rooms_page.page)
     bookings_page.open_editor(api_booking.guest_name)
     new_guest: str = api_booking.guest_name + "-new"
 

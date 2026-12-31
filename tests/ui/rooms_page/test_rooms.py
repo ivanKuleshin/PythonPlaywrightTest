@@ -9,7 +9,7 @@ from api.clients.bookings.delete_booking_client import DeleteBookingClient
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
-from api.steps.room_steps import RoomSteps
+from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
@@ -48,7 +48,7 @@ _DESCRIPTION_TOO_LONG: str = (
 
 
 @pytest.fixture
-def api_detailed_room(room_steps: RoomSteps) -> RoomResponse:
+def api_detailed_room(room_steps_api: RoomStepsApi) -> RoomResponse:
     """
     Create a room through the API with every field set to a non-default value
     """
@@ -64,38 +64,40 @@ def api_detailed_room(room_steps: RoomSteps) -> RoomResponse:
         .with_availability("2030-06-10", "2030-06-20")
         .build_request()
     )
-    return room_steps.create_room(request)
+    return room_steps_api.create_room(request)
 
 
 @pytest.mark.smoke
-def test_rooms_page_shows_main_elements_on_start(admin_rooms_page: AdminRoomsPage) -> None:
+def test_rooms_page_shows_main_elements_on_start(api_admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the freshly opened rooms page shows an empty add-room form and no messages
     """
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_empty_form()
     rooms.has_no_messages()
 
 
 @pytest.mark.smoke
-def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps) -> None:
+def test_add_room_and_reset_form(
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
+) -> None:
     """
     Test that an added room shows in the table and the form is cleared
     """
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    room_steps.track_room(room.number)
+    room_steps_api.track_room(room.number)
 
     # When
-    admin_rooms_page.add_room(room)
+    api_admin_rooms_page.add_room(room)
 
     # Then
-    expect(admin_rooms_page.error).to_be_empty()
+    expect(api_admin_rooms_page.error).to_be_empty()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
     rooms.has_empty_form()
@@ -173,7 +175,10 @@ def test_add_room_and_reset_form(admin_rooms_page: AdminRoomsPage, room_steps: R
     ],
 )
 def test_invalid_room_is_rejected_and_input_is_kept(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps, changes: dict[str, str], alert: str
+    api_admin_rooms_page: AdminRoomsPage,
+    room_steps_api: RoomStepsApi,
+    changes: dict[str, str],
+    alert: str,
 ) -> None:
     """
     Test that an invalid value shows an error, keeps the typed input and adds no room
@@ -182,23 +187,23 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     # Given
     room: RoomForm = replace(RoomBuilder().build_form(), **changes)
     # a regression would create the room, so it must be cleaned up
-    room_steps.track_room(room.number)
+    room_steps_api.track_room(room.number)
 
     # When
-    admin_rooms_page.add_room(room)
+    api_admin_rooms_page.add_room(room)
 
     # Then
-    expect(admin_rooms_page.status).to_be_empty()
+    expect(api_admin_rooms_page.status).to_be_empty()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_error(alert)
-    RoomFormAssertions(admin_rooms_page.form).has_values(room)
+    RoomFormAssertions(api_admin_rooms_page.form).has_values(room)
     rooms.has_no_room_row(room.number)
 
 
 @pytest.mark.regression
 def test_duplicate_room_number_is_rejected(
-    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that adding a room with an existing number shows an error and keeps the input
@@ -208,30 +213,30 @@ def test_duplicate_room_number_is_rejected(
     duplicate: RoomForm = RoomBuilder().with_number(api_room.number).build_form()
 
     # When
-    admin_rooms_page.add_room(duplicate)
+    api_admin_rooms_page.add_room(duplicate)
 
     # Then
-    expect(admin_rooms_page.status).to_be_empty()
-    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.status).to_be_empty()
+    expect(api_admin_rooms_page.get_row(api_room.number)).to_have_count(1)
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=api_room.number))
-    RoomFormAssertions(admin_rooms_page.form).has_values(duplicate)
+    RoomFormAssertions(api_admin_rooms_page.form).has_values(duplicate)
 
 
 @pytest.mark.smoke
 def test_edit_dialog_opens_prefilled(
-    api_detailed_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_detailed_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that "Edit" opens a dialog with the room's values and focus in the Number field
     """
 
     # When
-    admin_rooms_page.open_editor(api_detailed_room.number)
+    api_admin_rooms_page.open_editor(api_detailed_room.number)
 
     # Then
-    dialog: EditRoomDialog = admin_rooms_page.edit_dialog
+    dialog: EditRoomDialog = api_admin_rooms_page.edit_dialog
     expect(dialog.root).to_be_visible()
     expect(dialog.number_input).to_be_focused()
     RoomFormAssertions(dialog).has_values(
@@ -243,7 +248,7 @@ def test_edit_dialog_opens_prefilled(
 
 @pytest.mark.smoke
 def test_saved_edit_updates_the_row(
-    api_detailed_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_detailed_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that saving an edit closes the dialog, shows the new values and focuses the
@@ -261,32 +266,32 @@ def test_saved_edit_updates_the_row(
     )
 
     # When
-    admin_rooms_page.edit_room(api_detailed_room.number, changed)
+    api_admin_rooms_page.edit_room(api_detailed_room.number, changed)
 
     # Then
-    expect(admin_rooms_page.edit_dialog.root).to_have_count(0)
-    expect(admin_rooms_page.get_edit_button(api_detailed_room.number)).to_be_focused()
+    expect(api_admin_rooms_page.edit_dialog.root).to_have_count(0)
+    expect(api_admin_rooms_page.get_edit_button(api_detailed_room.number)).to_be_focused()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=api_detailed_room.number))
     rooms.has_room_row(build_room_row(changed))
 
 
 @pytest.mark.smoke
-def test_delete_room(api_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -> None:
+def test_delete_room(api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that accepting the confirmation deletes the room and moves focus to the add
     form
     """
 
     # When
-    confirmation: str = admin_rooms_page.delete_room(api_room.number)
+    confirmation: str = api_admin_rooms_page.delete_room(api_room.number)
 
     # Then
     assert confirmation == CONFIRM_DELETE_ROOM.format(number=api_room.number)
-    expect(admin_rooms_page.form.number_input).to_be_focused()
+    expect(api_admin_rooms_page.form.number_input).to_be_focused()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_DELETED.format(number=api_room.number))
     rooms.has_no_room_row(api_room.number)
 
@@ -294,19 +299,19 @@ def test_delete_room(api_room: RoomResponse, admin_rooms_page: AdminRoomsPage) -
 @pytest.mark.regression
 @pytest.mark.usefixtures("api_booking")
 def test_room_with_booking_cannot_be_deleted(
-    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that deleting a room with a booking shows an error and keeps the room
     """
 
     # When
-    admin_rooms_page.delete_room(api_room.number, expected_status=409)
+    api_admin_rooms_page.delete_room(api_room.number, expected_status=409)
 
     # Then
-    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.get_row(api_room.number)).to_have_count(1)
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_error(_ERROR_ROOM_HAS_BOOKINGS)
 
 
@@ -314,7 +319,7 @@ def test_room_with_booking_cannot_be_deleted(
 def test_room_can_be_deleted_after_its_booking_is_deleted(
     api_booking: BookingResponse,
     api_room: RoomResponse,
-    admin_rooms_page: AdminRoomsPage,
+    api_admin_rooms_page: AdminRoomsPage,
     api_request: APIRequestContext,
     auth_token: str,
 ) -> None:
@@ -323,14 +328,14 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
     """
 
     # When
-    admin_rooms_page.delete_room(api_room.number, expected_status=409)
+    api_admin_rooms_page.delete_room(api_room.number, expected_status=409)
     DeleteBookingClient(api_request).delete_booking(api_booking.id, auth_token)
-    admin_rooms_page.delete_room(api_room.number)
+    api_admin_rooms_page.delete_room(api_room.number)
 
     # Then
-    expect(admin_rooms_page.error).to_be_empty()
+    expect(api_admin_rooms_page.error).to_be_empty()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_DELETED.format(number=api_room.number))
     rooms.has_no_room_row(api_room.number)
 
@@ -339,7 +344,7 @@ def test_room_can_be_deleted_after_its_booking_is_deleted(
 def test_receptionist_sees_rooms_read_only(
     api_receptionist: UserModel,
     api_room: RoomResponse,
-    receptionist_rooms_page: ReceptionistRoomsPage,
+    api_receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:
     """
     Test that a receptionist sees the room in a table without the add form and the
@@ -347,12 +352,12 @@ def test_receptionist_sees_rooms_read_only(
     """
 
     # Then
-    header: PrivateHeaderAssertions = PrivateHeaderAssertions(receptionist_rooms_page.header)
+    header: PrivateHeaderAssertions = PrivateHeaderAssertions(api_receptionist_rooms_page.header)
     header.has_current_user(api_receptionist.username, RECEPTIONIST_ROLE_LABEL)
     header.has_bookings_link_only()
 
     rooms: ReceptionistRoomsPageAssertions = ReceptionistRoomsPageAssertions(
-        receptionist_rooms_page
+        api_receptionist_rooms_page
     )
     rooms.has_read_only_view()
     rooms.has_read_only_room_row(
@@ -362,7 +367,7 @@ def test_receptionist_sees_rooms_read_only(
 
 @pytest.mark.regression
 def test_room_number_is_unique_ignoring_letter_case_when_adding(
-    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that adding a number that differs only in letter case is rejected like an
@@ -373,18 +378,18 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
     variant: RoomForm = RoomBuilder().with_number(api_room.number.swapcase()).build_form()
 
     # When
-    admin_rooms_page.add_room(variant)
+    api_admin_rooms_page.add_room(variant)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=variant.number))
     rooms.has_no_room_row(variant.number)
-    RoomFormAssertions(admin_rooms_page.form).has_values(variant)
+    RoomFormAssertions(api_admin_rooms_page.form).has_values(variant)
 
 
 @pytest.mark.regression
 def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
-    api_room: RoomResponse, room_steps: RoomSteps, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, room_steps_api: RoomStepsApi, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that renaming a room to a letter-case variant of another room's number is
@@ -392,28 +397,28 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     """
 
     # Given
-    other_room: RoomResponse = room_steps.create_room()
+    other_room: RoomResponse = room_steps_api.create_room()
     variant: str = other_room.number.swapcase()
 
     # When
-    admin_rooms_page.edit_room(
+    api_admin_rooms_page.edit_room(
         api_room.number,
         RoomBuilder.from_room(api_room).with_number(variant).build_form(),
     )
 
     # Then
-    expect(admin_rooms_page.edit_dialog.root).to_be_visible()
-    expect(admin_rooms_page.edit_dialog.error).to_have_text(
+    expect(api_admin_rooms_page.edit_dialog.root).to_be_visible()
+    expect(api_admin_rooms_page.edit_dialog.error).to_have_text(
         MESSAGE_ROOM_EXISTS.format(number=variant),
     )
-    AdminRoomsPageAssertions(admin_rooms_page).has_room_row(
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(
         build_room_row(RoomBuilder.from_room(api_room).build_form())
     )
 
 
 @pytest.mark.regression
 def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
-    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that a room does not clash with itself, so a case-only rename is saved
@@ -425,9 +430,9 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
     )
 
     # When
-    admin_rooms_page.edit_room(api_room.number, renamed)
+    api_admin_rooms_page.edit_room(api_room.number, renamed)
 
     # Then
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=renamed.number))
     rooms.has_room_row(build_room_row(renamed))

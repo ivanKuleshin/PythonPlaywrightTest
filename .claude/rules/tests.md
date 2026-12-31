@@ -23,11 +23,11 @@ paths:
 - An assertion in `# Given` is allowed when it verifies a prerequisite needed to proceed.
 - Put tests in the folder for their layer: `tests/api/`, `tests/ui/` or `tests/e2e/`. The folder sets the `api`, `ui` or `e2e` marker automatically (`tests/conftest.py`); add `smoke` or `regression` by hand. Markers are strict: an unregistered marker fails the run.
 - When several tests in a file start from the same page, put that setup in a fixture that opens the page and returns its page object (`logged_in_about_page`) instead of repeating `AboutPage(page)` and `open()` in each test. A setup used by one test stays in that test's `# Given` or `# When`; do not make a fixture for it. Reach Playwright's `Page` through the page object (`logged_in_about_page.page`); do not request `page` only for that. A fixture that depends on `login_page` returns the value with `return`, not `yield`, because `open_login_page`, which it builds on, already signs out after the test. A fixture with cleanup of its own still uses `yield`.
-- Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `admin_rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("admin_rooms_page")` instead. Setup and cleanup run the same way in both cases.
+- Request a fixture as a parameter only when the test uses its value. When the test needs only the fixture's side effect (for example `api_admin_rooms_page` to sign in), do not add an unused parameter; use `@pytest.mark.usefixtures("api_admin_rooms_page")` instead. Setup and cleanup run the same way in both cases.
 
   ```python
   @pytest.mark.smoke
-  @pytest.mark.usefixtures("admin_rooms_page")
+  @pytest.mark.usefixtures("api_admin_rooms_page")
   def test_signed_in_user_sees_logout_and_rooms_on_contact_page(page: Page) -> None:
   ```
 
@@ -35,7 +35,7 @@ paths:
 
 - A fixture that creates data through the API has the `api_` prefix and is named after what it gives the test: `api_room`, `api_booking` (a booking, not a room), `api_receptionist` (a `UserModel`: id, username and password). There are no factory fixtures: use the steps (see Steps).
 - A fixture that only builds data, without creating it, ends in `_data` (`room_data`).
-- Fixtures that open pages (`admin_rooms_page`) have no prefix. A steps fixture ends in `_steps` (`room_steps`).
+- Fixtures that open pages have no prefix when they sign in through the form (`admin_rooms_page`), and the `api_` prefix when they sign in through the API (`api_admin_rooms_page`). A steps fixture ends in `_steps_api` (`room_steps_api`).
 
 ## Steps
 
@@ -43,10 +43,10 @@ Data is prepared and cleaned up by steps classes (`src/api/steps/`, one per doma
 
 | Fixture | Methods | Cleanup |
 |---|---|---|
-| `room_steps` | `create_room()`, `track_room(number)` | the rooms and all their bookings |
-| `booking_steps` | `create_booking(room_id)` | with the room, so book only rooms of `room_steps` |
-| `user_steps` | `create_user()`, `disable_user(user_id)`, `track_user(username)` | the users |
-| `contact_steps` | `track_message(sender_name)` | the messages |
+| `room_steps_api` | `create_room()`, `track_room(number)` | the rooms and all their bookings |
+| `booking_steps_api` | `create_booking(room_id)` | with the room, so book only rooms of `room_steps_api` |
+| `user_steps_api` | `create_user()`, `disable_user(user_id)`, `track_user(username)` | the users |
+| `contact_steps_api` | `track_message(sender_name)` | the messages |
 
 - `track_*` registers data the test adds through the UI.
 - `api_room`, `api_booking` and `api_receptionist` are thin fixtures over the steps, for data that must exist before a page is opened.
@@ -56,16 +56,16 @@ Data is prepared and cleaned up by steps classes (`src/api/steps/`, one per doma
 
 ```python
 def test_edit_to_existing_room_number_is_rejected(
-    api_room: RoomResponse, room_steps: RoomSteps, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, room_steps_api: RoomStepsApi, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that an exact duplicate room number is rejected without changing either room
     """
 
     # Given
-    other_room: RoomResponse = room_steps.create_room()
-    admin_rooms_page.reload()
-    expect(admin_rooms_page.get_row(other_room.number)).to_have_count(1)
+    other_room: RoomResponse = room_steps_api.create_room()
+    api_admin_rooms_page.reload()
+    expect(api_admin_rooms_page.get_row(other_room.number)).to_have_count(1)
 ```
 
 ## Parametrized tests
@@ -163,10 +163,16 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Never assert on global state.** Other workers add and delete rooms at the same time. Check only the entities your test created: "my room is in the list", "my room is gone". Never check the total row count or `len(rooms)`.
 - **Clean up what you create, even on failure.** Register each created entity in a fixture finalizer (`yield`, then delete). Delete bookings before their room: deleting a room that has bookings returns 409. Cleanup ignores 404, because the test may already have deleted the entity.
 - **One fresh browser context per test** (the pytest-playwright default). Never share a `page` or `context` across tests with a wider fixture scope.
-- **Auth in UI tests.** A test that needs a signed-in admin requests the `admin_rooms_page` fixture (`receptionist_rooms_page` for a receptionist). It signs in through the login form with a login of the test's own, so every test has its own token and no cookie is injected. Never share a token or a signed-in `page` between tests. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
-- **Sessions.** `login_page`, and both role fixtures built on it, use the test's own tab, so `page` and `context` are the same session as `admin_rooms_page.page`.
+- **Auth in UI tests.** The test's main check decides how it signs in. Every test gets a login of its own, so never share a token or a signed-in `page` between tests, and never inject a cookie. The cookie belongs to one exact host, so `localhost` and `127.0.0.1` are not interchangeable: always browse the same base URL.
+
+  | Main check | Folder | Fixtures | Sign-in | Sign-out after the test |
+  |---|---|---|---|---|
+  | Login, logout or session | `tests/ui/login_page/` | `login_page`, `open_login_page`, `admin_rooms_page`, `receptionist_rooms_page` | the form | `LogoutClient` |
+  | Anything else | the page's folder | `api_admin_rooms_page`, `api_receptionist_rooms_page`, `api_admin_bookings_page`, `api_admin_users_page` | `LoginClient` through the browser context | `LogoutClient` |
+
+- **Sessions.** `login_page`, the role fixtures built on it and the `api_*_page` fixtures use the test's own tab, so `page` and `context` are the same session as `admin_rooms_page.page`.
 - **Several signed-in users.** Call the `open_login_page` factory once per extra user (for example, a fixture that signs in an admin while the test's own tab belongs to another user). Each call opens a new browser context, which `page` and `context` do not reach: use the returned page object's `.page` and `.page.context`. `new_session=False` means the test's own tab; only `login_page` needs it.
-- **Sign-out cleanup.** `open_login_page`, which `login_page` builds on, signs out every session it opened after the test by sending that session's `token` cookie to `LogoutClient`. It does not touch the tab, so a failure screenshot shows where the test stopped. A test that signs in through the form must use one of these fixtures, or its token stays valid in the app.
+- **Sign-out cleanup is always through the API.** It only releases the token, so it does not click "Log out": a test checks its own feature, and the logout button is covered by the logout tests in `tests/ui/login_page/`. `open_login_page` (which `login_page` builds on) and the `api_*_page` fixtures send the `token` cookie of each session to `LogoutClient`; a test that already logged out has no cookie, so nothing is sent. A test that signs in must use one of these fixtures, or its token stays valid in the app.
 - **`auth_token` is for API calls.** The session-scoped `auth_token` fixture gets one token per worker through `LoginClient` and revokes it at the end. Use it for API requests, not for UI tests, and never log it out or put it in a browser context that a test signs out of.
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.

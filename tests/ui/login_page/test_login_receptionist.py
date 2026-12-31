@@ -13,7 +13,6 @@ from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from assertions.receptionist_users_page_assertions import ReceptionistUsersPageAssertions
-from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
 from data_builders.user_builder import (
     ACCOUNT_DISABLED_MESSAGE,
@@ -266,27 +265,6 @@ def test_receptionist_is_denied_the_users_page(
     header.has_current_user(api_receptionist.username, RECEPTIONIST_ROLE_LABEL)
     header.has_bookings_link_only()
     expect(login_page.page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
-
-
-@pytest.mark.regression
-def test_receptionist_goes_back_to_rooms_from_access_denied(
-    receptionist_rooms_page: ReceptionistRoomsPage,
-) -> None:
-    """
-    Test that "Back to Rooms" on the "Access denied" page opens the rooms page
-    """
-
-    # Given
-    users_page: ReceptionistUsersPage = ReceptionistUsersPage(receptionist_rooms_page.page)
-    users_page.open()
-    ReceptionistUsersPageAssertions(users_page).has_access_denied_view()
-
-    # When
-    users_page.back_to_rooms()
-
-    # Then
-    expect(users_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    RoomsPageAssertions(receptionist_rooms_page).has_header()
 
 
 @pytest.mark.regression

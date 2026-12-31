@@ -7,7 +7,7 @@ import pytest
 from playwright.sync_api import Dialog, Request, Route, expect
 
 from api.constants.endpoints import Endpoints
-from api.steps.room_steps import RoomSteps
+from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from config import settings
 from data_builders.room_builder import RoomBuilder, build_room_row
@@ -26,7 +26,7 @@ _SPECIAL_DESCRIPTION: str = "O'Brien <b>x</b> <img src=x onerror=alert(1)> 😀 
 
 @pytest.fixture
 def held_room_creations(
-    admin_rooms_page: AdminRoomsPage,
+    api_admin_rooms_page: AdminRoomsPage,
 ) -> Iterator[tuple[list[Request], list[Route]]]:
     """
     Hold room-creation requests until the test releases them, and record each request
@@ -46,20 +46,20 @@ def held_room_creations(
         else:
             route.continue_()
 
-    admin_rooms_page.page.on("request", record)
-    admin_rooms_page.page.route(url, hold)
+    api_admin_rooms_page.page.on("request", record)
+    api_admin_rooms_page.page.route(url, hold)
     try:
         yield requests, pending
     finally:
-        admin_rooms_page.page.remove_listener("request", record)
-        admin_rooms_page.page.unroute(url, hold)
+        api_admin_rooms_page.page.remove_listener("request", record)
+        api_admin_rooms_page.page.unroute(url, hold)
         for route in pending:
             route.abort()
 
 
 @pytest.mark.regression
 def test_add_room_with_required_fields_uses_defaults(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that entering only the number and price leaves the other fields at their defaults
@@ -67,17 +67,17 @@ def test_add_room_with_required_fields_uses_defaults(
 
     # Given
     room: RoomForm = RoomBuilder().build_form()
-    room_steps.track_room(room.number)
+    room_steps_api.track_room(room.number)
 
     # When
-    admin_rooms_page.form.number_input.fill(room.number)
-    admin_rooms_page.form.price_input.fill(room.price)
-    admin_rooms_page.add_button.click()
+    api_admin_rooms_page.form.number_input.fill(room.number)
+    api_admin_rooms_page.form.price_input.fill(room.price)
+    api_admin_rooms_page.add_button.click()
 
     # Then
-    expect(admin_rooms_page.error).to_be_empty()
+    expect(api_admin_rooms_page.error).to_be_empty()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
@@ -97,8 +97,8 @@ def test_add_room_with_required_fields_uses_defaults(
     ],
 )
 def test_add_room_at_field_limits(
-    admin_rooms_page: AdminRoomsPage,
-    room_steps: RoomSteps,
+    api_admin_rooms_page: AdminRoomsPage,
+    room_steps_api: RoomStepsApi,
     room_type: RoomType,
     price: int,
     max_guests: int,
@@ -117,22 +117,22 @@ def test_add_room_at_field_limits(
         .with_description("x" * description_length)
         .build_form()
     )
-    room_steps.track_room(room.number)
+    room_steps_api.track_room(room.number)
 
     # When
-    admin_rooms_page.add_room(room)
+    api_admin_rooms_page.add_room(room)
 
     # Then
-    expect(admin_rooms_page.error).to_be_empty()
+    expect(api_admin_rooms_page.error).to_be_empty()
 
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
 
 @pytest.mark.regression
 def test_maximum_length_description_is_preserved(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that a maximum-length description can be read back after adding a room
@@ -140,21 +140,21 @@ def test_maximum_length_description_is_preserved(
 
     # Given
     room: RoomForm = RoomBuilder().with_description("x" * MAX_DESCRIPTION_LENGTH).build_form()
-    room_steps.track_room(room.number)
-    admin_rooms_page.add_room(room)
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    room_steps_api.track_room(room.number)
+    api_admin_rooms_page.add_room(room)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_ADDED.format(number=room.number)
     )
 
     # When
-    admin_rooms_page.open_editor(room.number)
+    api_admin_rooms_page.open_editor(room.number)
 
     # Then
-    expect(admin_rooms_page.edit_dialog.description_input).to_have_value(room.description)
+    expect(api_admin_rooms_page.edit_dialog.description_input).to_have_value(room.description)
 
 
 @pytest.mark.regression
-def test_empty_room_form_shows_validation_errors(admin_rooms_page: AdminRoomsPage) -> None:
+def test_empty_room_form_shows_validation_errors(api_admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that submitting the untouched form reports both required fields
     """
@@ -165,17 +165,17 @@ def test_empty_room_form_shows_validation_errors(admin_rooms_page: AdminRoomsPag
     )
 
     # When
-    admin_rooms_page.add_button.click()
+    api_admin_rooms_page.add_button.click()
 
     # Then
-    expect(admin_rooms_page.status).to_be_empty()
+    expect(api_admin_rooms_page.status).to_be_empty()
 
-    AdminRoomsPageAssertions(admin_rooms_page).has_error(error)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_error(error)
 
 
 @pytest.mark.regression
 def test_room_description_special_characters_are_preserved(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that special characters and markup in the description are kept as text
@@ -185,30 +185,30 @@ def test_room_description_special_characters_are_preserved(
     room: RoomForm = (
         RoomBuilder().with_price(50).with_description(_SPECIAL_DESCRIPTION).build_form()
     )
-    room_steps.track_room(room.number)
+    room_steps_api.track_room(room.number)
     dialogs: list[str] = []
 
     def dismiss_dialog(dialog: Dialog) -> None:
         dialogs.append(dialog.message)
         dialog.dismiss()
 
-    admin_rooms_page.page.on("dialog", dismiss_dialog)
-    admin_rooms_page.add_room(room)
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    api_admin_rooms_page.page.on("dialog", dismiss_dialog)
+    api_admin_rooms_page.add_room(room)
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_ADDED.format(number=room.number)
     )
 
     # When
-    admin_rooms_page.open_editor(room.number)
+    api_admin_rooms_page.open_editor(room.number)
 
     # Then
-    expect(admin_rooms_page.edit_dialog.description_input).to_have_value(_SPECIAL_DESCRIPTION)
+    expect(api_admin_rooms_page.edit_dialog.description_input).to_have_value(_SPECIAL_DESCRIPTION)
     assert dialogs == []
 
 
 @pytest.mark.regression
 def test_added_room_and_amenities_survive_reload(
-    admin_rooms_page: AdminRoomsPage, room_steps: RoomSteps
+    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that an added room and all its amenities remain in the table after reload
@@ -216,14 +216,14 @@ def test_added_room_and_amenities_survive_reload(
 
     # Given
     room: RoomForm = RoomBuilder().with_price(75).with_amenities(*Amenity).build_form()
-    room_steps.track_room(room.number)
-    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(admin_rooms_page)
-    admin_rooms_page.add_room(room)
+    room_steps_api.track_room(room.number)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
+    api_admin_rooms_page.add_room(room)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
     rooms.has_room_row(build_room_row(room))
 
     # When
-    admin_rooms_page.page.reload()
+    api_admin_rooms_page.page.reload()
 
     # Then
     rooms.has_room_row(build_room_row(room))
@@ -231,8 +231,8 @@ def test_added_room_and_amenities_survive_reload(
 
 @pytest.mark.regression
 def test_double_click_adds_one_room(
-    admin_rooms_page: AdminRoomsPage,
-    room_steps: RoomSteps,
+    api_admin_rooms_page: AdminRoomsPage,
+    room_steps_api: RoomStepsApi,
     held_room_creations: tuple[list[Request], list[Route]],
 ) -> None:
     """
@@ -241,28 +241,28 @@ def test_double_click_adds_one_room(
 
     # Given
     room: RoomForm = RoomBuilder().with_price(10).build_form()
-    room_steps.track_room(room.number)
-    admin_rooms_page.form.fill(room)
+    room_steps_api.track_room(room.number)
+    api_admin_rooms_page.form.fill(room)
     requests: list[Request] = held_room_creations[0]
     pending: list[Route] = held_room_creations[1]
 
     # When
-    with admin_rooms_page.page.expect_request(
+    with api_admin_rooms_page.page.expect_request(
         lambda request: (
             request.method == "POST" and request.url == urljoin(settings.base_url, Endpoints.ROOMS)
         )
     ):
-        admin_rooms_page.add_button.dblclick()
+        api_admin_rooms_page.add_button.dblclick()
     # The request event can come before the route handler; this check gives the handler time to run.
-    expect(admin_rooms_page.add_button).to_be_disabled()
+    expect(api_admin_rooms_page.add_button).to_be_disabled()
     pending.pop(0).continue_()
 
     # Then
     assert len(requests) == 1
-    expect(admin_rooms_page.error).to_be_empty()
-    expect(admin_rooms_page.get_row(room.number)).to_have_count(1)
-    expect(admin_rooms_page.add_button).to_be_enabled()
+    expect(api_admin_rooms_page.error).to_be_empty()
+    expect(api_admin_rooms_page.get_row(room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.add_button).to_be_enabled()
 
-    AdminRoomsPageAssertions(admin_rooms_page).has_status(
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
         MESSAGE_ROOM_ADDED.format(number=room.number)
     )

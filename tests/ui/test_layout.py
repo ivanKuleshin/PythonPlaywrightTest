@@ -103,59 +103,59 @@ def test_confirmation_page_has_no_horizontal_scroll(
 
 @pytest.mark.regression
 def test_rooms_page_has_no_horizontal_scroll(
-    api_room: RoomResponse, admin_rooms_page: AdminRoomsPage
+    api_room: RoomResponse, api_admin_rooms_page: AdminRoomsPage
 ) -> None:
     """
     Test that the rooms page with its table does not scroll sideways
     """
 
     # When
-    expect(admin_rooms_page.get_row(api_room.number)).to_have_count(1)
+    expect(api_admin_rooms_page.get_row(api_room.number)).to_have_count(1)
 
     # Then
-    assert_no_horizontal_scroll(admin_rooms_page)
+    assert_no_horizontal_scroll(api_admin_rooms_page)
 
 
 @pytest.mark.regression
 def test_bookings_page_has_no_horizontal_scroll(
-    api_booking: BookingResponse, admin_bookings_page: BookingsPage
+    api_booking: BookingResponse, api_admin_bookings_page: BookingsPage
 ) -> None:
     """
     Test that the bookings page with its table does not scroll sideways
     """
 
     # When
-    expect(admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
+    expect(api_admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(1)
 
     # Then
-    assert_no_horizontal_scroll(admin_bookings_page)
+    assert_no_horizontal_scroll(api_admin_bookings_page)
 
 
 @pytest.mark.regression
 def test_users_page_has_no_horizontal_scroll(
-    api_receptionist: UserModel, signed_in_admin_users_page: AdminUsersPage
+    api_receptionist: UserModel, api_admin_users_page: AdminUsersPage
 ) -> None:
     """
     Test that the users page with its table does not scroll sideways
     """
 
     # When
-    expect(signed_in_admin_users_page.get_row(api_receptionist.username)).to_have_count(1)
+    expect(api_admin_users_page.get_row(api_receptionist.username)).to_have_count(1)
 
     # Then
-    assert_no_horizontal_scroll(signed_in_admin_users_page)
+    assert_no_horizontal_scroll(api_admin_users_page)
 
 
 @pytest.mark.regression
 def test_access_denied_page_has_no_horizontal_scroll(
-    receptionist_rooms_page: ReceptionistRoomsPage,
+    api_receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:
     """
     Test that the "Access denied" page does not scroll sideways
     """
 
     # Given
-    users_page: ReceptionistUsersPage = ReceptionistUsersPage(receptionist_rooms_page.page)
+    users_page: ReceptionistUsersPage = ReceptionistUsersPage(api_receptionist_rooms_page.page)
 
     # When
     users_page.open()

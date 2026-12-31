@@ -9,9 +9,9 @@ from api.models.responses.booking_response import BookingResponse
 from data_builders.booking_builder import BookingBuilder
 
 
-class BookingSteps:
+class BookingStepsApi:
     """
-    Create and cancel bookings; `RoomSteps` deletes them with their room, so book only its rooms
+    Create and cancel bookings; `RoomStepsApi` deletes them with their room, so book only its rooms
     """
 
     def __init__(self, request: APIRequestContext) -> None:

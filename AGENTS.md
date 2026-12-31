@@ -81,7 +81,7 @@
   └── uv.lock                      # Locked framework dependencies
   ```
 
-- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, `api_fixtures.py` for every API fixture (context, token, steps and preconditions) and `pages_fixtures.py` for fixtures that open pages (the `_fixtures` suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. A fixture used by one test file stays in that file. To create or clean up data inside a test, use the steps fixtures (`room_steps`, `booking_steps`, `user_steps`, `contact_steps`; classes in `src/api/steps/`, see `.claude/rules/tests.md`, Steps). Generated `resources/` subfolders may not exist until they are used.
+- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, `api_fixtures.py` for every API fixture (context, token, steps and preconditions) and `pages_fixtures.py` for fixtures that open pages (the `_fixtures` suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. A fixture used by one test file stays in that file. To create or clean up data inside a test, use the steps fixtures (`room_steps_api`, `booking_steps_api`, `user_steps_api`, `contact_steps_api`; classes in `src/api/steps/`, see `.claude/rules/tests.md`, Steps). Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, named `<Action>Client`) are a facade: a test calls `CreateRoomClient(request).create_room(room)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one class per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
@@ -208,9 +208,8 @@ The source of the diagrams is the [Miro board](https://miro.com/app/board/uXjVEB
 frames **CI workflow** (`docs/images/ci-workflow.jpg`) and **TAF architecture**
 (`docs/images/taf-architecture.jpg`).
 
-- When a change makes a diagram outdated, update its frame on the board. Do not remove the image or
-  replace it with another diagram (for example Mermaid).
-- Then ask the user to export the frame from Miro and replace the image file.
+- **Edit the board only with the user's approval.** If a diagram is outdated, suggest the change.
+- After an edit, ask the user to export the frame and replace the image. Do not swap it for Mermaid.
 
 ## Locators
 

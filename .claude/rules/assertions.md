@@ -31,7 +31,7 @@ paths:
   # Given
   room: RoomForm = RoomBuilder().build_form()
   expected: RoomRowModel = build_room_row(room)
-  room_steps.track_room(room.number)
+  room_steps_api.track_room(room.number)
 
   # When
   admin_rooms_page.add_room(room)

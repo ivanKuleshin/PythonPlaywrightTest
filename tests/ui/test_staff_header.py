@@ -17,61 +17,61 @@ from pages.private.users_page import UsersPage
 
 @pytest.mark.smoke
 def test_staff_header_shows_bookings_users_and_the_signed_in_user(
-    admin_rooms_page: AdminRoomsPage,
+    api_admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
     Test that an admin sees the "Bookings" and "Users" links and who is signed in
     """
 
     # Then
-    header_checks: PrivateHeaderAssertions = PrivateHeaderAssertions(admin_rooms_page.header)
+    header_checks: PrivateHeaderAssertions = PrivateHeaderAssertions(api_admin_rooms_page.header)
     header_checks.has_bookings_and_users_links()
     header_checks.has_current_user(settings.admin_username, ADMIN_ROLE_LABEL)
 
 
 @pytest.mark.regression
-def test_bookings_link_opens_the_bookings_page(admin_rooms_page: AdminRoomsPage) -> None:
+def test_bookings_link_opens_the_bookings_page(api_admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the "Bookings" link opens the bookings page
     """
 
     # When
-    admin_rooms_page.header.open_bookings()
+    api_admin_rooms_page.header.open_bookings()
 
     # Then
-    expect(BookingsPage(admin_rooms_page.page).heading).to_be_visible()
-    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
+    expect(BookingsPage(api_admin_rooms_page.page).heading).to_be_visible()
+    expect(api_admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
 
 
 @pytest.mark.regression
-def test_users_link_opens_the_users_page(admin_rooms_page: AdminRoomsPage) -> None:
+def test_users_link_opens_the_users_page(api_admin_rooms_page: AdminRoomsPage) -> None:
     """
     Test that the "Users" link opens the users page for an admin
     """
 
     # When
-    admin_rooms_page.header.open_users()
+    api_admin_rooms_page.header.open_users()
 
     # Then
-    expect(UsersPage(admin_rooms_page.page).heading).to_be_visible()
-    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
+    expect(UsersPage(api_admin_rooms_page.page).heading).to_be_visible()
+    expect(api_admin_rooms_page.page).to_have_url(urljoin(settings.base_url, UsersPage.PATH))
 
 
 @pytest.mark.regression
 def test_rooms_link_opens_the_rooms_page_from_another_staff_page(
-    admin_rooms_page: AdminRoomsPage,
+    api_admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
     Test that the "Rooms" link opens the rooms page when another staff page is open
     """
 
     # Given
-    admin_rooms_page.header.open_bookings()
-    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
+    api_admin_rooms_page.header.open_bookings()
+    expect(api_admin_rooms_page.page).to_have_url(urljoin(settings.base_url, BookingsPage.PATH))
 
     # When
-    admin_rooms_page.header.open_rooms()
+    api_admin_rooms_page.header.open_rooms()
 
     # Then
-    expect(admin_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
-    AdminRoomsPageAssertions(admin_rooms_page).has_admin_view()
+    expect(api_admin_rooms_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_admin_view()
