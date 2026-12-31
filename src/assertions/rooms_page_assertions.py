@@ -79,10 +79,14 @@ class RoomsPageAssertions:
         expect(self.rooms_page.body_rows.first).to_be_visible()
 
     def _has_row_model(self, expected: RoomRowModel) -> None:
+        """
+        Wait for all new values before reading the row.
+
+        The old row can still be shown while the table reloads after a save,
+        so check each value with web-first assertions and retries.
+        """
         row: Locator = self.rooms_page.get_row(expected.number)
         expect(row).to_have_count(1)
-        # the old row can still be shown while the table reloads after a save,
-        # so wait (web-first, with retries) for the new values before reading the row once
         for text in (expected.type, expected.price, expected.max_guests, expected.amenities):
             expect(row.filter(has_text=text)).to_have_count(1)
         actual: RoomRowModel = self.rooms_page.get_row_model(expected.number)
