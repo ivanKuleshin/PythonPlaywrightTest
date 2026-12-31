@@ -43,13 +43,19 @@ def isolate_room_list(
     empty_body: bytes = _EMPTY_ROOMS_JSON.read_bytes()
 
     def handle_room_list_route(route: Route) -> None:
+        """
+        Partial mock of GET /api/rooms, called by Playwright for each request to that URL.
+
+        The page sees only the rooms this test registered in room_steps_api, with their real
+        data from the app. Rooms of other tests are hidden. With no such room, the page gets
+        the captured empty list. Other methods are not mocked.
+        """
 
         # POST shares this URL but must reach the real app.
         if route.request.method != "GET":
             route.continue_()
             return
 
-        # Read the live list only after the test registers a room number.
         owned_rooms: list[RoomResponse] = []
         if room_steps_api.room_numbers:
             all_rooms: list[RoomResponse] = RoomClient(api_request).get_rooms()
