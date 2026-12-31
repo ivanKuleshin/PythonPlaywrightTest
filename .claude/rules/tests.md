@@ -15,9 +15,7 @@ paths:
       Test that POST /api/rooms creates a room
       """
 
-      room: RoomResponse = RoomClient(api_request).create_room(
-          RoomBuilder().build_request(), auth_token
-      )
+      room: RoomResponse = RoomClient(api_request).create_room(RoomBuilderApi().build(), auth_token)
   ```
 
 - Insert a blank line between the docstring and the first line of test code.
@@ -76,7 +74,7 @@ def test_edit_to_existing_room_number_is_rejected(
 - Put an expected value (such as an error message) in a named constant. Where it lives depends on how many places use it:
   - Used by one test only: a local constant inside that test, in the `# Given` block. Do not move it to the top of the file.
   - Used by several tests in one file: a constant at the top of the file, with the `_` prefix.
-  - Used by several files: a constant in `src/data_builders/`.
+  - Used by several files: a constant in `src/constants/`.
 
   ```python
   # one test uses the message: keep it local
@@ -102,7 +100,7 @@ def test_edit_to_existing_room_number_is_rejected(
 ## Layering
 
 - Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through builders (`src/data_builders/`).
-- Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/data_builders/`.
+- Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/constants/`.
 - Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`). Checks used in more than one place come from the assertion classes in `src/assertions/` (see `assertions.md`).
 - **Group assertions by type.** Keep direct Playwright `expect(...)` checks together and custom assertion-class calls together; do not alternate between them.
 

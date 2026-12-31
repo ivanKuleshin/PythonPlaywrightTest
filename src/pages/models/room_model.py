@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from pages.models.base_model import BaseUiModel
+
 
 class RoomColumn(StrEnum):
     """
@@ -28,7 +30,7 @@ class Accessible(StrEnum):
 
 
 @dataclass(frozen=True)
-class RoomRowModel:
+class RoomRowModel(BaseUiModel):
     """
     One row of the rooms table, one field per column
     """

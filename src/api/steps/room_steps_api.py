@@ -10,7 +10,7 @@ from api.constants.exceptions import NotFound, ValidationFailed
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
-from data_builders.room_builder import RoomBuilder
+from data_builders.api.room_builder_api import RoomBuilderApi
 
 
 class RoomStepsApi:
@@ -39,7 +39,7 @@ class RoomStepsApi:
         """
 
         created: RoomResponse = RoomClient(self._request).create_room(
-            room or RoomBuilder().build_request(), self._token
+            room or RoomBuilderApi().build(), self._token
         )
         self.track_room(created.number)
         return created

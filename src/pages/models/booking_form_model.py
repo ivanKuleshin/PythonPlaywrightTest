@@ -2,9 +2,11 @@
 
 from dataclasses import dataclass
 
+from pages.models.base_model import BaseUiModel
+
 
 @dataclass(frozen=True)
-class BookingForm:
+class BookingForm(BaseUiModel):
     """
     One booking as typed in the form; the room is the option text "Room <number> (<type>)"
     """

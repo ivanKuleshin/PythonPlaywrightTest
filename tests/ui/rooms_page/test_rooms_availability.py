@@ -9,13 +9,15 @@ from api.steps.booking_steps_api import BookingStepsApi
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.room_form_assertions import RoomFormAssertions
-from data_builders.booking_builder import BookingBuilder
-from data_builders.room_builder import RoomBuilder
-from data_builders.room_constants import (
+from constants.room_constants import (
     MESSAGE_ROOM_ADDED,
     MESSAGE_ROOM_NOT_AVAILABLE,
     MESSAGE_ROOM_UPDATED,
 )
+from data_builders.api.booking_builder_api import BookingBuilderApi
+from data_builders.api.room_builder_api import RoomBuilderApi
+from data_builders.ui.booking_builder_ui import BookingBuilderUi
+from data_builders.ui.room_builder_ui import RoomBuilderUi
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
 from pages.models.room_form_model import RoomForm
@@ -34,7 +36,7 @@ def api_window_room(room_steps_api: RoomStepsApi) -> RoomResponse:
     A room available only from _FROM to _TO
     """
 
-    return room_steps_api.create_room(RoomBuilder().with_availability(_FROM, _TO).build_request())
+    return room_steps_api.create_room(RoomBuilderApi().with_availability(_FROM, _TO).build())
 
 
 @pytest.mark.smoke
@@ -46,7 +48,7 @@ def test_added_room_keeps_its_availability_dates(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().with_availability(_FROM, _TO).build_form()
+    room: RoomForm = RoomBuilderUi().with_availability(_FROM, _TO).build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
@@ -90,7 +92,7 @@ def test_public_search_and_room_filter_respect_the_availability_dates(
 
     # Given
     room: RoomResponse = room_steps_api.create_room(
-        RoomBuilder().with_availability(available_from, available_to).build_request()
+        RoomBuilderApi().with_availability(available_from, available_to).build()
     )
     home_page: HomePage = HomePage(api_admin_rooms_page.page)
     home_page.open()
@@ -122,7 +124,7 @@ def test_clearing_the_dates_makes_the_room_always_available(
     api_admin_rooms_page.filter_by_dates("2030-07-01", "2030-07-03")
     expect(api_admin_rooms_page.get_row(api_window_room.number)).to_have_count(0)
     api_admin_rooms_page.show_all_rooms()
-    changed: RoomForm = RoomBuilder.from_room(api_window_room).with_availability().build_form()
+    changed: RoomForm = RoomBuilderUi.from_room(api_window_room).with_availability().build()
 
     # When
     api_admin_rooms_page.edit_room(api_window_room.number, changed)
@@ -167,9 +169,9 @@ def test_staff_cannot_add_a_booking_outside_the_availability_dates(
 
     # Given
     booking: BookingForm = (
-        BookingBuilder(api_window_room.id)
+        BookingBuilderUi(f"Room {api_window_room.number} ({api_window_room.type})")
         .with_dates("2030-06-19", "2030-06-21")
-        .build_form(f"Room {api_window_room.number} ({api_window_room.type})")
+        .build()
     )
 
     # When
@@ -202,7 +204,7 @@ def test_booking_cannot_be_moved_outside_the_availability_dates(
     # Given
     booking: BookingResponse = booking_steps_api.create_booking(
         api_window_room.id,
-        BookingBuilder(api_window_room.id).with_dates(_FROM, "2030-06-12").build(),
+        BookingBuilderApi(api_window_room.id).with_dates(_FROM, "2030-06-12").build(),
     )
     api_admin_bookings_page.reload()
     api_admin_bookings_page.open_editor(booking.guest_name)
@@ -251,7 +253,7 @@ def test_booking_outside_narrowed_dates_can_still_be_renamed(
 
     # Given
     narrowed: RoomForm = (
-        RoomBuilder.from_room(api_room).with_availability(available_from="2031-01-01").build_form()
+        RoomBuilderUi.from_room(api_room).with_availability(available_from="2031-01-01").build()
     )
     api_admin_rooms_page.edit_room(api_room.number, narrowed)
     AdminRoomsPageAssertions(api_admin_rooms_page).has_status(

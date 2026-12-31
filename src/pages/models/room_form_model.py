@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from pages.models.base_model import BaseUiModel
+
 
 class RoomType(StrEnum):
     """
@@ -29,7 +31,7 @@ class Amenity(StrEnum):
 
 
 @dataclass(frozen=True)
-class RoomForm:
+class RoomForm(BaseUiModel):
     """
     Every field is text or a flag, so a test can also type a wrong value such as an empty price
     """

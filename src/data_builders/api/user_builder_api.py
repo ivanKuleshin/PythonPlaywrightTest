@@ -5,25 +5,15 @@ from uuid import uuid4
 
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.requests.update_user_request import UpdateUserRequest
+from data_builders.api.base_api_builder import BaseApiBuilder
 
 _USERNAME_PREFIX: str = "recep-"
 _DEFAULT_PASSWORD: str = "recep-pass-1"
 
-# the roles as the staff header shows them
-ADMIN_ROLE_LABEL: str = "Admin"
-RECEPTIONIST_ROLE_LABEL: str = "Receptionist"
-
-# a password that no test user has
-WRONG_PASSWORD: str = "wrong-password"
-
-# the messages of a rejected sign in
-INVALID_CREDENTIALS_MESSAGE: str = "invalid username or password"
-ACCOUNT_DISABLED_MESSAGE: str = "account is disabled"
-
 type _Role = Literal["admin", "receptionist"]
 
 
-class UserBuilder:
+class UserBuilderApi(BaseApiBuilder[CreateUserRequest]):
     """
     Build a valid user, a receptionist with a unique username by default
     """

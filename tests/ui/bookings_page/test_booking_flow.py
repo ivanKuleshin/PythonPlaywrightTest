@@ -9,7 +9,8 @@ from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.booking_steps_api import BookingStepsApi
 from config import settings
-from data_builders.booking_builder import FREE_CANCELLATION_DAYS, BookingBuilder
+from constants.booking_constants import FREE_CANCELLATION_DAYS
+from data_builders.api.booking_builder_api import BookingBuilderApi
 from pages.public.booking_confirmation_page import BookingConfirmationPage
 from pages.public.room_details_page import RoomDetailsPage
 
@@ -34,7 +35,7 @@ def test_guest_books_a_room_and_sees_the_confirmation(
     """
 
     # Given
-    guest: str = BookingBuilder(api_room.id).build().guest_name
+    guest: str = BookingBuilderApi(api_room.id).build().guest_name
     details_page: RoomDetailsPage = RoomDetailsPage(page)
     details_page.open_room(api_room.number, f"checkin={_CHECKIN}&checkout={_CHECKOUT}")
 
@@ -223,7 +224,7 @@ def test_cancellation_ends_two_days_before_checkin(
     # Given
     booking: BookingResponse = booking_steps_api.create_booking(
         api_room.id,
-        BookingBuilder(api_room.id).with_checkin_in(days_before_checkin).build(),
+        BookingBuilderApi(api_room.id).with_checkin_in(days_before_checkin).build(),
     )
 
     # When
@@ -249,7 +250,7 @@ def test_cancelled_dates_can_be_booked_again(
 
     # Given
     booking_steps_api.cancel_booking(api_booking.reference)
-    guest: str = BookingBuilder(api_room.id).build().guest_name
+    guest: str = BookingBuilderApi(api_room.id).build().guest_name
     details_page: RoomDetailsPage = RoomDetailsPage(page)
     details_page.open_room(api_room.number)
 

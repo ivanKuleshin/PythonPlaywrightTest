@@ -29,8 +29,8 @@ paths:
   ```python
   # In a test, build the expected model from the room being created.
   # Given
-  room: RoomForm = RoomBuilder().build_form()
-  expected: RoomRowModel = build_room_row(room)
+  room: RoomForm = RoomBuilderUi().build()
+  expected: RoomRowModel = RoomRowBuilderUi(room).build()
   room_steps_api.track_room(room.number)
 
   # When

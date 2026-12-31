@@ -50,7 +50,8 @@
   │   │       ├── requests/        # API request models, one class per file
   │   │       └── responses/       # API response models, one class per file
   │   ├── assertions/              # Reusable checks, one class per page or component
-  │   ├── data_builders/           # Builders that make test data, and spec constants
+  │   ├── constants/               # Spec values and messages copied from the app spec
+  │   ├── data_builders/           # Builders that make test data: api/, ui/ and base/
   │   ├── models/                  # Test models that are neither API nor UI
   │   ├── resources/json/responses/ # Captured HTTP response bodies used by tests
   │   └── pages/
@@ -86,8 +87,8 @@
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
   - Test models (`UserModel`) are in `src/models/`: dataclasses that describe neither the API nor the UI, only what a test needs to know.
-  - Builders (`RoomBuilder`, `BookingBuilder`, `UserBuilder`) are in `src/data_builders/`. They start with valid, unique values, `with_*` changes one value, and `build()` returns the API model (`RoomBuilder` calls it `build_request()`; `build_form()` returns the UI model). Spec limits and invalid values are named constants there too.
-  - Dependency direction: `data_builders/` imports the model folders; `api/` may use the builders (the steps in `api/steps/` do); `pages/` and `assertions/` never import `data_builders/`. Tests, fixtures and steps use the builders. Steps create the data in the app and clean it up.
+  - Builders are in `src/data_builders/`, fully separate for the API (`api/`, inheriting `BaseApiBuilder`, building Pydantic `BaseModel` models) and the UI (`ui/`, inheriting `BaseUiBuilder`, building `BaseUiModel` models). `build()` returns the model, and `with_*` changes one value of the valid defaults. Spec limits, messages and invalid values are named constants in `src/constants/`.
+  - Dependency direction: `data_builders/` imports the model folders and `constants/`; `api/` may use the builders (the steps in `api/steps/` do); `pages/` and `assertions/` never import `data_builders/`. Tests, fixtures and steps use the builders. Steps create the data in the app and clean it up.
   - Details: `.claude/rules/test-data.md`, `page-objects.md` and `api-client.md`.
 - API exceptions live in `src/api/constants/exceptions.py`. Request and response models are one class per file in `src/api/models/requests/` and `src/api/models/responses/`. Name request models after the client method, for example `from api.models.requests.create_room_request import CreateRoomRequest`. Response names describe the returned data, for example `RoomResponse`.
 - `.deprecated/` is a self-contained legacy framework against public sites and GoREST. Do not extend it. See `.deprecated/AGENTS.md`; run it with `uv run pytest .deprecated/tests`. The default `uv run pytest` skips it.

@@ -8,7 +8,7 @@ from api.clients.user_client import UserClient
 from api.constants.exceptions import NotFound
 from api.models.requests.create_user_request import CreateUserRequest
 from api.models.responses.user_response import UserResponse
-from data_builders.user_builder import UserBuilder
+from data_builders.api.user_builder_api import UserBuilderApi
 
 
 class UserStepsApi:
@@ -27,7 +27,7 @@ class UserStepsApi:
         """
 
         created: UserResponse = UserClient(self._request).create_user(
-            user or UserBuilder().build(), self._token
+            user or UserBuilderApi().build(), self._token
         )
         self.track_user(created.username)
         return created
@@ -38,7 +38,7 @@ class UserStepsApi:
         """
 
         UserClient(self._request).update_user(
-            user_id, UserBuilder().with_active(False).build_update(), self._token
+            user_id, UserBuilderApi().with_active(False).build_update(), self._token
         )
 
     def track_user(self, username: str) -> None:

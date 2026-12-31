@@ -14,8 +14,7 @@ from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from assertions.room_form_assertions import RoomFormAssertions
-from data_builders.room_builder import RoomBuilder, build_room_row, unique_room_number
-from data_builders.room_constants import (
+from constants.room_constants import (
     CONFIRM_DELETE_ROOM,
     MAX_DESCRIPTION_LENGTH,
     MAX_NUMBER_LENGTH,
@@ -29,7 +28,11 @@ from data_builders.room_constants import (
     TOO_LONG_ROOM_NUMBER,
     WINDOW_OUT_OF_ORDER,
 )
-from data_builders.user_builder import RECEPTIONIST_ROLE_LABEL
+from constants.user_constants import RECEPTIONIST_ROLE_LABEL
+from data_builders.api.room_builder_api import RoomBuilderApi
+from data_builders.base.base_builder import unique_room_number
+from data_builders.ui.room_builder_ui import RoomBuilderUi
+from data_builders.ui.room_row_builder_ui import RoomRowBuilderUi
 from models.user_model import UserModel
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
@@ -54,7 +57,7 @@ def api_detailed_room(room_steps_api: RoomStepsApi) -> RoomResponse:
     """
 
     request: CreateRoomRequest = (
-        RoomBuilder()
+        RoomBuilderApi()
         .with_type(RoomType.SUITE)
         .with_price(250)
         .with_accessible(True)
@@ -62,7 +65,7 @@ def api_detailed_room(room_steps_api: RoomStepsApi) -> RoomResponse:
         .with_max_guests(4)
         .with_amenities(Amenity.WIFI, Amenity.SEA_VIEW)
         .with_availability("2030-06-10", "2030-06-20")
-        .build_request()
+        .build()
     )
     return room_steps_api.create_room(request)
 
@@ -88,7 +91,7 @@ def test_add_room_and_reset_form(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
 
     # When
@@ -99,7 +102,7 @@ def test_add_room_and_reset_form(
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
-    rooms.has_room_row(build_room_row(room))
+    rooms.has_room_row(RoomRowBuilderUi(room).build())
     rooms.has_empty_form()
 
 
@@ -185,7 +188,7 @@ def test_invalid_room_is_rejected_and_input_is_kept(
     """
 
     # Given
-    room: RoomForm = replace(RoomBuilder().build_form(), **changes)
+    room: RoomForm = replace(RoomBuilderUi().build(), **changes)
     # a regression would create the room, so it must be cleaned up
     room_steps_api.track_room(room.number)
 
@@ -210,7 +213,7 @@ def test_duplicate_room_number_is_rejected(
     """
 
     # Given
-    duplicate: RoomForm = RoomBuilder().with_number(api_room.number).build_form()
+    duplicate: RoomForm = RoomBuilderUi().with_number(api_room.number).build()
 
     # When
     api_admin_rooms_page.add_room(duplicate)
@@ -240,7 +243,7 @@ def test_edit_dialog_opens_prefilled(
     expect(dialog.root).to_be_visible()
     expect(dialog.number_input).to_be_focused()
     RoomFormAssertions(dialog).has_values(
-        RoomBuilder.from_room(api_detailed_room).build_form(),
+        RoomBuilderUi.from_room(api_detailed_room).build(),
     )
     expect(dialog.save_button).to_be_visible()
     expect(dialog.cancel_button).to_be_visible()
@@ -257,12 +260,12 @@ def test_saved_edit_updates_the_row(
 
     # Given
     changed: RoomForm = (
-        RoomBuilder.from_room(api_detailed_room)
+        RoomBuilderUi.from_room(api_detailed_room)
         .with_type(RoomType.FAMILY)
         .with_price(260)
         .with_accessible(False)
         .with_amenities(Amenity.TV, Amenity.SEA_VIEW)
-        .build_form()
+        .build()
     )
 
     # When
@@ -274,7 +277,7 @@ def test_saved_edit_updates_the_row(
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=api_detailed_room.number))
-    rooms.has_room_row(build_room_row(changed))
+    rooms.has_room_row(RoomRowBuilderUi(changed).build())
 
 
 @pytest.mark.smoke
@@ -361,7 +364,7 @@ def test_receptionist_sees_rooms_read_only(
     )
     rooms.has_read_only_view()
     rooms.has_read_only_room_row(
-        build_room_row(RoomBuilder.from_room(api_room).build_form(), read_only=True)
+        RoomRowBuilderUi(RoomBuilderUi.from_room(api_room).build()).with_read_only().build()
     )
 
 
@@ -375,7 +378,7 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
     """
 
     # Given
-    variant: RoomForm = RoomBuilder().with_number(api_room.number.swapcase()).build_form()
+    variant: RoomForm = RoomBuilderUi().with_number(api_room.number.swapcase()).build()
 
     # When
     api_admin_rooms_page.add_room(variant)
@@ -403,7 +406,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
     # When
     api_admin_rooms_page.edit_room(
         api_room.number,
-        RoomBuilder.from_room(api_room).with_number(variant).build_form(),
+        RoomBuilderUi.from_room(api_room).with_number(variant).build(),
     )
 
     # Then
@@ -412,7 +415,7 @@ def test_renaming_a_room_to_another_numbers_case_variant_is_rejected(
         MESSAGE_ROOM_EXISTS.format(number=variant),
     )
     AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(
-        build_room_row(RoomBuilder.from_room(api_room).build_form())
+        RoomRowBuilderUi(RoomBuilderUi.from_room(api_room).build()).build()
     )
 
 
@@ -426,7 +429,7 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
 
     # Given
     renamed: RoomForm = (
-        RoomBuilder.from_room(api_room).with_number(api_room.number.swapcase()).build_form()
+        RoomBuilderUi.from_room(api_room).with_number(api_room.number.swapcase()).build()
     )
 
     # When
@@ -435,4 +438,4 @@ def test_room_can_be_renamed_to_its_own_number_in_another_letter_case(
     # Then
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=renamed.number))
-    rooms.has_room_row(build_room_row(renamed))
+    rooms.has_room_row(RoomRowBuilderUi(renamed).build())

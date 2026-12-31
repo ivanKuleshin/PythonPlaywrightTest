@@ -2,31 +2,23 @@
 
 from datetime import date, timedelta
 from typing import Self
-from uuid import uuid4
 
 from api.models.requests.create_booking_request import CreateBookingRequest
-from pages.models.booking_form_model import BookingForm
-
-# hotel_app/README.md: a guest can cancel when check-in is at least this many days after today
-FREE_CANCELLATION_DAYS: int = 2
-
-_GUEST_NAME_PREFIX: str = "Guest-"
-
-# far in the future, so a booking cannot clash with other tests
-_DEFAULT_CHECKIN: str = "2030-01-10"
-_DEFAULT_CHECKOUT: str = "2030-01-12"
+from constants.booking_constants import DEFAULT_CHECKIN, DEFAULT_CHECKOUT
+from data_builders.api.base_api_builder import BaseApiBuilder
+from data_builders.base.base_builder import unique_guest_name
 
 
-class BookingBuilder:
+class BookingBuilderApi(BaseApiBuilder[CreateBookingRequest]):
     """
-    Build a valid booking of a room, with a unique guest name
+    Build a booking of a room as the body of POST /api/bookings
     """
 
     def __init__(self, room_id: int) -> None:
         self._room_id: int = room_id
-        self._guest_name: str = _GUEST_NAME_PREFIX + uuid4().hex[:8]
-        self._checkin: str = _DEFAULT_CHECKIN
-        self._checkout: str = _DEFAULT_CHECKOUT
+        self._guest_name: str = unique_guest_name()
+        self._checkin: str = DEFAULT_CHECKIN
+        self._checkout: str = DEFAULT_CHECKOUT
 
     def with_guest_name(self, guest_name: str) -> Self:
         self._guest_name = guest_name
@@ -53,18 +45,6 @@ class BookingBuilder:
         return CreateBookingRequest(
             room_id=self._room_id,
             guest_name=self._guest_name,
-            checkin=self._checkin,
-            checkout=self._checkout,
-        )
-
-    def build_form(self, room_label: str) -> BookingForm:
-        """
-        Return the UI form values; room_label is the option text "Room <number> (<type>)"
-        """
-
-        return BookingForm(
-            room=room_label,
-            guest=self._guest_name,
             checkin=self._checkin,
             checkout=self._checkout,
         )

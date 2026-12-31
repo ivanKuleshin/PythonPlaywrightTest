@@ -3,6 +3,7 @@
 from typing import Self
 from uuid import uuid4
 
+from data_builders.ui.base_ui_builder import BaseUiBuilder
 from pages.models.contact_form_model import ContactForm
 
 _NAME_PREFIX: str = "Guest-"
@@ -10,7 +11,7 @@ _DEFAULT_TOPIC: str = "Booking"
 _DEFAULT_MESSAGE: str = "Do you have a free room next week?"
 
 
-class ContactBuilder:
+class ContactBuilderUi(BaseUiBuilder[ContactForm]):
     """
     Build a valid contact form with a unique name
     """
@@ -37,7 +38,7 @@ class ContactBuilder:
         self._message = message
         return self
 
-    def build_form(self) -> ContactForm:
+    def build(self) -> ContactForm:
         """
         Return the form values for the UI
         """

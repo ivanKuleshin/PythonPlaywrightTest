@@ -21,3 +21,8 @@ WINDOW_OUT_OF_ORDER: str = "Available to: Value error, must be after Available f
 # invalid room numbers
 TOO_LONG_ROOM_NUMBER: str = "1" * (MAX_NUMBER_LENGTH + 1)
 ROOM_NUMBER_WITH_SPACE: str = "R 201"
+
+# values of a room built by default
+ROOM_NUMBER_PREFIX: str = "R-"
+DEFAULT_ROOM_PRICE: int = 100
+DEFAULT_MAX_GUESTS: int = 2

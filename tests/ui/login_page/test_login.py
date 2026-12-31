@@ -13,7 +13,7 @@ from assertions.common_assertions import assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from data_builders.user_builder import INVALID_CREDENTIALS_MESSAGE, WRONG_PASSWORD
+from constants.user_constants import INVALID_CREDENTIALS_MESSAGE, WRONG_PASSWORD
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.rooms_page import RoomsPage
 from pages.public.login_page import LoginPage

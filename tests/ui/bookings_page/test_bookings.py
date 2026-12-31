@@ -7,7 +7,7 @@ from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.booking_steps_api import BookingStepsApi
 from api.steps.room_steps_api import RoomStepsApi
-from data_builders.booking_builder import BookingBuilder
+from data_builders.ui.booking_builder_ui import BookingBuilderUi
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
 from pages.private.bookings_page import BookingsPage
@@ -18,7 +18,7 @@ _MESSAGE_UPDATED: str = "Booking for {guest} updated"
 _MESSAGE_CANCELLED: str = "Booking for {guest} cancelled"
 _CONFIRM_CANCEL: str = "Cancel booking for {guest}?"
 _ERROR_OVERLAP: str = "room is already booked for these dates"
-# the default dates of BookingBuilder: two nights
+# the default dates of the booking builders: two nights
 _NIGHTS: str = "2"
 _ACTIONS: str = "EditCancel booking"
 
@@ -32,7 +32,7 @@ def test_added_booking_shows_in_the_table(
     """
 
     # Given
-    booking: BookingForm = BookingBuilder(api_room.id).build_form(_room_label(api_room))
+    booking: BookingForm = BookingBuilderUi(_room_label(api_room)).build()
 
     # When
     api_admin_bookings_page.add_booking(booking)
@@ -62,7 +62,7 @@ def test_overlapping_booking_is_rejected(
     """
 
     # Given
-    overlapping: BookingForm = BookingBuilder(api_room.id).build_form(_room_label(api_room))
+    overlapping: BookingForm = BookingBuilderUi(_room_label(api_room)).build()
 
     # When
     api_admin_bookings_page.add_booking(overlapping)

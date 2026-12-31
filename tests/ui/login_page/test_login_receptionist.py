@@ -14,7 +14,7 @@ from assertions.login_page_assertions import LoginPageAssertions
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from assertions.receptionist_users_page_assertions import ReceptionistUsersPageAssertions
 from config import settings
-from data_builders.user_builder import (
+from constants.user_constants import (
     ACCOUNT_DISABLED_MESSAGE,
     INVALID_CREDENTIALS_MESSAGE,
     RECEPTIONIST_ROLE_LABEL,

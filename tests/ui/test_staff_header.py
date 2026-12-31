@@ -8,7 +8,7 @@ from playwright.sync_api import expect
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.header_assertions import PrivateHeaderAssertions
 from config import settings
-from data_builders.user_builder import ADMIN_ROLE_LABEL
+from constants.user_constants import ADMIN_ROLE_LABEL
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.bookings_page import BookingsPage
 from pages.private.rooms_page import RoomsPage

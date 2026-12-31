@@ -16,7 +16,7 @@ from api.steps.contact_steps_api import ContactStepsApi
 from api.steps.room_steps_api import RoomStepsApi
 from api.steps.user_steps_api import UserStepsApi
 from config import settings
-from data_builders.user_builder import UserBuilder
+from data_builders.api.user_builder_api import UserBuilderApi
 from models.user_model import UserModel
 
 # --- API context and token ---
@@ -131,7 +131,7 @@ def api_receptionist(user_steps_api: UserStepsApi) -> UserModel:
     Request it before `login_page`, so the browser signs out before the user is deleted.
     """
 
-    data: CreateUserRequest = UserBuilder().build()
+    data: CreateUserRequest = UserBuilderApi().build()
     created: UserResponse = user_steps_api.create_user(data)
     return UserModel(
         id=created.id,

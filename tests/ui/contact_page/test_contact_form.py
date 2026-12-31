@@ -7,8 +7,7 @@ from playwright.sync_api import Page, expect
 
 from api.steps.contact_steps_api import ContactStepsApi
 from assertions.contact_page_assertions import ContactPageAssertions
-from data_builders.contact_builder import ContactBuilder
-from data_builders.contact_constants import (
+from constants.contact_constants import (
     EMAIL_INVALID,
     MESSAGE_TOO_SHORT,
     NAME_REQUIRED,
@@ -16,6 +15,7 @@ from data_builders.contact_constants import (
     THANK_YOU,
     TOPIC_REQUIRED,
 )
+from data_builders.ui.contact_builder_ui import ContactBuilderUi
 from pages.models.contact_form_model import ContactForm
 from pages.public.contact_page import ContactPage
 
@@ -41,7 +41,7 @@ def test_valid_message_is_sent_and_form_is_reset(
     """
 
     # Given
-    form: ContactForm = ContactBuilder().build_form()
+    form: ContactForm = ContactBuilderUi().build()
     contact_steps_api.track_message(form.name)
 
     # When
@@ -109,7 +109,7 @@ def test_invalid_value_shows_only_its_own_error(
     """
 
     # Given
-    form: ContactForm = replace(ContactBuilder().build_form(), **changes)
+    form: ContactForm = replace(ContactBuilderUi().build(), **changes)
 
     # When
     contact_page.send_message(form)

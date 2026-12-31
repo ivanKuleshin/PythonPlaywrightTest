@@ -19,7 +19,8 @@ from assertions.common_assertions import assert_focused
 from assertions.receptionist_rooms_page_assertions import ReceptionistRoomsPageAssertions
 from assertions.rooms_page_assertions import HEADER_AND_ONE_ROW
 from config import settings
-from data_builders.room_builder import RoomBuilder, build_room_row
+from data_builders.ui.room_builder_ui import RoomBuilderUi
+from data_builders.ui.room_row_builder_ui import RoomRowBuilderUi
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
@@ -93,7 +94,7 @@ def test_adding_room_replaces_empty_row(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
     expect(api_admin_rooms_page.empty_cell).to_be_visible()
 
@@ -101,7 +102,7 @@ def test_adding_room_replaces_empty_row(
     api_admin_rooms_page.add_room(room)
 
     # Then
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(room))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(room).build())
     expect(api_admin_rooms_page.empty_cell).to_have_count(0)
     expect(api_admin_rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
 
@@ -118,10 +119,10 @@ def test_tab_moves_from_show_all_to_first_room_action(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.add_room(room)
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(room))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(room).build())
     expect(api_admin_rooms_page.add_button).to_be_enabled()
 
     # When
@@ -143,10 +144,10 @@ def test_deleting_last_room_restores_empty_row(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.add_room(room)
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(room))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(room).build())
     expect(api_admin_rooms_page.empty_cell).to_have_count(0)
     page: Page = api_admin_rooms_page.page
     navigations: list[str] = []

@@ -11,7 +11,7 @@ from assertions.admin_users_page_assertions import AdminUsersPageAssertions
 from assertions.receptionist_users_page_assertions import ReceptionistUsersPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from data_builders.user_builder import UserBuilder
+from data_builders.api.user_builder_api import UserBuilderApi
 from pages.private.admin_users_page import AdminUsersPage
 from pages.private.receptionist_rooms_page import ReceptionistRoomsPage
 from pages.private.receptionist_users_page import ReceptionistUsersPage
@@ -30,7 +30,7 @@ def test_added_user_shows_in_the_table(
     """
 
     # Given
-    new_user: CreateUserRequest = UserBuilder().build()
+    new_user: CreateUserRequest = UserBuilderApi().build()
     user: str = new_user.username
     user_steps_api.track_user(user)
 
@@ -55,7 +55,7 @@ def test_duplicate_username_is_rejected(
     """
 
     # Given
-    new_user: CreateUserRequest = UserBuilder().build()
+    new_user: CreateUserRequest = UserBuilderApi().build()
     user: str = new_user.username
     user_steps_api.track_user(user)
     api_admin_users_page.add_user(user, new_user.password)
@@ -78,7 +78,7 @@ def test_deleted_user_leaves_the_table(
     """
 
     # Given
-    new_user: CreateUserRequest = UserBuilder().build()
+    new_user: CreateUserRequest = UserBuilderApi().build()
     user: str = new_user.username
     user_steps_api.track_user(user)
     api_admin_users_page.add_user(user, new_user.password)

@@ -13,8 +13,9 @@ from api.steps.booking_steps_api import BookingStepsApi
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
-from data_builders.booking_builder import BookingBuilder
-from data_builders.room_builder import RoomBuilder
+from data_builders.api.booking_builder_api import BookingBuilderApi
+from data_builders.api.room_builder_api import RoomBuilderApi
+from data_builders.ui.room_builder_ui import RoomBuilderUi
 from pages.components.room_date_filter import RoomDateFilter
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
@@ -34,7 +35,7 @@ def api_booked_room(
 
     room: RoomResponse = room_steps_api.create_room()
     booking_steps_api.create_booking(
-        room.id, BookingBuilder(room.id).with_dates(_BOOKED_FROM, _BOOKED_TO).build()
+        room.id, BookingBuilderApi(room.id).with_dates(_BOOKED_FROM, _BOOKED_TO).build()
     )
     return room
 
@@ -89,7 +90,7 @@ def test_date_filter_follows_the_booked_nights(
     # Given
     # never free in 2030: its row disappearing shows that the filter has been applied
     closed_room: RoomResponse = room_steps_api.create_room(
-        RoomBuilder().with_availability(available_from="2031-01-01").build_request()
+        RoomBuilderApi().with_availability(available_from="2031-01-01").build()
     )
     api_admin_rooms_page.reload()
     expect(api_admin_rooms_page.get_row(closed_room.number)).to_have_count(1)
@@ -119,7 +120,7 @@ def test_date_filter_counts_a_cancelled_booking_as_free(
     # the other booked room disappearing shows that the next filter has been applied
     booking_steps_api.create_booking(
         api_booked_room.id,
-        BookingBuilder(api_booked_room.id)
+        BookingBuilderApi(api_booked_room.id)
         .with_dates(api_booking.checkin, api_booking.checkout)
         .build(),
     )
@@ -192,7 +193,7 @@ def test_date_filter_stays_on_after_adding_a_room(
     # Given
     api_admin_rooms_page.filter_by_dates(_BOOKED_FROM, _BOOKED_TO)
     expect(api_admin_rooms_page.get_row(api_booked_room.number)).to_have_count(0)
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
 
     # When
@@ -214,7 +215,7 @@ def test_date_filter_stays_on_after_editing_a_room(
     # Given
     api_admin_rooms_page.filter_by_dates(_BOOKED_FROM, _BOOKED_TO)
     expect(api_admin_rooms_page.get_row(api_booked_room.number)).to_have_count(0)
-    changed: RoomForm = RoomBuilder.from_room(api_room).with_price(260).build_form()
+    changed: RoomForm = RoomBuilderUi.from_room(api_room).with_price(260).build()
 
     # When
     api_admin_rooms_page.edit_room(api_room.number, changed)
@@ -256,7 +257,7 @@ def test_edit_that_removes_the_row_from_the_filter_moves_focus_to_number(
     # Given
     api_admin_rooms_page.filter_by_dates(_BOOKED_FROM, _BOOKED_TO)
     changed: RoomForm = (
-        RoomBuilder.from_room(api_room).with_availability(available_from="2031-01-01").build_form()
+        RoomBuilderUi.from_room(api_room).with_availability(available_from="2031-01-01").build()
     )
 
     # When
@@ -307,7 +308,7 @@ def test_slow_reload_does_not_bring_back_a_removed_filter(
     # Given
     api_admin_rooms_page.filter_by_dates(_BOOKED_FROM, _BOOKED_TO)
     expect(api_admin_rooms_page.get_row(api_booked_room.number)).to_have_count(0)
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
     page: Page = api_admin_rooms_page.page
     rooms_url: str = urljoin(settings.base_url, Endpoints.ROOMS)

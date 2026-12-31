@@ -10,14 +10,15 @@ from api.constants.endpoints import Endpoints
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from config import settings
-from data_builders.room_builder import RoomBuilder, build_room_row
-from data_builders.room_constants import (
+from constants.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_GUESTS_RANGE,
     MAX_PRICE,
     MESSAGE_ROOM_ADDED,
     MIN_PRICE,
 )
+from data_builders.ui.room_builder_ui import RoomBuilderUi
+from data_builders.ui.room_row_builder_ui import RoomRowBuilderUi
 from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 
@@ -66,7 +67,7 @@ def test_add_room_with_required_fields_uses_defaults(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().build_form()
+    room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
 
     # When
@@ -79,7 +80,7 @@ def test_add_room_with_required_fields_uses_defaults(
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
-    rooms.has_room_row(build_room_row(room))
+    rooms.has_room_row(RoomRowBuilderUi(room).build())
 
 
 @pytest.mark.regression
@@ -110,12 +111,12 @@ def test_add_room_at_field_limits(
 
     # Given
     room: RoomForm = (
-        RoomBuilder()
+        RoomBuilderUi()
         .with_type(room_type)
         .with_price(price)
         .with_max_guests(max_guests)
         .with_description("x" * description_length)
-        .build_form()
+        .build()
     )
     room_steps_api.track_room(room.number)
 
@@ -127,7 +128,7 @@ def test_add_room_at_field_limits(
 
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
-    rooms.has_room_row(build_room_row(room))
+    rooms.has_room_row(RoomRowBuilderUi(room).build())
 
 
 @pytest.mark.regression
@@ -139,7 +140,7 @@ def test_maximum_length_description_is_preserved(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().with_description("x" * MAX_DESCRIPTION_LENGTH).build_form()
+    room: RoomForm = RoomBuilderUi().with_description("x" * MAX_DESCRIPTION_LENGTH).build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.add_room(room)
     AdminRoomsPageAssertions(api_admin_rooms_page).has_status(
@@ -182,9 +183,7 @@ def test_room_description_special_characters_are_preserved(
     """
 
     # Given
-    room: RoomForm = (
-        RoomBuilder().with_price(50).with_description(_SPECIAL_DESCRIPTION).build_form()
-    )
+    room: RoomForm = RoomBuilderUi().with_price(50).with_description(_SPECIAL_DESCRIPTION).build()
     room_steps_api.track_room(room.number)
     dialogs: list[str] = []
 
@@ -215,18 +214,18 @@ def test_added_room_and_amenities_survive_reload(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().with_price(75).with_amenities(*Amenity).build_form()
+    room: RoomForm = RoomBuilderUi().with_price(75).with_amenities(*Amenity).build()
     room_steps_api.track_room(room.number)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     api_admin_rooms_page.add_room(room)
     rooms.has_status(MESSAGE_ROOM_ADDED.format(number=room.number))
-    rooms.has_room_row(build_room_row(room))
+    rooms.has_room_row(RoomRowBuilderUi(room).build())
 
     # When
     api_admin_rooms_page.page.reload()
 
     # Then
-    rooms.has_room_row(build_room_row(room))
+    rooms.has_room_row(RoomRowBuilderUi(room).build())
 
 
 @pytest.mark.regression
@@ -240,7 +239,7 @@ def test_double_click_adds_one_room(
     """
 
     # Given
-    room: RoomForm = RoomBuilder().with_price(10).build_form()
+    room: RoomForm = RoomBuilderUi().with_price(10).build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.form.fill(room)
     requests: list[Request] = held_room_creations[0]

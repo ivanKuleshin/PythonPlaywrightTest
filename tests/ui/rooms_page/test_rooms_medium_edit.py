@@ -10,13 +10,14 @@ from api.models.responses.room_response import RoomResponse
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
 from assertions.common_assertions import assert_focused
-from data_builders.room_builder import RoomBuilder, build_room_row
-from data_builders.room_constants import (
+from constants.room_constants import (
     CONFIRM_DELETE_ROOM,
     MESSAGE_ROOM_EXISTS,
     MESSAGE_ROOM_UPDATED,
     PRICE_TOO_LOW,
 )
+from data_builders.ui.room_builder_ui import RoomBuilderUi
+from data_builders.ui.room_row_builder_ui import RoomRowBuilderUi
 from pages.components.edit_room_dialog import EditRoomDialog
 from pages.models.room_form_model import RoomForm
 from pages.private.admin_rooms_page import AdminRoomsPage
@@ -38,7 +39,7 @@ def test_discarding_edit_preserves_room_and_focus(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
     changed: RoomForm = replace(original, price="999")
     api_admin_rooms_page.open_editor(api_room.number)
     dialog: EditRoomDialog = api_admin_rooms_page.edit_dialog
@@ -54,7 +55,7 @@ def test_discarding_edit_preserves_room_and_focus(
     expect(dialog.root).to_have_count(0)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_no_messages()
-    rooms.has_room_row(build_room_row(original))
+    rooms.has_room_row(RoomRowBuilderUi(original).build())
     assert_focused(api_admin_rooms_page.get_edit_button(api_room.number))
 
 
@@ -74,7 +75,7 @@ def test_discarded_edit_is_not_saved(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
     api_admin_rooms_page.open_editor(api_room.number)
     api_admin_rooms_page.edit_dialog.fill(replace(original, price="999"))
     if use_escape:
@@ -87,7 +88,7 @@ def test_discarded_edit_is_not_saved(
     api_admin_rooms_page.page.reload()
 
     # Then
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(original).build())
 
 
 @pytest.mark.regression
@@ -99,7 +100,7 @@ def test_invalid_edit_keeps_dialog_input_and_original_row(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
     invalid: RoomForm = replace(original, price="0")
 
     # When
@@ -110,7 +111,7 @@ def test_invalid_edit_keeps_dialog_input_and_original_row(
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(PRICE_TOO_LOW)
     expect(dialog.price_input).to_have_value(invalid.price)
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(original).build())
 
 
 @pytest.mark.regression
@@ -122,7 +123,7 @@ def test_invalid_edit_can_be_corrected_and_saved(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
     invalid: RoomForm = replace(original, price="0")
     corrected: RoomForm = replace(original, price="260")
     api_admin_rooms_page.edit_room(api_room.number, invalid)
@@ -137,7 +138,7 @@ def test_invalid_edit_can_be_corrected_and_saved(
     expect(dialog.root).to_have_count(0)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
     rooms.has_status(MESSAGE_ROOM_UPDATED.format(number=api_room.number))
-    rooms.has_room_row(build_room_row(corrected))
+    rooms.has_room_row(RoomRowBuilderUi(corrected).build())
 
 
 @pytest.mark.regression
@@ -152,8 +153,8 @@ def test_edit_to_existing_room_number_is_rejected(
     other_room: RoomResponse = room_steps_api.create_room()
     api_admin_rooms_page.reload()
     expect(api_admin_rooms_page.get_row(other_room.number)).to_have_count(1)
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
-    other: RoomForm = RoomBuilder.from_room(other_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
+    other: RoomForm = RoomBuilderUi.from_room(other_room).build()
     duplicate: RoomForm = replace(original, number=other_room.number)
 
     # When
@@ -164,8 +165,8 @@ def test_edit_to_existing_room_number_is_rejected(
     expect(dialog.root).to_be_visible()
     expect(dialog.error).to_have_text(MESSAGE_ROOM_EXISTS.format(number=other_room.number))
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
-    rooms.has_room_row(build_room_row(original))
-    rooms.has_room_row(build_room_row(other))
+    rooms.has_room_row(RoomRowBuilderUi(original).build())
+    rooms.has_room_row(RoomRowBuilderUi(other).build())
 
 
 @pytest.mark.regression
@@ -177,7 +178,7 @@ def test_dismissing_delete_keeps_room(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
 
     # When
     confirmation: str = api_admin_rooms_page.delete_room(api_room.number, accept=False)
@@ -185,7 +186,7 @@ def test_dismissing_delete_keeps_room(
     # Then
     assert confirmation == CONFIRM_DELETE_ROOM.format(number=api_room.number)
     rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
-    rooms.has_room_row(build_room_row(original))
+    rooms.has_room_row(RoomRowBuilderUi(original).build())
     rooms.has_no_messages()
 
 
@@ -198,11 +199,11 @@ def test_room_remains_after_dismissing_delete_and_reloading(
     """
 
     # Given
-    original: RoomForm = RoomBuilder.from_room(api_room).build_form()
+    original: RoomForm = RoomBuilderUi.from_room(api_room).build()
     api_admin_rooms_page.delete_room(api_room.number, accept=False)
 
     # When
     api_admin_rooms_page.page.reload()
 
     # Then
-    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(build_room_row(original))
+    AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(original).build())
