@@ -36,7 +36,14 @@ class RoomDetailsPage(PublicPage):
         Fill in the "Book this room" form and click "Book now"
         """
 
+        self.fill_booking(guest, checkin, checkout)
+        self.book_button.click()
+
+    def fill_booking(self, guest: str, checkin: str, checkout: str) -> None:
+        """
+        Fill in the "Book this room" form without sending it
+        """
+
         self.guest_input.fill(guest)
         self.checkin_input.fill(checkin)
         self.checkout_input.fill(checkout)
-        self.book_button.click()

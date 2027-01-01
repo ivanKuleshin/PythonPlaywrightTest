@@ -7,9 +7,11 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import Cookie, Locator, Page, expect
 
-from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS
+from api.constants.known_issues import MACOS_WEBKIT_TAB_FOCUS, SILENT_FAILURE
+from api.mocks.clients.auth_mock_client import AuthMockClient
+from api.mocks.route_mock import RouteMock
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
-from assertions.common_assertions import assert_focused
+from assertions.common_assertions import assert_error_shown, assert_focused
 from assertions.login_page_assertions import LoginPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
@@ -526,3 +528,24 @@ def test_web_storage_holds_no_token_or_password(admin_rooms_page: AdminRoomsPage
     assert tokens[0] not in storage
     # JSON escapes quotes and backslashes, so search for the password as JSON writes it
     assert json.dumps(settings.admin_password, ensure_ascii=False)[1:-1] not in storage
+
+
+@pytest.mark.regression
+@SILENT_FAILURE
+def test_blocked_sign_in_shows_an_error(login_page: LoginPage, auth_mock: AuthMockClient) -> None:
+    """
+    Test that a sign-in request that cannot reach the server is reported to the user
+    """
+
+    # Given
+    sign_in: RouteMock = auth_mock.block_login()
+
+    # When
+    with sign_in.expect_failure():
+        login_page.login()
+
+    # Then
+    expect(login_page.page).to_have_url(urljoin(settings.base_url, LoginPage.PATH))
+    expect(login_page.username_input).to_have_value(settings.admin_username)
+
+    assert_error_shown(login_page.error)

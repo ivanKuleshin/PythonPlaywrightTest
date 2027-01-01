@@ -18,9 +18,13 @@ class HomePage(PublicPage):
         self.search_form: Locator = page.get_by_role("form", name="Find a room")
         self.search_button: Locator = self.search_form.get_by_role("button", name="Search")
         self.search_status: Locator = page.get_by_role("status")
+        self.error: Locator = page.get_by_role("alert")
+        self.room_type_select: Locator = self.search_form.get_by_label("Room type")
+        self.guests_input: Locator = self.search_form.get_by_label("Guests")
         self.checkin_input: Locator = self.search_form.get_by_label("Check-in")
         self.checkout_input: Locator = self.search_form.get_by_label("Check-out")
         self.results: Locator = page.get_by_role("region", name="Available rooms")
+        self.cards: Locator = self.results.get_by_role("article")
 
     # actions
 
@@ -35,6 +39,21 @@ class HomePage(PublicPage):
         self.search_button.click(trial=True)
         with self.page.expect_response(self._is_availability_response):
             self.search_button.click()
+
+    def click_search(self) -> None:
+        """
+        Click "Search" without waiting for a response, for a search that is held or fails
+        """
+
+        self.search_button.click()
+
+    def submit_with_enter(self, times: int) -> None:
+        """
+        Press Enter in "Guests" this many times in a row, without waiting for a response
+        """
+
+        for _ in range(times):
+            self.guests_input.press("Enter")
 
     def search_dates(self, checkin: str, checkout: str) -> None:
         """

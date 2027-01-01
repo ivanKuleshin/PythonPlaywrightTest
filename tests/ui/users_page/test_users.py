@@ -5,9 +5,14 @@ from urllib.parse import urljoin
 import pytest
 from playwright.sync_api import expect
 
+from api.constants.known_issues import NO_PENDING_STATE, SILENT_FAILURE
+from api.mocks.clients.user_mock_client import UserMockClient
+from api.mocks.held_route_mock import HeldRouteMock
+from api.mocks.route_mock import RouteMock
 from api.models.requests.create_user_request import CreateUserRequest
 from api.steps.user_steps_api import UserStepsApi
 from assertions.admin_users_page_assertions import AdminUsersPageAssertions
+from assertions.common_assertions import assert_disabled_while_sending, assert_error_shown
 from assertions.receptionist_users_page_assertions import ReceptionistUsersPageAssertions
 from assertions.rooms_page_assertions import RoomsPageAssertions
 from config import settings
@@ -126,3 +131,52 @@ def test_receptionist_goes_back_to_rooms_from_access_denied(
     # Then
     expect(users_page.page).to_have_url(urljoin(settings.base_url, RoomsPage.PATH))
     RoomsPageAssertions(api_receptionist_rooms_page).has_header()
+
+
+@pytest.mark.regression
+@SILENT_FAILURE
+def test_failed_add_user_shows_an_error(
+    api_admin_users_page: AdminUsersPage, user_steps_api: UserStepsApi, user_mock: UserMockClient
+) -> None:
+    """
+    Test that an add request that cannot reach the server is reported and the username stays
+    """
+
+    # Given
+    new_user: CreateUserRequest = UserBuilderApi().build()
+    user_steps_api.track_user(new_user.username)
+    create: RouteMock = user_mock.block_create()
+
+    # When
+    with create.expect_failure():
+        api_admin_users_page.add_user(new_user.username, new_user.password)
+
+    # Then
+    expect(api_admin_users_page.username_input).to_have_value(new_user.username)
+    expect(api_admin_users_page.add_button).to_be_enabled()
+
+    assert_error_shown(api_admin_users_page.error)
+
+
+@pytest.mark.regression
+@NO_PENDING_STATE
+def test_double_click_on_add_user_sends_one_request(
+    api_admin_users_page: AdminUsersPage, user_steps_api: UserStepsApi, user_mock: UserMockClient
+) -> None:
+    """
+    Test that "Add user" is disabled while adding, so a double click sends one request
+    """
+
+    # Given
+    new_user: CreateUserRequest = UserBuilderApi().build()
+    user_steps_api.track_user(new_user.username)
+    api_admin_users_page.fill_user(new_user.username, new_user.password)
+    create: HeldRouteMock = user_mock.hold_create()
+
+    # When
+    with create.expect_request():
+        api_admin_users_page.add_button.dblclick()
+
+    # Then
+    assert_disabled_while_sending(api_admin_users_page.add_button)
+    assert create.count == 1

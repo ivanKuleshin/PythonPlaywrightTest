@@ -32,3 +32,11 @@ class PublicPage(BasePage):
         # "Log out" is added after this answer, so a check for its absence needs the answer first
         with self.page.expect_response(urljoin(settings.base_url, Endpoints.ME)):
             super().open()
+
+    def open_without_session_check(self) -> None:
+        """
+        Open the page without waiting for the sign-in check, which may never get an answer
+        """
+
+        # BasePage.open, not self.open: subclasses may add their own waits to it
+        BasePage.open(self)

@@ -352,7 +352,7 @@ Repeat for each row, on a freshly opened page.
 | Priority | Low |
 | Suite | regression |
 | Source | README |
-| Automation | Not automated |
+| Automation | Automated: `test_page_is_usable_when_the_sign_in_check_fails` (`tests/ui/about_page/test_about_faq.py`) |
 
 ### Preconditions
 

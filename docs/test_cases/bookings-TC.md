@@ -581,7 +581,7 @@ running server's exact revision was not independently verified.
 | Priority | High |
 | Suite | regression |
 | Source | Judgment |
-| Automation | Not automated |
+| Automation | Automated: `test_failed_add_booking_shows_an_error` (`tests/ui/bookings_page/test_bookings.py`), strict xfail while the app shows no message |
 
 ### Preconditions
 
@@ -611,7 +611,7 @@ running server's exact revision was not independently verified.
 | Priority | Medium |
 | Suite | regression |
 | Source | Judgment |
-| Automation | Not automated |
+| Automation | Automated: `test_double_click_on_add_booking_sends_one_request` (`tests/ui/bookings_page/test_bookings.py`), strict xfail while the button stays enabled |
 
 ### Preconditions
 

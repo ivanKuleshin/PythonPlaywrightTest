@@ -3,10 +3,15 @@
 import pytest
 from playwright.sync_api import expect
 
+from api.constants.known_issues import NO_PENDING_STATE, SILENT_FAILURE
+from api.mocks.clients.booking_mock_client import BookingMockClient
+from api.mocks.held_route_mock import HeldRouteMock
+from api.mocks.route_mock import RouteMock
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.booking_steps_api import BookingStepsApi
 from api.steps.room_steps_api import RoomStepsApi
+from assertions.common_assertions import assert_disabled_while_sending, assert_error_shown
 from data_builders.ui.booking_builder_ui import BookingBuilderUi
 from pages.components.edit_booking_dialog import EditBookingDialog
 from pages.models.booking_form_model import BookingForm
@@ -249,6 +254,57 @@ def test_changing_the_room_filter_shows_the_other_rooms_bookings(
     # Then
     expect(api_admin_bookings_page.get_row(api_booking.guest_name)).to_have_count(0)
     expect(api_admin_bookings_page.get_row(other_booking.guest_name)).to_have_count(1)
+
+
+@pytest.mark.regression
+@SILENT_FAILURE
+def test_failed_add_booking_shows_an_error(
+    api_room: RoomResponse,
+    api_admin_bookings_page: BookingsPage,
+    booking_mock: BookingMockClient,
+) -> None:
+    """
+    Test that an add request that cannot reach the server is reported and the input stays
+    """
+
+    # Given
+    booking: BookingForm = BookingBuilderUi(_room_label(api_room)).build()
+    create: RouteMock = booking_mock.block_create()
+
+    # When
+    with create.expect_failure():
+        api_admin_bookings_page.add_booking(booking)
+
+    # Then
+    expect(api_admin_bookings_page.guest_input).to_have_value(booking.guest)
+    expect(api_admin_bookings_page.status).to_be_empty()
+
+    assert_error_shown(api_admin_bookings_page.error)
+
+
+@pytest.mark.regression
+@NO_PENDING_STATE
+def test_double_click_on_add_booking_sends_one_request(
+    api_room: RoomResponse,
+    api_admin_bookings_page: BookingsPage,
+    booking_mock: BookingMockClient,
+) -> None:
+    """
+    Test that "Add booking" is disabled while adding, so a double click sends one request
+    """
+
+    # Given
+    booking: BookingForm = BookingBuilderUi(_room_label(api_room)).build()
+    api_admin_bookings_page.fill_booking(booking)
+    create: HeldRouteMock = booking_mock.hold_create()
+
+    # When
+    with create.expect_request():
+        api_admin_bookings_page.add_button.dblclick()
+
+    # Then
+    assert_disabled_while_sending(api_admin_bookings_page.add_button)
+    assert create.count == 1
 
 
 def _room_label(room: RoomResponse) -> str:

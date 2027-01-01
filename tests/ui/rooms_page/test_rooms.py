@@ -3,10 +3,9 @@
 from dataclasses import replace
 
 import pytest
-from playwright.sync_api import APIRequestContext, Route, expect
+from playwright.sync_api import APIRequestContext, expect
 
 from api.clients.booking_client import BookingClient
-from api.constants.endpoints import Endpoints
 from api.models.requests.create_room_request import CreateRoomRequest
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
@@ -423,33 +422,16 @@ def test_room_number_is_unique_ignoring_letter_case_when_adding(
     """
 
     # Given
-    """
-    Example of mocking the GET /api/rooms response using Playwright's route interception
-    """
-
-    def _mock_empty_room_list(route: Route) -> None:
-        # POST shares the URL and must reach the app, which rejects the duplicate
-        if route.request.method == "GET":
-            route.fulfill(json=[])
-        else:
-            route.continue_()
-
-    api_admin_rooms_page.page.route(Endpoints.ROOMS, _mock_empty_room_list)
-    api_admin_rooms_page.reload()
     variant: RoomForm = RoomBuilderUi().with_number(api_room.number.swapcase()).build()
 
     # When
     api_admin_rooms_page.add_room(variant)
 
     # Then
-    rooms_assertions: AdminRoomsPageAssertions = AdminRoomsPageAssertions(
-        api_admin_rooms_page,
-    )
-    rooms_assertions.has_error(MESSAGE_ROOM_EXISTS.format(number=variant.number))
-    rooms_assertions.has_no_room_row(variant.number)
+    rooms: AdminRoomsPageAssertions = AdminRoomsPageAssertions(api_admin_rooms_page)
+    rooms.has_error(MESSAGE_ROOM_EXISTS.format(number=variant.number))
+    rooms.has_no_room_row(variant.number)
     RoomFormAssertions(api_admin_rooms_page.form).has_values(variant)
-
-    assert len(api_admin_rooms_page.get_all_row_models()) == 0
 
 
 @pytest.mark.regression

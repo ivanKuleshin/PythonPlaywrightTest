@@ -345,7 +345,7 @@ Header for signed-in and signed-out visitors: see TC-LOGIN-015 in [`login-TC.md`
 | Priority   | Medium |
 | Suite      | regression |
 | Source     | README |
-| Automation | Not automated |
+| Automation | Automated: `test_repeated_submit_shows_loading_and_sends_one_search` and `test_answered_search_shows_the_rooms_again` (`tests/ui/home_page/test_home.py`) |
 
 ### Preconditions
 
@@ -368,7 +368,7 @@ Header for signed-in and signed-out visitors: see TC-LOGIN-015 in [`login-TC.md`
 | Priority   | Medium |
 | Suite      | regression |
 | Source     | README (error area); Observed (text) |
-| Automation | Not automated |
+| Automation | Automated: `test_failed_search_shows_a_network_error_and_keeps_the_values`, `test_search_works_again_after_a_failed_search` and `test_failed_search_on_page_load_shows_a_network_error` (`tests/ui/home_page/test_home.py`) |
 
 ### Preconditions
 

@@ -31,9 +31,16 @@ class AdminUsersPage(UsersPage):
         Fill in the "Add user" form with the default role (Receptionist) and submit it
         """
 
+        self.fill_user(username, password)
+        self.add_button.click()
+
+    def fill_user(self, username: str, password: str) -> None:
+        """
+        Fill in the "Add user" form without sending it
+        """
+
         self.username_input.fill(username)
         self.password_input.fill(password)
-        self.add_button.click()
 
     def set_active(self, username: str, active: bool) -> None:
         """

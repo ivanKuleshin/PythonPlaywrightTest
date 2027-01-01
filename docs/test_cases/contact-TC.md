@@ -417,7 +417,7 @@ Environment: app commit `77d524d`, Chromium (Playwright MCP), viewport 1280x800,
 | Priority   | Medium                                    |
 | Suite      | regression                                |
 | Source     | Judgment (same rule as the Rooms page: the button is disabled while the request runs) |
-| Automation | Not automated                             |
+| Automation | Automated: `test_double_click_on_send_message_sends_one_request` and `test_double_clicked_message_is_stored_once` (`tests/ui/contact_page/test_contact_form.py`) |
 
 ### Preconditions
 

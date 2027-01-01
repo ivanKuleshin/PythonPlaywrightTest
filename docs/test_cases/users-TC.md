@@ -374,7 +374,7 @@ exploration; the cases below describe what was checked, not a fixed app revision
 | Priority | High |
 | Suite | regression |
 | Source | Judgment: a failed action must be visible to the administrator |
-| Automation | Not automated |
+| Automation | Automated: `test_failed_add_user_shows_an_error` (`tests/ui/users_page/test_users.py`), strict xfail while the app shows no message |
 
 ### Preconditions
 
@@ -403,7 +403,7 @@ exploration; the cases below describe what was checked, not a fixed app revision
 | Priority | Medium |
 | Suite | regression |
 | Source | Judgment: repeated submission should not create competing requests |
-| Automation | Not automated |
+| Automation | Automated (step 1): `test_double_click_on_add_user_sends_one_request` (`tests/ui/users_page/test_users.py`), strict xfail while the button stays enabled. Step 2 is not automated |
 
 ### Preconditions
 

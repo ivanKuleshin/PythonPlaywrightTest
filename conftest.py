@@ -2,5 +2,6 @@
 
 pytest_plugins: list[str] = [
     "tests.fixtures.api_fixtures",
+    "tests.fixtures.mock_fixtures",
     "tests.fixtures.pages_fixtures",
 ]

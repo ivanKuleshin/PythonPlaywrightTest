@@ -3,8 +3,12 @@
 from dataclasses import replace
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import APIRequestContext, expect
 
+from api.clients.contact_client import ContactClient
+from api.mocks.clients.contact_mock_client import ContactMockClient
+from api.mocks.held_route_mock import HeldRouteMock
+from api.models.responses.contact_message_response import ContactMessageResponse
 from api.steps.contact_steps_api import ContactStepsApi
 from assertions.contact_page_assertions import ContactPageAssertions
 from constants.contact_constants import (
@@ -109,3 +113,61 @@ def test_invalid_value_shows_only_its_own_error(
     contact_checks.has_field_error(field_id, error)
     for other in {"name", "email", "topic", "message"} - {field_id}:
         expect(contact_page.get_field_error(other)).to_be_empty()
+
+
+@pytest.mark.regression
+def test_double_click_on_send_message_sends_one_request(
+    contact_page: ContactPage,
+    contact_steps_api: ContactStepsApi,
+    contact_mock: ContactMockClient,
+) -> None:
+    """
+    Test that "Send message" is disabled while sending, so a double click sends one request
+    """
+
+    # Given
+    form: ContactForm = ContactBuilderUi().build()
+    contact_steps_api.track_message(form.name)
+    contact_page.fill(form)
+    send: HeldRouteMock = contact_mock.hold_send()
+
+    # When
+    with send.expect_request():
+        contact_page.send_button.dblclick()
+
+    # Then
+    expect(contact_page.send_button).to_be_disabled()
+    assert send.count == 1
+
+
+@pytest.mark.regression
+def test_double_clicked_message_is_stored_once(
+    contact_page: ContactPage,
+    contact_steps_api: ContactStepsApi,
+    contact_mock: ContactMockClient,
+    api_request: APIRequestContext,
+    auth_token: str,
+) -> None:
+    """
+    Test that a double-clicked message is stored once after the slow answer
+    """
+
+    # Given
+    form: ContactForm = ContactBuilderUi().build()
+    contact_steps_api.track_message(form.name)
+    contact_page.fill(form)
+    send: HeldRouteMock = contact_mock.hold_send()
+    with send.expect_request():
+        contact_page.send_button.dblclick()
+
+    # When
+    send.release()
+
+    # Then
+    ContactPageAssertions(contact_page).has_thank_you(form, THANK_YOU)
+    # the thank-you text shows only after the server has stored the message
+    messages: list[ContactMessageResponse] = ContactClient(api_request).get_contact_messages(
+        auth_token
+    )
+    assert [message.name for message in messages].count(form.name) == 1
+    assert send.count == 1

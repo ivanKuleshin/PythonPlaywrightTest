@@ -46,6 +46,8 @@ Pages, endpoints, business rules and settings: [hotel_app/README.md](hotel_app/R
 
 Tests use reusable framework code to interact with the Hotel app through Playwright.
 Fixtures prepare test data and clean it up; the app is accessed only over HTTP.
+For network failures, server errors and slow answers, mock clients (`src/api/mocks/clients/`) answer
+the browser's requests in place of the app; tests do not write route handlers themselves.
 
 ![Diagram of the test automation framework, Playwright, and the Hotel app](docs/images/taf-architecture.jpg)
 
