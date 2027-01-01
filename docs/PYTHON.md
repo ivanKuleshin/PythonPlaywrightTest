@@ -114,6 +114,27 @@ Settings = dataclass(frozen=True)(Settings)
 | `@abc.abstractmethod`             | Subclasses must implement this method                               |
 | `@contextlib.contextmanager`      | Build a `with` helper from a generator function, no dunder methods needed |
 
+With `@contextmanager`, the generator code before `yield` runs when the `with` block starts.
+Execution pauses at `yield` while the block runs, then resumes afterward. This lets one function
+set up an operation, let the caller do work, and then check or clean up. An exception from the
+block is raised at `yield`; unless the generator catches it, it propagates normally.
+
+```python
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+
+@contextmanager
+def working() -> Iterator[None]:
+    print("start")
+    yield
+    print("finish")
+
+
+with working():
+    print("inside")  # start, inside, finish
+```
+
 ```python
 from functools import cache
 
