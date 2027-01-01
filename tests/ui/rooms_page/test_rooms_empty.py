@@ -56,12 +56,10 @@ def isolate_room_list(
             route.continue_()
             return
 
-        owned_rooms: list[RoomResponse] = []
-        if room_steps_api.room_numbers:
-            all_rooms: list[RoomResponse] = RoomClient(api_request).get_rooms()
-            owned_rooms = [room for room in all_rooms if room.number in room_steps_api.room_numbers]
-
-        if owned_rooms:
+        if room_steps_api.created_room_numbers:
+            owned_rooms: list[RoomResponse] = _get_owned_rooms(
+                api_request, room_steps_api.created_room_numbers
+            )
             route.fulfill(json=[room.model_dump(mode="json") for room in owned_rooms])
         else:
             route.fulfill(status=200, content_type="application/json", body=empty_body)
@@ -218,3 +216,8 @@ def test_empty_room_table_for_receptionist(
 
     ReceptionistRoomsPageAssertions(api_receptionist_rooms_page).has_empty_table()
     ReceptionistRoomsPageAssertions(api_receptionist_rooms_page).has_read_only_view()
+
+
+def _get_owned_rooms(api_request: APIRequestContext, room_numbers: list[str]) -> list[RoomResponse]:
+    all_rooms: list[RoomResponse] = RoomClient(api_request).get_rooms()
+    return [room for room in all_rooms if room.number in room_numbers]

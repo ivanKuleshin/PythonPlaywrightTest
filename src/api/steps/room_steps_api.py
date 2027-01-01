@@ -21,15 +21,15 @@ class RoomStepsApi:
     def __init__(self, request: APIRequestContext, token: str) -> None:
         self._request: APIRequestContext = request
         self._token: str = token
-        self._room_numbers: list[str] = []
+        self._created_room_numbers: list[str] = []
 
     @property
-    def room_numbers(self) -> list[str]:
+    def created_room_numbers(self) -> list[str]:
         """
-        Numbers of the rooms this test owns
+        Numbers of the rooms this test creates, through the API or the UI (see track_room)
         """
 
-        return self._room_numbers
+        return self._created_room_numbers
 
     def create_room(self, room: CreateRoomRequest | None = None) -> RoomResponse:
         """
@@ -49,14 +49,14 @@ class RoomStepsApi:
         Register a room the test creates through the UI, so it is deleted too
         """
 
-        self._room_numbers.append(number)
+        self._created_room_numbers.append(number)
 
     def cleanup(self) -> None:
         """
         Delete the tracked rooms and every booking of them, including ones made through the UI
         """
 
-        for number in self._room_numbers:
+        for number in self._created_room_numbers:
             # the test may have deleted the room, or typed a number the app rejects with 422
             with contextlib.suppress(NotFound, ValidationFailed):
                 room: RoomResponse = RoomClient(self._request).get_room_by_number(number)
