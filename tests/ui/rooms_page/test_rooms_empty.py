@@ -52,9 +52,8 @@ def test_empty_room_table_for_admin(
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 def test_adding_room_replaces_empty_row(
-    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
+    isolate_room_list: RouteMock, api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that adding the first room replaces the empty row
@@ -72,14 +71,14 @@ def test_adding_room_replaces_empty_row(
     AdminRoomsPageAssertions(api_admin_rooms_page).has_room_row(RoomRowBuilderUi(room).build())
     expect(api_admin_rooms_page.empty_cell).to_have_count(0)
     expect(api_admin_rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
+    assert isolate_room_list.count >= 1
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 @MACOS_WEBKIT_TAB_FOCUS
 def test_tab_moves_from_show_all_to_first_room_action(
-    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
+    isolate_room_list: RouteMock, api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that Tab moves from the date filter's last button to the first room's Edit button
@@ -98,13 +97,13 @@ def test_tab_moves_from_show_all_to_first_room_action(
 
     # Then
     assert_focused(api_admin_rooms_page.get_edit_button(room.number))
+    assert isolate_room_list.count >= 1
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 def test_deleting_last_room_restores_empty_row(
-    api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
+    isolate_room_list: RouteMock, api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
 ) -> None:
     """
     Test that deleting the last room restores the empty row without a reload
@@ -131,14 +130,15 @@ def test_deleting_last_room_restores_empty_row(
         # Then
         AdminRoomsPageAssertions(api_admin_rooms_page).has_empty_table()
         assert not navigations, f"rooms page navigated after deletion: {navigations}"
+        assert isolate_room_list.count >= 1
     finally:
         page.remove_listener("framenavigated", record_navigation)
 
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 def test_date_filter_with_no_free_room_shows_the_unavailable_row(
+    isolate_room_list: RouteMock,
     api_admin_rooms_page: AdminRoomsPage,
     room_steps_api: RoomStepsApi,
     booking_steps_api: BookingStepsApi,
@@ -159,6 +159,7 @@ def test_date_filter_with_no_free_room_shows_the_unavailable_row(
     # Then
     expect(api_admin_rooms_page.unavailable_cell).to_have_attribute("colspan", _ADMIN_COLSPAN)
     expect(api_admin_rooms_page.rows).to_have_count(HEADER_AND_ONE_ROW)
+    assert isolate_room_list.count >= 1
 
 
 @pytest.mark.regression
