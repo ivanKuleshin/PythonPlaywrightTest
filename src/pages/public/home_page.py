@@ -71,7 +71,7 @@ class HomePage(PublicPage):
         Return the result card of the room with this number (matches nothing if absent)
         """
 
-        return self.results.get_by_role("article").filter(
+        return self.cards.filter(
             has=self.page.get_by_role("heading", name=f"Room {number}", exact=True)
         )
 

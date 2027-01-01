@@ -1,6 +1,8 @@
 """Base class shared by all mock clients."""
 
+import re
 from collections.abc import Callable
+from http import HTTPMethod
 from urllib.parse import urljoin
 
 from playwright.sync_api import Page, Route
@@ -33,32 +35,33 @@ class BaseMockClient:
         for mock in self._mocks:
             mock.remove()
 
-    def _block(self, method: str, path: str) -> RouteMock:
+    def _block(self, method: HTTPMethod, path: str) -> RouteMock:
         return self._answer_with(method, path, lambda route: route.abort())
 
-    def _fail(self, method: str, path: str, status: int) -> RouteMock:
+    def _fail(self, method: HTTPMethod, path: str) -> RouteMock:
         return self._answer_with(
             method,
             path,
             lambda route: route.fulfill(
-                status=status, content_type="text/plain", body=_SERVER_ERROR_BODY
+                status=500, content_type="text/plain", body=_SERVER_ERROR_BODY
             ),
         )
 
-    def _answer_with(self, method: str, path: str, answer: Callable[[Route], None]) -> RouteMock:
-        mock: RouteMock = RouteMock(self._page, method, self._matcher(path), answer)
+    def _answer_with(
+        self, method: HTTPMethod, path: str, answer: Callable[[Route], None]
+    ) -> RouteMock:
+        mock: RouteMock = RouteMock(self._page, method, self._url_pattern(path), answer)
         self._mocks.append(mock)
         return mock
 
-    def _hold(self, method: str, path: str, *, first_only: bool = False) -> HeldRouteMock:
+    def _hold(self, method: HTTPMethod, path: str, *, first_only: bool = False) -> HeldRouteMock:
         mock: HeldRouteMock = HeldRouteMock(
-            self._page, method, self._matcher(path), first_only=first_only
+            self._page, method, self._url_pattern(path), first_only=first_only
         )
         self._mocks.append(mock)
         return mock
 
     @staticmethod
-    def _matcher(path: str) -> Callable[[str], bool]:
-        # the exact path; the query string is ignored
-        expected: str = urljoin(settings.base_url, path)
-        return lambda url: url.split("?", 1)[0] == expected
+    def _url_pattern(path: str) -> re.Pattern[str]:
+        # the exact path with any query; a regex, unlike a function, is filtered in the browser
+        return re.compile(re.escape(urljoin(settings.base_url, path)) + r"(\?.*)?$")

@@ -25,6 +25,10 @@ class RoomMockClient(BaseMockClient):
 
         def answer(route: Route) -> None:
             response: APIResponse = route.fetch()
+            # for example a late request after sign-out: pass the error on unchanged
+            if not response.ok:
+                route.fulfill(response=response)
+                return
             numbers: list[str] = get_numbers()
             route.fulfill(
                 response=response,

@@ -35,9 +35,9 @@ def isolate_room_list(room_mock: RoomMockClient, room_steps_api: RoomStepsApi) -
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 def test_empty_room_table_for_admin(
-    api_admin_rooms_page: AdminRoomsPage, isolate_room_list: RouteMock
+    isolate_room_list: RouteMock,
+    api_admin_rooms_page: AdminRoomsPage,
 ) -> None:
     """
     Test that an admin sees the empty row spanning all seven columns
@@ -163,10 +163,9 @@ def test_date_filter_with_no_free_room_shows_the_unavailable_row(
 
 @pytest.mark.regression
 @pytest.mark.empty_state
-@pytest.mark.usefixtures("isolate_room_list")
 def test_empty_room_table_for_receptionist(
-    api_receptionist_rooms_page: ReceptionistRoomsPage,
     isolate_room_list: RouteMock,
+    api_receptionist_rooms_page: ReceptionistRoomsPage,
 ) -> None:
     """
     Test that a receptionist sees the empty row spanning the six read-only columns

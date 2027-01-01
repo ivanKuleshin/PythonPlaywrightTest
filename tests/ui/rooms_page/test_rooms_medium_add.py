@@ -22,17 +22,6 @@ from pages.private.admin_rooms_page import AdminRoomsPage
 _SPECIAL_DESCRIPTION: str = "O'Brien <b>x</b> <img src=x onerror=alert(1)> 😀 Номер"
 
 
-@pytest.fixture
-def held_room_creations(
-    api_admin_rooms_page: AdminRoomsPage, room_mock: RoomMockClient
-) -> HeldRouteMock:
-    """
-    Hold room-creation requests until the test releases them
-    """
-
-    return room_mock.hold_create()
-
-
 @pytest.mark.regression
 def test_add_room_with_required_fields_uses_defaults(
     api_admin_rooms_page: AdminRoomsPage, room_steps_api: RoomStepsApi
@@ -207,7 +196,7 @@ def test_added_room_and_amenities_survive_reload(
 def test_double_click_adds_one_room(
     api_admin_rooms_page: AdminRoomsPage,
     room_steps_api: RoomStepsApi,
-    held_room_creations: HeldRouteMock,
+    room_mock: RoomMockClient,
 ) -> None:
     """
     Test that a double click sends one request while the first submission is in progress
@@ -217,6 +206,7 @@ def test_double_click_adds_one_room(
     room: RoomForm = RoomBuilderUi().with_price(10).build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.form.fill(room)
+    held_room_creations: HeldRouteMock = room_mock.hold_create()
 
     # When
     with held_room_creations.expect_request():

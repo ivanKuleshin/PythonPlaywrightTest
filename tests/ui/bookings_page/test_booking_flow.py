@@ -57,7 +57,7 @@ def test_guest_books_a_room_and_sees_the_confirmation(
 
     # Then
     confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.reference).not_to_be_empty()
     expect(confirmation_page.guest).to_have_text(guest)
     expect(confirmation_page.room).to_contain_text(api_room.number)
@@ -210,7 +210,7 @@ def test_dismissing_the_confirm_keeps_the_guest_booking(
     # Then
     expect(confirmation_page.status).to_be_empty()
     confirmation_page.reload()
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.cancel_button).to_be_visible()
 
 
@@ -271,7 +271,7 @@ def test_cancelled_dates_can_be_booked_again(
 
     # Then
     confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.guest).to_have_text(guest)
 
 

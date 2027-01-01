@@ -1,12 +1,14 @@
 """Handle of one mocked endpoint."""
 
+import re
+import time
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
+from http import HTTPMethod
 
 from playwright.sync_api import Page, Request, Route
 
-# enough round trips to the browser for a sent request to reach the handler
-_HANDLER_ROUND_TRIPS: int = 100
+from config import settings
 
 
 class RouteMock:
@@ -17,18 +19,18 @@ class RouteMock:
     def __init__(
         self,
         page: Page,
-        method: str,
-        matches_url: Callable[[str], bool],
+        method: HTTPMethod,
+        url_pattern: re.Pattern[str],
         answer: Callable[[Route], None],
     ) -> None:
         self._page: Page = page
-        self._method: str = method
-        self._matches_url: Callable[[str], bool] = matches_url
+        self._method: HTTPMethod = method
+        self._url_pattern: re.Pattern[str] = url_pattern
         self._answer: Callable[[Route], None] = answer
         self._count: int = 0
 
         # mock registration for the page
-        page.route(matches_url, self._handle)
+        page.route(url_pattern, self._handle)
 
     @property
     def count(self) -> int:
@@ -48,11 +50,11 @@ class RouteMock:
         with self._page.expect_request(self._is_mocked):
             yield
         # the request event comes before the handler, which runs only during a Playwright call
-        for _ in range(_HANDLER_ROUND_TRIPS):
-            if self._count > count:
-                return
+        deadline: float = time.monotonic() + settings.expect_timeout_ms / 1000
+        while self._count == count:
+            if time.monotonic() > deadline:
+                raise AssertionError("the page sent the request, but the mock did not catch it")
             self._page.evaluate("0")
-        raise AssertionError("the page sent the request, but the mock did not catch it")
 
     def expect_failure(self) -> AbstractContextManager:
         """
@@ -66,10 +68,10 @@ class RouteMock:
         Stop mocking, so the next request reaches the app
         """
 
-        self._page.unroute(self._matches_url, self._handle)
+        self._page.unroute(self._url_pattern, self._handle)
 
     def _is_mocked(self, request: Request) -> bool:
-        return request.method == self._method and self._matches_url(request.url)
+        return request.method == self._method and bool(self._url_pattern.match(request.url))
 
     def _handle(self, route: Route) -> None:
         # fallback, not continue_: another mock of the same path may want this method

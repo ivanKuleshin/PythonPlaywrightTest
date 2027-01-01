@@ -38,5 +38,4 @@ class PublicPage(BasePage):
         Open the page without waiting for the sign-in check, which may never get an answer
         """
 
-        # BasePage.open, not self.open: subclasses may add their own waits to it
-        BasePage.open(self)
+        self.page.goto(self.PATH)

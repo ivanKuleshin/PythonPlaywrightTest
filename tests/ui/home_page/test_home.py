@@ -11,14 +11,14 @@ from api.mocks.clients.room_mock_client import RoomMockClient
 from api.mocks.held_route_mock import HeldRouteMock
 from api.mocks.route_mock import RouteMock
 from api.models.responses.room_response import RoomResponse
-from assertions.home_page_assertions import HomePageAssertions
+from assertions.home_page_assertions import NETWORK_ERROR, HomePageAssertions
 from assertions.public_page_assertions import PublicPageAssertions
 from config import settings
+from constants.booking_constants import DEFAULT_CHECKIN, DEFAULT_CHECKOUT
 from pages.private.admin_rooms_page import AdminRoomsPage
 from pages.public.home_page import HomePage
 
 _SEARCHING: str = "Searching…"
-_NETWORK_ERROR: str = "Network error"
 
 
 @pytest.mark.smoke
@@ -144,10 +144,8 @@ def test_failed_search_shows_a_network_error_and_keeps_the_values(
     """
 
     # Given
-    checkin: str = (date.today() + timedelta(days=30)).isoformat()
-    checkout: str = (date.today() + timedelta(days=32)).isoformat()
-    home_page.checkin_input.fill(checkin)
-    home_page.checkout_input.fill(checkout)
+    home_page.checkin_input.fill(DEFAULT_CHECKIN)
+    home_page.checkout_input.fill(DEFAULT_CHECKOUT)
     expect(home_page.get_room_card(api_room.number)).to_be_visible()
     search: RouteMock = room_mock.block_search()
 
@@ -156,12 +154,10 @@ def test_failed_search_shows_a_network_error_and_keeps_the_values(
         home_page.click_search()
 
     # Then
-    expect(home_page.error).to_have_text(_NETWORK_ERROR)
-    expect(home_page.search_status).to_be_empty()
-    expect(home_page.cards).to_have_count(0)
-    expect(home_page.search_button).to_be_enabled()
-    expect(home_page.checkin_input).to_have_value(checkin)
-    expect(home_page.checkout_input).to_have_value(checkout)
+    expect(home_page.checkin_input).to_have_value(DEFAULT_CHECKIN)
+    expect(home_page.checkout_input).to_have_value(DEFAULT_CHECKOUT)
+
+    HomePageAssertions(home_page).has_network_error()
 
 
 @pytest.mark.regression
@@ -176,7 +172,7 @@ def test_search_works_again_after_a_failed_search(
     search: RouteMock = room_mock.block_search()
     with search.expect_failure():
         home_page.click_search()
-    expect(home_page.error).to_have_text(_NETWORK_ERROR)
+    expect(home_page.error).to_have_text(NETWORK_ERROR)
     search.remove()
 
     # When
@@ -206,11 +202,9 @@ def test_failed_search_on_page_load_shows_a_network_error(
         home_page.open()
 
     # Then
-    expect(home_page.error).to_have_text(_NETWORK_ERROR)
-    expect(home_page.search_status).to_be_empty()
-    expect(home_page.cards).to_have_count(0)
-    expect(home_page.search_button).to_be_enabled()
     expect(home_page.checkin_input).to_have_value(today.isoformat())
     expect(home_page.checkout_input).to_have_value((today + timedelta(days=1)).isoformat())
     expect(home_page.room_type_select).to_have_value("")
     expect(home_page.guests_input).to_have_value("2")
+
+    HomePageAssertions(home_page).has_network_error()
