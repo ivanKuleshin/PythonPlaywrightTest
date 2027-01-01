@@ -1,15 +1,12 @@
 """Medium-priority add-room UI tests."""
 
-from collections.abc import Iterator
-from urllib.parse import urljoin
-
 import pytest
-from playwright.sync_api import Dialog, Request, Route, expect
+from playwright.sync_api import Dialog, expect
 
-from api.constants.endpoints import Endpoints
+from api.mocks.clients.room_mock_client import RoomMockClient
+from api.mocks.held_route_mock import HeldRouteMock
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.admin_rooms_page_assertions import AdminRoomsPageAssertions
-from config import settings
 from constants.room_constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_GUESTS_RANGE,
@@ -23,39 +20,6 @@ from pages.models.room_form_model import Amenity, RoomForm, RoomType
 from pages.private.admin_rooms_page import AdminRoomsPage
 
 _SPECIAL_DESCRIPTION: str = "O'Brien <b>x</b> <img src=x onerror=alert(1)> 😀 Номер"
-
-
-@pytest.fixture
-def held_room_creations(
-    api_admin_rooms_page: AdminRoomsPage,
-) -> Iterator[tuple[list[Request], list[Route]]]:
-    """
-    Hold room-creation requests until the test releases them, and record each request
-    """
-
-    url: str = urljoin(settings.base_url, Endpoints.ROOMS)
-    requests: list[Request] = []
-    pending: list[Route] = []
-
-    def record(request: Request) -> None:
-        if request.method == "POST" and request.url == url:
-            requests.append(request)
-
-    def hold(route: Route) -> None:
-        if route.request.method == "POST":
-            pending.append(route)
-        else:
-            route.continue_()
-
-    api_admin_rooms_page.page.on("request", record)
-    api_admin_rooms_page.page.route(url, hold)
-    try:
-        yield requests, pending
-    finally:
-        api_admin_rooms_page.page.remove_listener("request", record)
-        api_admin_rooms_page.page.unroute(url, hold)
-        for route in pending:
-            route.abort()
 
 
 @pytest.mark.regression
@@ -232,7 +196,7 @@ def test_added_room_and_amenities_survive_reload(
 def test_double_click_adds_one_room(
     api_admin_rooms_page: AdminRoomsPage,
     room_steps_api: RoomStepsApi,
-    held_room_creations: tuple[list[Request], list[Route]],
+    room_mock: RoomMockClient,
 ) -> None:
     """
     Test that a double click sends one request while the first submission is in progress
@@ -242,22 +206,16 @@ def test_double_click_adds_one_room(
     room: RoomForm = RoomBuilderUi().with_price(10).build()
     room_steps_api.track_room(room.number)
     api_admin_rooms_page.form.fill(room)
-    requests: list[Request] = held_room_creations[0]
-    pending: list[Route] = held_room_creations[1]
+    held_room_creations: HeldRouteMock = room_mock.hold_create()
 
     # When
-    with api_admin_rooms_page.page.expect_request(
-        lambda request: (
-            request.method == "POST" and request.url == urljoin(settings.base_url, Endpoints.ROOMS)
-        )
-    ):
+    with held_room_creations.expect_request():
         api_admin_rooms_page.add_button.dblclick()
-    # The request event can come before the route handler; this check gives the handler time to run.
     expect(api_admin_rooms_page.add_button).to_be_disabled()
-    pending.pop(0).continue_()
+    held_room_creations.release()
 
     # Then
-    assert len(requests) == 1
+    assert held_room_creations.count == 1
     expect(api_admin_rooms_page.error).to_be_empty()
     expect(api_admin_rooms_page.get_row(room.number)).to_have_count(1)
     expect(api_admin_rooms_page.add_button).to_be_enabled()

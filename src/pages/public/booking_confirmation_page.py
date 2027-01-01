@@ -24,6 +24,7 @@ class BookingConfirmationPage(PublicPage):
         self.total: Locator = self._get_value("Total")
         self.copy_button: Locator = page.get_by_role("button", name="Copy reference")
         self.status: Locator = page.get_by_role("status")
+        self.error: Locator = page.get_by_role("alert")
         self.cancel_button: Locator = page.get_by_role("button", name="Cancel booking")
         self.cancellation_ended: Locator = page.get_by_text("Free cancellation has ended.")
 

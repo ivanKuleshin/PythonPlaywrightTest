@@ -265,7 +265,7 @@ viewport 1280x720, light color scheme.
 | Priority | Low |
 | Suite | regression |
 | Source | Observed |
-| Automation | Not automated |
+| Automation | Automated: `test_cancel_button_is_disabled_while_cancelling` and `test_answered_cancellation_shows_booking_cancelled` (`tests/ui/bookings_page/test_booking_flow.py`) |
 
 ### Preconditions
 
@@ -293,7 +293,7 @@ viewport 1280x720, light color scheme.
 | Suite | regression |
 | Source | README (errors); Observed (text) |
 | Technique | Error guessing |
-| Automation | Not automated |
+| Automation | Automated: `test_failed_cancellation_shows_an_error` and `test_failed_cancellation_can_be_retried` (`tests/ui/bookings_page/test_booking_flow.py`), blocked and 500 |
 
 ### Preconditions
 

@@ -1,18 +1,17 @@
 """UI tests for the date filter of the rooms page."""
 
 from datetime import date, timedelta
-from urllib.parse import urljoin
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import expect
 
-from api.constants.endpoints import Endpoints
+from api.mocks.clients.room_mock_client import RoomMockClient
+from api.mocks.held_route_mock import HeldRouteMock
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.booking_steps_api import BookingStepsApi
 from api.steps.room_steps_api import RoomStepsApi
 from assertions.rooms_page_assertions import RoomsPageAssertions
-from config import settings
 from data_builders.api.booking_builder_api import BookingBuilderApi
 from data_builders.api.room_builder_api import RoomBuilderApi
 from data_builders.ui.room_builder_ui import RoomBuilderUi
@@ -300,6 +299,7 @@ def test_slow_reload_does_not_bring_back_a_removed_filter(
     api_booked_room: RoomResponse,
     room_steps_api: RoomStepsApi,
     api_admin_rooms_page: AdminRoomsPage,
+    room_mock: RoomMockClient,
 ) -> None:
     """
     Test that "Show all" wins over a reload that started earlier and ends later
@@ -310,25 +310,14 @@ def test_slow_reload_does_not_bring_back_a_removed_filter(
     expect(api_admin_rooms_page.get_row(api_booked_room.number)).to_have_count(0)
     room: RoomForm = RoomBuilderUi().build()
     room_steps_api.track_room(room.number)
-    page: Page = api_admin_rooms_page.page
-    rooms_url: str = urljoin(settings.base_url, Endpoints.ROOMS)
-    held: list[Route] = []
-
-    def hold_first_list_request(route: Route) -> None:
-        # POST shares this URL and must reach the app
-        if route.request.method == "GET" and not held:
-            held.append(route)
-            return
-        route.continue_()
-
-    page.route(rooms_url, hold_first_list_request)
+    held_list: HeldRouteMock = room_mock.hold_list(first_only=True)
 
     # When
-    with page.expect_request(lambda request: request.url == rooms_url and request.method == "GET"):
+    with held_list.expect_request():
         api_admin_rooms_page.add_room(room)
     api_admin_rooms_page.show_all_rooms()
     expect(api_admin_rooms_page.get_row(api_booked_room.number)).to_have_count(1)
-    held[0].continue_()
+    held_list.release()
     # "Add room" is enabled again only when the held reload has ended
     expect(api_admin_rooms_page.add_button).to_be_enabled()
 

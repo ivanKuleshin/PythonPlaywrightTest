@@ -99,7 +99,7 @@ def test_edit_to_existing_room_number_is_rejected(
 
 ## Layering
 
-- Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through builders (`src/data_builders/`).
+- Tests contain no raw selectors and no raw HTTP calls. UI goes through page objects (`src/pages/`), API through the typed client (`src/api/`), data through builders (`src/data_builders/`), mocks through the mock clients (`src/api/mocks/`, see `mocks.md`). No `page.route` in tests.
 - Tests are an independent oracle: never import from `hotel_app`. Copy spec values (room types, limits) from `hotel_app/README.md` into `src/constants/`.
 - Assertions live in tests, or in fixtures for "page is ready" checks (see `page-objects.md`). Checks used in more than one place come from the assertion classes in `src/assertions/` (see `assertions.md`).
 - **Group assertions by type.** Keep direct Playwright `expect(...)` checks together and custom assertion-class calls together; do not alternate between them.
@@ -151,7 +151,7 @@ Mistakes that pass on a fast machine and fail on a slow one. Check each when you
 - Every test runs on every supported browser (Chromium and WebKit), one browser per run, chosen with `--browser` (`chromium` by default). See the cross-browser strategy in `AGENTS.md`.
 - Every test also runs on the emulated phones (`--device`, see Mobile emulation in `AGENTS.md`). Never branch on the device in a test; put a layout difference in the page object. Add a new page to `tests/ui/test_layout.py`.
 - Never mark a test with `@pytest.mark.only_browser(...)` or `skip_browser`, and never branch on `browser_name` in a test. Prefer fixing cross-browser failures. A documented known failure may instead use a strict, browser-specific `xfail`, so it still runs and an unexpected pass is noticed.
-- Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `../../src/api/constants/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The existing markers use `assert_focused` for this distinction and apply only to macOS WebKit.
+- Apply a known-issue marker only to the affected test or parameter case. Keep its reason and condition in `../../src/api/constants/known_issues.py`; restrict `raises` to the known failure so unrelated failures are not hidden. The focus markers use `assert_focused` for this distinction and apply only to macOS WebKit. Markers for app defects (a failed request with no message, a button that stays enabled while sending) apply everywhere and use `assert_error_shown` and `assert_disabled_while_sending`.
 
 ## Parallel safety (`pytest -n auto`)
 
@@ -177,5 +177,5 @@ All workers share **one** running Hotel app and its in-memory store. Every test 
 - **Logout invalidates the token in the cookie.** `POST /api/auth/logout` deletes only the token sent in the `token` cookie, and then that token fails for every client that holds it. Each UI test has its own login, so a test may log out freely. Never send the shared `auth_token` to logout.
 - A logout sent with only an `Authorization: Bearer` header still returns `{"ok": true}` but leaves the token valid. Tests that check invalidation must send the cookie. Treat the Bearer-only behaviour as a known app finding, not as something to rely on.
 - **No shared files.** If a test writes a file (for example a `storage_state`), put `worker_id` or `tmp_path` in its path so workers do not overwrite each other.
-- **Tests that need an empty room table.** Mark them `@pytest.mark.regression` and `@pytest.mark.empty_state` (decorators, not `pytestmark`). Intercept `GET /api/rooms` on that test's browser page: replay the captured empty response and expose only real rooms the test owns when testing add or delete. Writes and cleanup still go to the app. Table row counts are safe to assert on this isolated view, and the tests run with the main parallel suite.
+- **Tests that need an empty room table.** Mark them `@pytest.mark.regression` and `@pytest.mark.empty_state` (decorators, not `pytestmark`). Call `room_mock.show_only(...)` with the test's own room numbers, so the page shows only those real rooms (none before the test adds one). Writes and cleanup still go to the app. Table row counts are safe to assert on this isolated view, and the tests run with the main parallel suite.
 - **No global app settings.** Tests must not change things that affect other workers, such as admin credentials or `HOTEL_LATENCY_MS`. Such tests need their own app instance and a separate run.

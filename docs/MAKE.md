@@ -66,7 +66,7 @@ check:
 | --- | --- |
 | `ruff format --check .` | Fails if any file is not formatted; changes nothing |
 | `ruff check .` | Lints Python rules (rules are set in `pyproject.toml`) |
-| `python scripts/check_test_layers.py` | Fails if a file in `tests/` uses a raw selector or a raw HTTP call |
+| `python scripts/check_test_layers.py` | Fails if a file in `tests/` uses a raw selector, a raw HTTP call or a raw mock (`page.route`) |
 | `python scripts/check_playwright_image.py` | Fails if the CI Playwright image and `playwright` in `uv.lock` have different versions |
 | `pip-audit` | Looks for known vulnerabilities in installed dependencies (needs network) |
 

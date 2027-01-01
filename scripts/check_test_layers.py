@@ -1,4 +1,4 @@
-"""Fail when a test uses a raw selector or a raw HTTP call."""
+"""Fail when a test uses a raw selector, a raw HTTP call or a raw mock."""
 
 import ast
 import sys
@@ -10,6 +10,8 @@ _SELECTOR_METHODS: frozenset[str] = frozenset(
 _HTTP_METHODS: frozenset[str] = frozenset(
     {"get", "post", "put", "patch", "delete", "head", "fetch"}
 )
+
+_MOCK_METHODS: frozenset[str] = frozenset({"route", "unroute", "unroute_all", "route_from_har"})
 
 
 def main() -> int:
@@ -38,6 +40,11 @@ def _check_file(path: Path) -> list[str]:
             errors.append(f"{path}:{node.lineno}: raw selector `{target}.{method}()`")
         elif method in _HTTP_METHODS and target.endswith("request"):
             errors.append(f"{path}:{node.lineno}: raw HTTP call `{target}.{method}()`")
+        elif method in _MOCK_METHODS:
+            errors.append(
+                f"{path}:{node.lineno}: raw mock `{target}.{method}()`, "
+                "use a client from src/api/mocks/clients/"
+            )
 
     return errors
 

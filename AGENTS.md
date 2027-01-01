@@ -29,7 +29,8 @@
   ├── .deprecated/                 # Legacy framework: own pytest.ini, src/, tests/ (see its README)
   ├── .github/workflows/ci.yml     # GitHub Actions pipeline
   ├── docs/                        # Learning materials and tool command references
-  │   └── test_cases/              # Manual test cases
+  │   ├── test_cases/              # Manual test cases
+  │   └── bug_reports/             # One report per app defect, with an index
   ├── hotel_app/                   # Standalone application under test
   │   ├── README.md                # App specification and start command
   │   ├── pyproject.toml           # App dependencies and configuration
@@ -45,6 +46,8 @@
   │   ├── api/
   │   │   ├── clients/             # Base client and one client per business area
   │   │   ├── constants/           # endpoints.py and exceptions.py
+  │   │   ├── mocks/               # Mock handles (RouteMock, HeldRouteMock)
+  │   │   │   └── clients/         # Base mock client and one mock client per business area
   │   │   ├── steps/               # API steps that create test data and clean it up
   │   │   └── models/
   │   │       ├── requests/        # API request models, one class per file
@@ -53,7 +56,6 @@
   │   ├── constants/               # Spec values and messages copied from the app spec
   │   ├── data_builders/           # Builders that make test data: api/, ui/ and base/
   │   ├── models/                  # Test models that are neither API nor UI
-  │   ├── resources/json/responses/ # Captured HTTP response bodies used by tests
   │   └── pages/
   │       ├── base_page.py         # Shared page behavior
   │       ├── components/          # Reusable UI components
@@ -82,8 +84,9 @@
   └── uv.lock                      # Locked framework dependencies
   ```
 
-- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, `api_fixtures.py` for every API fixture (context, token, steps and preconditions) and `pages_fixtures.py` for fixtures that open pages (the `_fixtures` suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. Every fixture that opens a page is in `pages_fixtures.py`, even if only one test file uses it, so tests can find and reuse it. Any other fixture used by one test file stays in that file. To create or clean up data inside a test, use the steps fixtures (`room_steps_api`, `booking_steps_api`, `user_steps_api`, `contact_steps_api`; classes in `src/api/steps/`, see `.claude/rules/tests.md`, Steps). Generated `resources/` subfolders may not exist until they are used.
+- API and end-to-end test folders are planned; the current tests are in `tests/ui/`, grouped by page or domain in folders named with a `_page` suffix. Cross-page and shared-feature tests stay directly in `tests/ui/`. Shared fixtures are in `tests/fixtures/`, `api_fixtures.py` for every API fixture (context, token, steps and preconditions), `mock_fixtures.py` for the mock clients and `pages_fixtures.py` for fixtures that open pages (the `_fixtures` suffix avoids clashing with `src/` package names), registered in the root `conftest.py`; add a new module to its `pytest_plugins`. Every fixture that opens a page is in `pages_fixtures.py`, even if only one test file uses it, so tests can find and reuse it. Any other fixture used by one test file stays in that file. To create or clean up data inside a test, use the steps fixtures (`room_steps_api`, `booking_steps_api`, `user_steps_api`, `contact_steps_api`; classes in `src/api/steps/`, see `.claude/rules/tests.md`, Steps). Generated `resources/` subfolders may not exist until they are used.
 - The new framework is being built. Tests call page objects and API clients, not raw selectors or HTTP calls; data comes from builders in `src/data_builders/` (see `.claude/rules/test-data.md`). API clients (`src/api/clients/`, one per business area, such as `RoomClient`) are a facade: a test calls `RoomClient(request).create_room(room, token)` and does not see HTTP details. They use Playwright's `APIRequestContext`, one method per endpoint, with paths in `src/api/constants/endpoints.py` (see `.claude/rules/api-client.md`). Do not use `requests` or `httpx`.
+- **Mock clients** (`src/api/mocks/clients/`) are the same kind of facade for the page's requests: a test calls `room_mock.block_search()` or `booking_mock.hold_create()` and never calls `page.route` (see `.claude/rules/mocks.md`).
 - **Models and test data.** Models describe a shape and hold no logic; builders make instances of them.
   - API models (`CreateRoomRequest`, `RoomResponse`, ...) are in `src/api/models/`. UI models (`RoomForm`, `RoomRowModel`, and the enums `RoomType` and `Amenity`) are in `src/pages/models/`.
   - Test models (`UserModel`) are in `src/models/`: dataclasses that describe neither the API nor the UI, only what a test needs to know.
@@ -120,8 +123,8 @@ want an activated shell or only one browser.
 ## Tests and linting
 
 `make` or `make check` runs these checks; `make fix` applies formatting and auto-fixable lint changes (see `docs/MAKE.md`).
-`scripts/check_test_layers.py` fails on raw selectors and raw HTTP calls in `tests/` (it matches
-method names; `page.route` mocks are allowed).
+`scripts/check_test_layers.py` fails on raw selectors, raw HTTP calls and raw mocks (`page.route`) in
+`tests/` (it matches method names).
 `scripts/check_playwright_image.py` fails when the Playwright Docker image in `ci.yml` and
 `playwright` in `uv.lock` have different versions. Ruff is configured in `pyproject.toml`; tools are in the `dev` group.
 
@@ -143,7 +146,6 @@ Run `uv run pytest` from the repository root. Browsers run headless by default; 
 
 - Tests must be parallel-safe: all xdist workers share one running Hotel app. The rules are in `.claude/rules/tests.md` (Parallel safety).
 - Markers are strict. `api`, `ui` and `e2e` come from the test folder; `smoke` and `regression` are set by hand. The empty room table tests also get `@pytest.mark.empty_state` (a decorator on each test). They isolate the room list in their browser page and can run in parallel with other tests. Select them with `uv run pytest -m empty_state`.
-- `src/resources/json/responses/empty_rooms.json` contains the body captured from `GET /api/rooms` on a fresh local Hotel app. To refresh it, start a separate fresh instance and save that endpoint's response body to the file. Tests only read the fixture; they never regenerate it or clear the shared store.
 - On failure, traces and screenshots go to `resources/playwright-results/` (git-ignored, one folder per test). Never commit generated reports or test results.
 - Ruff bans `time.sleep` (rule `TID251`).
 
@@ -186,6 +188,8 @@ emulation in a desktop browser, not a real phone.
 - Locally: install WebKit with `make setup` or `source activate.sh webkit`, then run `make test-webkit` or `uv run pytest --browser webkit`. The default browser is Chromium.
 - No test is tied to one browser. Do not use `@pytest.mark.only_browser(...)` or `skip_browser`, and do not branch on `browser_name` inside a test. Prefer fixing browser-specific failures; a documented `xfail` keeps a known failure visible while still running the test.
 - Test ids contain the browser (`[chromium-...]`, `[webkit-...]`), so reports and failures name it.
+- `src/api/constants/known_issues.py` also has strict `xfail` markers for app defects on every browser
+  (`SILENT_FAILURE`, `NO_PENDING_STATE`).
 - `src/api/constants/known_issues.py` defines strict `xfail` markers for the observed macOS WebKit Tab and
   edit-dialog focus findings. Only the affected tests or parameter cases use them. They run
   normally on Chromium and on other operating systems. The markers expect a specific focus
@@ -223,7 +227,7 @@ frames **CI workflow** (`docs/images/ci-workflow.jpg`) and **TAF architecture**
 
 - Never add an AI coding agent signature to commit messages, pull request titles or descriptions: no `Co-Authored-By` trailer for an agent and no "Generated with ..." line. This overrides the agent tool's default attribution.
 - By design, use the project's subagents in `.claude/agents/` for daily work: `ui-automation-test-writer` to automate test cases, `ui-automation-test-reviewer` to review tests and page objects.
-- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `test-data.md` (`src/data_builders/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
+- File-specific rules live in `.claude/rules/`: `tests.md` (everything under `tests/`), `page-objects.md` (`src/pages/`), `assertions.md` (`src/assertions/`), `api-client.md` (`src/api/`), `mocks.md` (`src/api/mocks/` and `tests/`), `test-data.md` (`src/data_builders/`), `config.md` (`src/config.py`), `python-style.md` (all Python files), and `ci.md` (GitHub workflows and actions).
 - Keep importable helper code under `src/`. `pytest` puts `src/` on the import path (`pythonpath = ["src"]`), so import as `from config import settings` and `from pages.public.login_page import LoginPage`, not `from src....`.
 - `docs/` is for learning materials, general explanations of tools and concepts, and command references. Describe how this repository works, including its CI and setup, in `AGENTS.md` instead; keep the Hotel app's specification in `hotel_app/README.md`.
 - Python basics used in the project (dunder methods, decorators, dataclasses, variable scope) are explained in `docs/PYTHON.md`; Pydantic models in `docs/PYDANTIC.md`.

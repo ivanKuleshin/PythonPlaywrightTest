@@ -39,11 +39,18 @@ class BookingsPage(PrivatePage):
         Fill in the "Add booking" form and submit it
         """
 
+        self.fill_booking(booking)
+        self.add_button.click()
+
+    def fill_booking(self, booking: BookingForm) -> None:
+        """
+        Fill in the "Add booking" form without sending it
+        """
+
         self.room_select.select_option(label=booking.room)
         self.guest_input.fill(booking.guest)
         self.checkin_input.fill(booking.checkin)
         self.checkout_input.fill(booking.checkout)
-        self.add_button.click()
 
     def filter_by_room(self, room_label: str) -> None:
         """

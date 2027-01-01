@@ -942,6 +942,9 @@ revoked token gets a 307 redirect to the sign-in page on `/admin/rooms`.
 - **Expected:** A message says that sign-in failed (judgment).
 - **Earlier observation:** No message was shown. This part was not rechecked on 2026-12-19.
 - **Related case:** none
+- **Automation:** the blocked request only: `test_blocked_sign_in_shows_an_error`
+  (`tests/ui/login_page/test_login.py`), strict xfail while the app shows no message. Reproduced on
+  Chromium and WebKit.
 
 ### `next` accepts pages that are not pages
 

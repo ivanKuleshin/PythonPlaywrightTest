@@ -109,6 +109,9 @@ class RoomsPage(PrivatePage):
         Return all rows of the table as shown now (does not wait)
         """
 
+        if self.empty_cell.is_visible():
+            return []
+
         headers: list[str] = self._get_table_headers()
         return [self._to_model(headers, row) for row in self.body_rows.all()]
 

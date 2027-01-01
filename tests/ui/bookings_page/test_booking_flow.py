@@ -1,13 +1,19 @@
 """UI tests for the public booking flow: room page, booking form, confirmation page."""
 
+from collections.abc import Callable
 from urllib.parse import urljoin
 
 import pytest
 from playwright.sync_api import Page, expect
 
+from api.constants.known_issues import NO_PENDING_STATE, SILENT_FAILURE
+from api.mocks.clients.booking_mock_client import BookingMockClient
+from api.mocks.held_route_mock import HeldRouteMock
+from api.mocks.route_mock import RouteMock
 from api.models.responses.booking_response import BookingResponse
 from api.models.responses.room_response import RoomResponse
 from api.steps.booking_steps_api import BookingStepsApi
+from assertions.common_assertions import assert_disabled_while_sending, assert_error_shown
 from config import settings
 from constants.booking_constants import FREE_CANCELLATION_DAYS
 from data_builders.api.booking_builder_api import BookingBuilderApi
@@ -22,6 +28,12 @@ _ROOM_NOT_FOUND: str = "Room not found"
 _CONFIRM_CANCEL: str = "Cancel booking {reference}?"
 _HEADING_CANCELLED: str = "Booking cancelled"
 _MESSAGE_CANCELLED: str = "Your booking was cancelled"
+_ERROR_CANCEL: str = "Could not cancel the booking"
+_HEADING_CONFIRMED: str = "Booking confirmed"
+_CANCEL_FAILURES: list = [
+    pytest.param(lambda mock, reference: mock.block_cancel(reference), id="request-blocked"),
+    pytest.param(lambda mock, reference: mock.fail_cancel(reference), id="server-error-500"),
+]
 
 
 @pytest.mark.smoke
@@ -45,7 +57,7 @@ def test_guest_books_a_room_and_sees_the_confirmation(
 
     # Then
     confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.reference).not_to_be_empty()
     expect(confirmation_page.guest).to_have_text(guest)
     expect(confirmation_page.room).to_contain_text(api_room.number)
@@ -198,7 +210,7 @@ def test_dismissing_the_confirm_keeps_the_guest_booking(
     # Then
     expect(confirmation_page.status).to_be_empty()
     confirmation_page.reload()
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.cancel_button).to_be_visible()
 
 
@@ -259,5 +271,158 @@ def test_cancelled_dates_can_be_booked_again(
 
     # Then
     confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
-    expect(confirmation_page.heading).to_have_text("Booking confirmed")
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
     expect(confirmation_page.guest).to_have_text(guest)
+
+
+@pytest.mark.regression
+def test_cancel_button_is_disabled_while_cancelling(
+    page: Page, api_booking: BookingResponse, booking_mock: BookingMockClient
+) -> None:
+    """
+    Test that "Cancel booking" is disabled until the cancellation is answered
+    """
+
+    # Given
+    confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
+    confirmation_page.open_booking(api_booking.reference)
+    cancel: HeldRouteMock = booking_mock.hold_cancel(api_booking.reference)
+
+    # When
+    with cancel.expect_request():
+        confirmation_page.cancel_booking()
+
+    # Then
+    expect(confirmation_page.cancel_button).to_be_disabled()
+    assert cancel.count == 1
+
+
+@pytest.mark.regression
+def test_answered_cancellation_shows_booking_cancelled(
+    page: Page, api_booking: BookingResponse, booking_mock: BookingMockClient
+) -> None:
+    """
+    Test that the page shows "Booking cancelled" after the slow answer, with one request sent
+    """
+
+    # Given
+    confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
+    confirmation_page.open_booking(api_booking.reference)
+    cancel: HeldRouteMock = booking_mock.hold_cancel(api_booking.reference)
+    with cancel.expect_request():
+        confirmation_page.cancel_booking()
+
+    # When
+    cancel.release()
+
+    # Then
+    expect(confirmation_page.heading).to_have_text(_HEADING_CANCELLED)
+    assert cancel.count == 1
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize("make_failure", _CANCEL_FAILURES)
+def test_failed_cancellation_shows_an_error(
+    page: Page,
+    api_booking: BookingResponse,
+    booking_mock: BookingMockClient,
+    make_failure: Callable[[BookingMockClient, str], RouteMock],
+) -> None:
+    """
+    Test that a failed cancellation shows an error and leaves the booking confirmed
+    """
+
+    # Given
+    confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
+    confirmation_page.open_booking(api_booking.reference)
+    cancel: RouteMock = make_failure(booking_mock, api_booking.reference)
+
+    # When
+    with cancel.expect_request():
+        confirmation_page.cancel_booking()
+
+    # Then
+    expect(confirmation_page.error).to_have_text(_ERROR_CANCEL)
+    expect(confirmation_page.heading).to_have_text(_HEADING_CONFIRMED)
+    expect(confirmation_page.cancel_button).to_be_enabled()
+
+
+@pytest.mark.regression
+@pytest.mark.parametrize("make_failure", _CANCEL_FAILURES)
+def test_failed_cancellation_can_be_retried(
+    page: Page,
+    api_booking: BookingResponse,
+    booking_mock: BookingMockClient,
+    make_failure: Callable[[BookingMockClient, str], RouteMock],
+) -> None:
+    """
+    Test that a second try after a failed cancellation cancels the booking
+    """
+
+    # Given
+    confirmation_page: BookingConfirmationPage = BookingConfirmationPage(page)
+    confirmation_page.open_booking(api_booking.reference)
+    cancel: RouteMock = make_failure(booking_mock, api_booking.reference)
+    with cancel.expect_request():
+        confirmation_page.cancel_booking()
+    expect(confirmation_page.error).to_have_text(_ERROR_CANCEL)
+    cancel.remove()
+
+    # When
+    confirmation_page.cancel_booking()
+
+    # Then
+    expect(confirmation_page.heading).to_have_text(_HEADING_CANCELLED)
+    expect(confirmation_page.error).to_be_empty()
+
+
+@pytest.mark.regression
+@SILENT_FAILURE
+def test_failed_guest_booking_shows_an_error(
+    page: Page, api_room: RoomResponse, booking_mock: BookingMockClient
+) -> None:
+    """
+    Test that a booking request that cannot reach the server is reported to the guest
+    """
+
+    # Given
+    guest: str = BookingBuilderApi(api_room.id).build().guest_name
+    details_page: RoomDetailsPage = RoomDetailsPage(page)
+    details_page.open_room(api_room.number)
+    details_page.fill_booking(guest, _CHECKIN, _CHECKOUT)
+    create: RouteMock = booking_mock.block_create()
+
+    # When
+    with create.expect_failure():
+        details_page.book_button.click()
+
+    # Then
+    expect(details_page.guest_input).to_have_value(guest)
+    expect(details_page.book_button).to_be_enabled()
+
+    assert_error_shown(details_page.error)
+
+
+@pytest.mark.regression
+@NO_PENDING_STATE
+def test_double_click_on_book_now_sends_one_booking(
+    page: Page, api_room: RoomResponse, booking_mock: BookingMockClient
+) -> None:
+    """
+    Test that "Book now" is disabled while booking, so a double click sends one request
+    """
+
+    # Given
+    guest: str = BookingBuilderApi(api_room.id).build().guest_name
+    details_page: RoomDetailsPage = RoomDetailsPage(page)
+    details_page.open_room(api_room.number)
+    details_page.fill_booking(guest, _CHECKIN, _CHECKOUT)
+    create: HeldRouteMock = booking_mock.hold_create()
+
+    # When
+    with create.expect_request():
+        details_page.book_button.dblclick()
+
+    # Then
+    assert_disabled_while_sending(details_page.book_button)
+    assert create.count == 1

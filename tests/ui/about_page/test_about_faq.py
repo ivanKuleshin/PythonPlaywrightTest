@@ -1,8 +1,11 @@
 """UI tests for the FAQ and the contact link on the About page."""
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Page, expect
 
+from api.mocks.clients.auth_mock_client import AuthMockClient
+from api.mocks.route_mock import RouteMock
+from assertions.public_page_assertions import PublicPageAssertions
 from config import settings
 from pages.public.about_page import AboutPage
 from pages.public.contact_page import ContactPage
@@ -67,3 +70,25 @@ def test_contact_us_link_opens_the_contact_page(about_page: AboutPage) -> None:
     # Then
     expect(about_page.page).to_have_url(f"{settings.base_url}{ContactPage.PATH}")
     expect(ContactPage(about_page.page).heading).to_have_text("Contact us")
+
+
+@pytest.mark.regression
+@pytest.mark.usefixtures("api_admin_rooms_page")
+def test_page_is_usable_when_the_sign_in_check_fails(page: Page, auth_mock: AuthMockClient) -> None:
+    """
+    Test that a failed sign-in check leaves the signed-out header and the FAQ on the page,
+    even for a signed-in user
+    """
+
+    # Given
+    about_page: AboutPage = AboutPage(page)
+    check: RouteMock = auth_mock.block_session_check()
+
+    # When
+    with check.expect_failure():
+        about_page.open_without_session_check()
+
+    # Then
+    expect(about_page.faq_items).to_have_count(_FAQ_COUNT)
+
+    PublicPageAssertions(about_page).has_signed_out_header()

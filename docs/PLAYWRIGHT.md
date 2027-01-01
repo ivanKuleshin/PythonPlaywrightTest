@@ -220,6 +220,10 @@ A **mock** is a fake answer. The request never reaches the server, so the
 data in the app stays the same. This is the easiest way to test an empty list,
 an error message, or a slow answer.
 
+The examples below show Playwright itself. Tests in this repository do not call
+`page.route`: they use the mock clients in `src/api/mocks/clients/`
+(see [the mock rules](../.claude/rules/mocks.md)).
+
 ```python
 def test_empty_room_list(page: Page):
     page.route("**/api/rooms", lambda route: route.fulfill(status=200, json=[]))
